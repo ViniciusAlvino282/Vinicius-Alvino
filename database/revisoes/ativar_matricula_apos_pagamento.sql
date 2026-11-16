@@ -281,7 +281,7 @@ begin
   from public.participacoes_grupo
   where aluno_id = v_op.aluno_id
     and grupo_id = v_op.grupo_id
-  order by created_at desc
+  order by created_at desc, id desc
   limit 1
   for update;
 
@@ -496,7 +496,7 @@ begin
   from public.participacoes_grupo
   where aluno_id = v_op.aluno_id
     and grupo_id = v_op.grupo_id
-  order by created_at desc
+  order by created_at desc, id desc
   limit 1
   for update;
 
