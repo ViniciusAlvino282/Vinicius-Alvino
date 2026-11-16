@@ -140,9 +140,11 @@ async function validarBancoAntesDaRemocao(op) {
 
   const { data: participacao, error: erroParticipacao } = await supabase
     .from('participacoes_grupo')
-    .select('id, status')
+    .select('id, status, created_at')
     .eq('aluno_id', op.aluno_id)
     .eq('grupo_id', op.grupo_id)
+    .order('created_at', { ascending: false })
+    .limit(1)
     .maybeSingle()
 
   if (erroParticipacao) throw erroParticipacao
