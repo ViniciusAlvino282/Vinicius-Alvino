@@ -24,7 +24,11 @@ declare
 begin
   if new.status = 'aprovado'
      and new.matricula_id is not null
-     and (tg_op = 'INSERT' or old.status is distinct from 'aprovado') then
+     and (
+       tg_op = 'INSERT'
+       or old.status is distinct from 'aprovado'
+       or old.matricula_id is distinct from new.matricula_id
+     ) then
 
     update public.matriculas
        set status = 'ativa'
