@@ -1,0 +1,13 @@
+ATUALIZACAO - worker-notificacoes-teste-lidpn
+
+Como aplicar:
+1. Extraia este zip por cima da pasta worker-notificacoes-teste-lidpn
+   (aceite substituir: src/whatsapp.js, package.json e .gitignore).
+2. Seu .env e a pasta auth_info_baileys NAO estao no zip e nao serao alterados.
+3. Se quiser as novas variaveis, copie o que precisar de .env.example para o seu .env.
+4. Dentro da pasta, rode:
+     npm run grupos                      (lista os grupos)
+     npm run grupos -- "nome do grupo"   (participantes de um grupo)
+     npm run worker                      (modo SIMULACAO por padrao)
+
+Scripts: conectar (QR), grupos (leitura), worker (fila + envio).
