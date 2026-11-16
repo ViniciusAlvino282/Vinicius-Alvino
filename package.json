@@ -3,15 +3,19 @@
   "version": "1.0.0",
   "description": "",
   "main": "src/worker.js",
- "scripts": {
-  "conectar": "node --env-file=.env src/conectar.js",
-  "grupos": "node --env-file=.env src/grupos.js",
-  "worker": "node --env-file=.env src/worker.js",
-  "worker-grupos": "node --env-file=.env src/workerGrupos.js",
-  "sincronizar-grupos": "node --env-file=.env src/sincronizarGrupos.js",
-  "auditar-participantes": "node --env-file=.env src/auditarParticipantesGrupo.js",
-  "enviar-mensagem": "node --env-file=.env src/enviarMensagem.js"
-},
+  "scripts": {
+    "conectar": "node --env-file=.env src/conectar.js",
+    "grupos": "node --env-file=.env src/grupos.js",
+    "worker": "node --env-file=.env src/worker.js",
+    "worker-grupos": "node --env-file=.env src/workerGrupos.js",
+    "sincronizar-grupos": "node --env-file=.env src/sincronizarGrupos.js",
+    "auditar-participantes": "node --env-file=.env src/auditarParticipantesGrupo.js",
+    "enviar-mensagem": "node --env-file=.env src/enviarMensagem.js",
+    "worker-inclusao-grupos": "node --env-file=.env src/workerInclusaoGrupos.js",
+    "consultar-configuracao-grupo": "node --env-file=.env src/consultarConfiguracaoGrupo.js",
+    "diagnostico-lid": "node --env-file=.env src/diagnosticoResolucaoLid.js",
+    "validar-leitura-grupo": "node --env-file=.env src/validarLeituraGrupo.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
