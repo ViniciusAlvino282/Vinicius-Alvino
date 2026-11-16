@@ -29,10 +29,11 @@ begin
 
   -- INSERT não possui OLD. Em UPDATE, só reprocessa quando o pagamento
   -- acabou de ser aprovado ou recebeu/alterou o vínculo da matrícula.
-  if tg_op = 'UPDATE'
-     and old.status = 'aprovado'
-     and old.matricula_id is not distinct from new.matricula_id then
-    return new;
+  if tg_op = 'UPDATE' then
+    if old.status = 'aprovado'
+       and old.matricula_id is not distinct from new.matricula_id then
+      return new;
+    end if;
   end if;
 
   update public.matriculas
@@ -98,16 +99,8 @@ begin
       where m.id = new.matricula_id
         and m.aluno_id = new.aluno_id
     loop
-      -- Serializa concessões e remoções para o mesmo aluno/grupo.
-      perform pg_catalog.pg_advisory_xact_lock(
-        pg_catalog.hashtextextended(
-          new.aluno_id::text || ':' || v_grupo.grupo_id::text,
-          0
-        )
-      );
-
-      -- Cancela remoções ainda não iniciadas. Uma remoção já processando
-      -- será barrada pela confirmação SQL se esta nova concessão for posterior.
+      -- Cancela remoções ainda não iniciadas antes de adquirir o lock
+      -- compartilhado. Operações já processando serão barradas na confirmação.
       update public.operacoes_grupo_whatsapp
          set status = 'cancelada',
              worker_id = null,
@@ -120,12 +113,20 @@ begin
          and acao = 'remover'
          and status in ('pendente', 'falha');
 
+      -- Serializa concessões e remoções para o mesmo aluno/grupo.
+      perform pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(
+          new.aluno_id::text || ':' || v_grupo.grupo_id::text,
+          0
+        )
+      );
+
       select pg.id, pg.status
         into v_participacao_id, v_status_participacao
       from public.participacoes_grupo pg
       where pg.aluno_id = new.aluno_id
         and pg.grupo_id = v_grupo.grupo_id
-      order by pg.created_at desc
+      order by pg.created_at desc, pg.id desc
       limit 1
       for update;
 
