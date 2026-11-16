@@ -2,8 +2,16 @@
 import { createWhatsApp } from './whatsapp.js'
 import { createBaileysGroupAdapter } from './baileysGrupos.js'
 
-const GROUP_JID = '120363431107099218@g.us'
-const TELEFONE_ALVO = '5581997106755'
+const GROUP_JID = (process.env.WA_DIAGNOSTICO_GRUPO_ID || '').trim()
+const TELEFONE_ALVO = (process.env.WA_DIAGNOSTICO_TELEFONE || '').trim()
+
+if (!/^\d+@g\.us$/.test(GROUP_JID)) {
+  throw new Error('Defina WA_DIAGNOSTICO_GRUPO_ID com o JID do grupo.')
+}
+
+if (!/^\d{10,15}$/.test(TELEFONE_ALVO)) {
+  throw new Error('Defina WA_DIAGNOSTICO_TELEFONE com um telefone válido.')
+}
 
 const wa = createWhatsApp({
   onLoggedOut: () => {
