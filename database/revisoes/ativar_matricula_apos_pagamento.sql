@@ -285,12 +285,19 @@ begin
   limit 1
   for update;
 
+  -- A ausência antes da inclusão é normal em uma primeira entrada.
+  -- Só é reinserção quando o histórico já indica saída/remoção ou
+  -- quando a participação ainda consta como membro, mas o WhatsApp
+  -- confirmou que ele estava ausente antes de uma nova inclusão.
   v_reinsercao := found and (
     v_part.status = 'removido'
     or v_part.saiu_em is not null
-    or coalesce(
-      (p_resultado->>'aluno_ausente_antes_da_inclusao')::boolean,
-      false
+    or (
+      v_part.status = 'membro'
+      and coalesce(
+        (p_resultado->>'aluno_ausente_antes_da_inclusao')::boolean,
+        false
+      )
     )
   );
 
