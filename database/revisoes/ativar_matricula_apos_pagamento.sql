@@ -21,29 +21,57 @@ declare
   v_duracao integer;
   v_participacao_id uuid;
   v_status_participacao text;
+  v_status_matricula text;
 begin
-  if new.status = 'aprovado'
-     and new.matricula_id is not null
-     and (
-       tg_op = 'INSERT'
-       or old.status is distinct from 'aprovado'
-       or old.matricula_id is distinct from new.matricula_id
-     ) then
+  if new.status <> 'aprovado' or new.matricula_id is null then
+    return new;
+  end if;
 
-    update public.matriculas
-       set status = 'ativa'
-     where id = new.matricula_id
-       and aluno_id = new.aluno_id
-       and status in ('solicitada', 'suspensa');
+  -- INSERT não possui OLD. Em UPDATE, só reprocessa quando o pagamento
+  -- acabou de ser aprovado ou recebeu/alterou o vínculo da matrícula.
+  if tg_op = 'UPDATE'
+     and old.status = 'aprovado'
+     and old.matricula_id is not distinct from new.matricula_id then
+    return new;
+  end if;
 
-    select coalesce(new.duracao_dias_contratada, pr.duracao_dias)
-      into v_duracao
-    from public.matriculas m
-    join public.produtos pr on pr.id = m.produto_id
-    where m.id = new.matricula_id
-      and m.aluno_id = new.aluno_id;
+  update public.matriculas
+     set status = 'ativa'
+   where id = new.matricula_id
+     and aluno_id = new.aluno_id
+     and status in ('solicitada', 'suspensa');
 
-    if v_duracao is null or v_duracao <= 0 then
+  select m.status
+    into v_status_matricula
+  from public.matriculas m
+  where m.id = new.matricula_id
+    and m.aluno_id = new.aluno_id;
+
+  if not found then
+    raise exception
+      'Matrícula % não encontrada para o aluno do pagamento %.',
+      new.matricula_id, new.id;
+  end if;
+
+  -- Pagamento pode permanecer aprovado, mas não concede acesso quando
+  -- a matrícula está cancelada, encerrada ou em qualquer estado inelegível.
+  if v_status_matricula <> 'ativa' then
+    return new;
+  end if;
+
+  select
+    case
+      when new.duracao_dias_contratada > 0
+        then new.duracao_dias_contratada
+      else pr.duracao_dias
+    end
+    into v_duracao
+  from public.matriculas m
+  join public.produtos pr on pr.id = m.produto_id
+  where m.id = new.matricula_id
+    and m.aluno_id = new.aluno_id;
+
+  if v_duracao is null or v_duracao <= 0 then
       raise exception
         'Não foi possível determinar a duração positiva do acesso da matrícula %.',
         new.matricula_id;
@@ -51,11 +79,11 @@ begin
 
     -- Congela no pagamento a duração contratada usada nesta compra.
     -- O UPDATE recursivo não repete a regra: o status já era aprovado.
-    if new.duracao_dias_contratada is null then
+    if new.duracao_dias_contratada is distinct from v_duracao then
       update public.pagamentos
          set duracao_dias_contratada = v_duracao
        where id = new.id
-         and duracao_dias_contratada is null;
+         and duracao_dias_contratada is distinct from v_duracao;
     end if;
 
     for v_grupo in
@@ -70,12 +98,27 @@ begin
       where m.id = new.matricula_id
         and m.aluno_id = new.aluno_id
     loop
+      -- Serializa concessões e remoções para o mesmo aluno/grupo.
       perform pg_catalog.pg_advisory_xact_lock(
         pg_catalog.hashtextextended(
           new.aluno_id::text || ':' || v_grupo.grupo_id::text,
           0
         )
       );
+
+      -- Cancela remoções ainda não iniciadas. Uma remoção já processando
+      -- será barrada pela confirmação SQL se esta nova concessão for posterior.
+      update public.operacoes_grupo_whatsapp
+         set status = 'cancelada',
+             worker_id = null,
+             lease_token = null,
+             lease_expires_at = null,
+             updated_at = pg_catalog.now(),
+             ultimo_erro = 'Cancelada por nova concessão de acesso.'
+       where aluno_id = new.aluno_id
+         and grupo_id = v_grupo.grupo_id
+         and acao = 'remover'
+         and status in ('pendente', 'falha');
 
       select pg.id, pg.status
         into v_participacao_id, v_status_participacao
@@ -97,8 +140,7 @@ begin
           into v_participacao_id, v_status_participacao;
       elsif v_status_participacao in ('removido', 'remocao_pendente') then
         update public.participacoes_grupo
-           set status = 'pendente',
-               saiu_em = null
+           set status = 'pendente'
          where id = v_participacao_id
         returning id, status
           into v_participacao_id, v_status_participacao;
@@ -224,8 +266,14 @@ begin
     raise exception 'Turma da matrícula não encontrada.';
   end if;
 
-  -- Compatibilidade com pagamentos antigos sem snapshot de duração.
-  select coalesce(v_pg.duracao_dias_contratada, pr.duracao_dias)
+  -- Compatibilidade com pagamentos antigos ou snapshots inválidos.
+  -- A duração do produto só substitui um snapshot nulo, zero ou negativo.
+  select
+    case
+      when v_pg.duracao_dias_contratada > 0
+        then v_pg.duracao_dias_contratada
+      else pr.duracao_dias
+    end
     into v_duracao
   from public.produtos pr
   where pr.id = v_m.produto_id;
@@ -235,11 +283,11 @@ begin
       'Duração contratada inválida no pagamento e no produto da matrícula.';
   end if;
 
-  if v_pg.duracao_dias_contratada is null then
+  if v_pg.duracao_dias_contratada is distinct from v_duracao then
     update public.pagamentos
        set duracao_dias_contratada = v_duracao
      where id = v_pg.id
-       and duracao_dias_contratada is null;
+       and duracao_dias_contratada is distinct from v_duracao;
   end if;
 
   -- Revalida a autorização no momento da confirmação, não apenas na reivindicação.
@@ -276,6 +324,14 @@ begin
   ) then
     raise exception 'Fuso horário inválido configurado na turma.';
   end if;
+
+  -- Usa a mesma chave de serialização do trigger de pagamento.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      v_op.aluno_id::text || ':' || v_op.grupo_id::text,
+      0
+    )
+  );
 
   select * into v_part
   from public.participacoes_grupo
@@ -529,6 +585,35 @@ begin
     raise exception 'O aluno possui acesso vigente; remoção bloqueada.';
   end if;
 
+  -- Uma concessão aprovada e posterior à remoção também bloqueia a conclusão,
+  -- mesmo antes de o worker de inclusão confirmar a presença e criar o período.
+  if exists (
+    select 1
+    from public.operacoes_grupo_whatsapp op_adicionar
+    join public.pagamentos pg
+      on pg.id = op_adicionar.pagamento_id
+     and pg.status = 'aprovado'
+    join public.matriculas m
+      on m.id = op_adicionar.matricula_id
+     and m.aluno_id = op_adicionar.aluno_id
+     and m.status = 'ativa'
+    where op_adicionar.aluno_id = v_op.aluno_id
+      and op_adicionar.grupo_id = v_op.grupo_id
+      and op_adicionar.acao = 'adicionar'
+      and op_adicionar.created_at > v_op.created_at
+      and op_adicionar.status <> 'cancelada'
+      and exists (
+        select 1
+        from public.turmas_grupos_whatsapp tg
+        where tg.turma_id = m.turma_id
+          and tg.grupo_whatsapp_id = v_op.grupo_id
+          and tg.ativo = true
+      )
+  ) then
+    raise exception
+      'Existe uma nova concessão de acesso posterior à remoção; remoção bloqueada.';
+  end if;
+
   update public.participacoes_grupo
   set status = 'removido',
       saiu_em = coalesce(saiu_em, pg_catalog.now())
@@ -570,5 +655,23 @@ begin
   return true;
 end;
 $function$;
+
+
+-- Restringe a execução direta das funções privilegiadas ao service_role.
+-- A função de trigger continua sendo invocada pelo trigger já instalado.
+revoke all on function public.ativar_matricula_apos_pagamento()
+  from public, anon, authenticated;
+grant execute on function public.ativar_matricula_apos_pagamento()
+  to service_role;
+
+revoke all on function public.confirmar_inclusao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.confirmar_inclusao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb)
+  to service_role;
+
+revoke all on function public.confirmar_remocao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.confirmar_remocao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb)
+  to service_role;
 
 commit;
