@@ -170,7 +170,6 @@ begin
         on conflict (pagamento_id, grupo_id, acao) do nothing;
       end if;
     end loop;
-  end if;
 
   return new;
 end;
@@ -332,14 +331,6 @@ begin
   ) then
     raise exception 'Fuso horário inválido configurado na turma.';
   end if;
-
-  -- Usa a mesma chave de serialização do trigger de pagamento.
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(
-      v_op.aluno_id::text || ':' || v_op.grupo_id::text,
-      0
-    )
-  );
 
   select * into v_part
   from public.participacoes_grupo
@@ -553,6 +544,14 @@ begin
     raise exception
       'É necessária evidência explícita de que o participante está ausente.';
   end if;
+
+  -- Serializa a confirmação de remoção com novas concessões e inclusões.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      v_op.aluno_id::text || ':' || v_op.grupo_id::text,
+      0
+    )
+  );
 
   -- A tabela mantém histórico; a operação deve atualizar somente
   -- a participação mais recente do aluno neste grupo.
