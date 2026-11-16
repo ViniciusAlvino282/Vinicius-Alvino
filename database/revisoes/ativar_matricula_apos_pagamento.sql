@@ -277,6 +277,8 @@ begin
   from public.participacoes_grupo
   where aluno_id = v_op.aluno_id
     and grupo_id = v_op.grupo_id
+  order by created_at desc
+  limit 1
   for update;
 
   v_reinsercao := found and (
@@ -430,6 +432,131 @@ begin
   return query
   select v_op.id, v_participacao_id, v_periodo_id,
     v_inicio, v_fim, v_status_periodo, v_reinsercao;
+end;
+$function$;
+
+
+create or replace function public.confirmar_remocao_grupo_whatsapp(
+  p_operacao_id uuid,
+  p_worker_id uuid,
+  p_lease_token uuid,
+  p_id_externo text default null::text,
+  p_resultado jsonb default '{}'::jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_op public.operacoes_grupo_whatsapp%rowtype;
+  v_part public.participacoes_grupo%rowtype;
+  v_grupo public.grupos_whatsapp%rowtype;
+begin
+  select * into v_op
+  from public.operacoes_grupo_whatsapp
+  where id = p_operacao_id
+  for update;
+
+  if not found then
+    raise exception 'Operação não encontrada.';
+  end if;
+  if v_op.acao <> 'remover' then
+    raise exception 'Esta confirmação atende somente operações de remoção.';
+  end if;
+  if v_op.status <> 'processando'
+     or v_op.worker_id is distinct from p_worker_id
+     or v_op.lease_token is distinct from p_lease_token
+     or v_op.lease_expires_at <= pg_catalog.now() then
+    raise exception 'Lease inválido, expirado ou pertencente a outro worker.';
+  end if;
+  if p_resultado is null
+     or coalesce(
+       (p_resultado->>'membro_ausente_confirmado')::boolean,
+       false
+     ) is not true then
+    raise exception
+      'É necessária evidência explícita de que o participante está ausente.';
+  end if;
+
+  -- A tabela mantém histórico; a operação deve atualizar somente
+  -- a participação mais recente do aluno neste grupo.
+  select * into v_part
+  from public.participacoes_grupo
+  where aluno_id = v_op.aluno_id
+    and grupo_id = v_op.grupo_id
+  order by created_at desc
+  limit 1
+  for update;
+
+  if not found or v_part.status <> 'remocao_pendente' then
+    raise exception 'Participação mais recente não está aguardando remoção.';
+  end if;
+
+  select * into v_grupo
+  from public.grupos_whatsapp g
+  where g.id = v_op.grupo_id
+    and g.ativo = true
+    and g.autorizado = true
+    and g.disponivel_no_whatsapp = true
+    and g.modo_operacao = 'operacao_controlada'
+    and right(g.whatsapp_group_id, 5) = '@g.us';
+
+  if not found then
+    raise exception
+      'Grupo inativo, não autorizado, indisponível ou fora do modo controlado.';
+  end if;
+
+  if exists (
+    select 1
+    from public.periodos_acesso pa
+    where pa.aluno_id = v_op.aluno_id
+      and pa.grupo_id = v_op.grupo_id
+      and pa.status in ('ativo','agendado')
+      and pa.termina_em > pg_catalog.now()
+  ) then
+    raise exception 'O aluno possui acesso vigente; remoção bloqueada.';
+  end if;
+
+  update public.participacoes_grupo
+  set status = 'removido',
+      saiu_em = coalesce(saiu_em, pg_catalog.now())
+  where id = v_part.id;
+
+  update public.operacoes_grupo_whatsapp
+  set status = 'concluida',
+      concluido_em = pg_catalog.now(),
+      id_externo = p_id_externo,
+      resultado =
+        (case
+          when pg_catalog.jsonb_typeof(resultado) = 'object'
+            then resultado
+          else pg_catalog.jsonb_build_object('resultado_anterior', resultado)
+        end)
+        || pg_catalog.jsonb_build_object(
+          'confirmacoes',
+          (case
+            when pg_catalog.jsonb_typeof(resultado->'confirmacoes') = 'array'
+              then resultado->'confirmacoes'
+            else '[]'::jsonb
+          end) || pg_catalog.jsonb_build_array(
+            pg_catalog.jsonb_build_object(
+              'registrada_em', pg_catalog.now(),
+              'id_externo', p_id_externo,
+              'resultado', p_resultado,
+              'participacao_id', v_part.id,
+              'status_participacao', 'removido'
+            )
+          )
+        ),
+      worker_id = null,
+      lease_token = null,
+      lease_expires_at = null,
+      updated_at = pg_catalog.now(),
+      ultimo_erro = null
+  where id = v_op.id;
+
+  return true;
 end;
 $function$;
 
