@@ -144,6 +144,7 @@ async function validarBancoAntesDaRemocao(op) {
     .eq('aluno_id', op.aluno_id)
     .eq('grupo_id', op.grupo_id)
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .limit(1)
     .maybeSingle()
 
