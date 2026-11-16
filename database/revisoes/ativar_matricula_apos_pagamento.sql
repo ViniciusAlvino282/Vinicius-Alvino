@@ -316,6 +316,14 @@ begin
       'Grupo não está mais relacionado ativamente à turma da matrícula.';
   end if;
 
+  -- Serializa a confirmação de inclusão com novas concessões e remoções.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      v_op.aluno_id::text || ':' || v_op.grupo_id::text,
+      0
+    )
+  );
+
   v_fuso := v_t.fuso_horario;
   if not exists (
     select 1
