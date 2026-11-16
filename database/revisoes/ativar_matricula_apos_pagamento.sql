@@ -139,19 +139,18 @@ begin
         )
         returning id, status
           into v_participacao_id, v_status_participacao;
-      elsif v_status_participacao in ('removido', 'remocao_pendente') then
-        update public.participacoes_grupo
-           set status = 'pendente'
-         where id = v_participacao_id
-        returning id, status
-          into v_participacao_id, v_status_participacao;
       end if;
+
+      -- Mantém 'removido' e 'remocao_pendente' até a confirmação do WhatsApp.
+      -- Esses estados são a evidência histórica para classificar uma reinserção.
 
       -- O período não é criado nesta etapa. A confirmação da presença
       -- no WhatsApp é a etapa que concede o acesso ao grupo.
       -- Se o aluno já for membro, a operação reconcilia a presença sem
       -- repetir uma inclusão externa.
-      if v_status_participacao in ('pendente', 'membro') then
+      if v_status_participacao in (
+        'pendente', 'membro', 'removido', 'remocao_pendente'
+      ) then
         insert into public.operacoes_grupo_whatsapp (
           pagamento_id, matricula_id, aluno_id, grupo_id, acao, status
         )
@@ -348,6 +347,13 @@ begin
   v_reinsercao := found and (
     v_part.status = 'removido'
     or v_part.saiu_em is not null
+    or (
+      v_part.status = 'remocao_pendente'
+      and coalesce(
+        (p_resultado->>'aluno_ausente_antes_da_inclusao')::boolean,
+        false
+      )
+    )
     or (
       v_part.status = 'membro'
       and coalesce(
