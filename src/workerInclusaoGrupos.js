@@ -428,9 +428,7 @@ async function validarBancoAntesDaInclusao(op) {
     !pagamento ||
     pagamento.aluno_id !== op.aluno_id ||
     pagamento.matricula_id !== op.matricula_id ||
-    pagamento.status !== 'aprovado' ||
-    !pagamento.duracao_dias_contratada ||
-    pagamento.duracao_dias_contratada <= 0
+    pagamento.status !== 'aprovado'
   ) {
     return {
       valido: false,
@@ -440,7 +438,7 @@ async function validarBancoAntesDaInclusao(op) {
 
   const { data: matricula, error: erroMatricula } = await supabase
     .from('matriculas')
-    .select('id, aluno_id, turma_id, status')
+    .select('id, aluno_id, turma_id, produto_id, status')
     .eq('id', op.matricula_id)
     .maybeSingle()
 
@@ -454,6 +452,42 @@ async function validarBancoAntesDaInclusao(op) {
     return {
       valido: false,
       motivo: 'Matrícula não está ativa ou não corresponde ao aluno.'
+    }
+  }
+
+  // Usa a duração registrada na compra; para registros antigos,
+  // aplica o mesmo fallback da função SQL ao produto da matrícula.
+  let duracaoContratada = pagamento.duracao_dias_contratada
+
+  if (
+    !Number.isInteger(duracaoContratada) ||
+    duracaoContratada <= 0
+  ) {
+    if (!matricula.produto_id) {
+      return {
+        valido: false,
+        motivo: 'Não há produto vinculado à matrícula para determinar a duração contratada.'
+      }
+    }
+
+    const { data: produto, error: erroProduto } = await supabase
+      .from('produtos')
+      .select('duracao_dias')
+      .eq('id', matricula.produto_id)
+      .maybeSingle()
+
+    if (erroProduto) throw erroProduto
+
+    duracaoContratada = produto?.duracao_dias
+  }
+
+  if (
+    !Number.isInteger(duracaoContratada) ||
+    duracaoContratada <= 0
+  ) {
+    return {
+      valido: false,
+      motivo: 'Não foi possível determinar uma duração contratada positiva no pagamento ou no produto.'
     }
   }
 
