@@ -51,6 +51,7 @@ if ([int](("$publicObjects").Trim()) -ne 0) {
 Write-Host "Banco local vazio confirmado. Nenhum comando sera enviado ao Supabase remoto."
 
 Invoke-PsqlFile (Join-Path $testDir "schema_base_supabase.sql")
+Invoke-PsqlFile (Join-Path $testDir "patch_indices_17211011.sql")
 Invoke-PsqlFile (Join-Path $testDir "seed_legacy_grupo.sql")
 Invoke-PsqlFile (Join-Path $migrationDir "20261119210000_criacao_grupo_whatsapp_por_turma.sql")
 Invoke-PsqlFile (Join-Path $testDir "assert_legacy_group_backfill.sql")
