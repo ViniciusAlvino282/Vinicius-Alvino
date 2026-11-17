@@ -96,8 +96,7 @@ begin
   -- operação original mesmo que o período tenha vencido desde a solicitação.
   select op.* into v_op
   from public.operacoes_grupo_whatsapp op
-  where op.chave_idempotencia = p_chave_idempotencia
-  for update;
+  where op.chave_idempotencia = p_chave_idempotencia;
 
   if found then
     if v_op.acao <> 'adicionar'
