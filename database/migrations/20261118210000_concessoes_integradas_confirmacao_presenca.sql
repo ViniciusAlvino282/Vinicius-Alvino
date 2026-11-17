@@ -365,8 +365,8 @@ begin
   join public.alunos al on al.id = a.aluno_id
   join public.grupos_whatsapp g on g.id = a.grupo_id
   left join public.pagamentos pg on pg.id = a.pagamento_id
-  left join public.produtos pr on pr.id = pg.produto_id
   left join public.matriculas m on m.id = a.matricula_id
+  left join public.produtos pr on pr.id = coalesce(pg.produto_id, m.produto_id)
   left join public.turmas t on t.id = m.turma_id;
 end;
 $function$;
