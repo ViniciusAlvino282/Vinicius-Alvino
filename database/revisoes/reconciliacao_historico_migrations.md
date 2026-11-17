@@ -152,7 +152,7 @@ O snapshot cobre o schema de aplicação `public`; não é um dump completo dos 
 Foi criado `database/tests/run_regressao_local.ps1`. Ele:
 
 1. exige `MAGIKA_LOCAL_DATABASE_URL`;
-2. verifica a versão PostgreSQL (15 ou superior);
+2. verifica a versão PostgreSQL (17 ou superior, para reproduzir também os grants `MAINTAIN`);
 3. aborta se encontrar tabelas ou views no schema `public`, sem apagar ou sobrescrever objetos;
 4. restaura o snapshot;
 5. aplica as duas migrations pendentes na ordem correta;
