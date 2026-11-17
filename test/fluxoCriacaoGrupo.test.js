@@ -30,7 +30,7 @@ function criarRepositorio(overrides = {}) {
         operacaoId: 'operacao-mock-001'
       }
     },
-    async confirmarCriacao() {
+    async validarPrimeiroParticipante() {\n      return overrides.primeiroParticipanteElegivel ?? true\n    },\n    async confirmarCriacao() {
       chamadas.confirmar++
       return overrides.confirmacao ?? true
     },
@@ -247,4 +247,23 @@ test('adaptador bloqueia criação sem participante inicial', async () => {
     adapter.criarGrupo(nomeGrupo, []),
     /ao menos um participante inicial/
   )
+})
+
+
+test('revalida a elegibilidade do primeiro aluno antes da chamada externa', async () => {
+  const repositorio = criarRepositorio({ primeiroParticipanteElegivel: false })
+  const adapter = criarAdapter()
+
+  const resultado = await executarCriacaoGrupo({
+    turmaId,
+    nomeGrupo,
+    primeiroParticipanteJid: participanteJid,
+    adapter,
+    repositorio
+  })
+
+  assert.equal(resultado.status, 'falha')
+  assert.equal(adapter.chamadas.criar, 0)
+  assert.equal(repositorio.chamadas.falha, 1)
+  assert.equal(repositorio.chamadas.indeterminada, 0)
 })
