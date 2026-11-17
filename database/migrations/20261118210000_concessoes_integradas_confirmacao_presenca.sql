@@ -584,7 +584,9 @@ begin
       v_op.aluno_id, v_op.matricula_id, v_op.grupo_id, v_op.pagamento_id,
       v_inicio, v_fim, v_status_periodo
     )
-    on conflict do nothing
+    on conflict (pagamento_id, grupo_id)
+      where pagamento_id is not null and grupo_id is not null
+    do nothing
     returning id into v_periodo_id;
 
     if v_periodo_id is null then
