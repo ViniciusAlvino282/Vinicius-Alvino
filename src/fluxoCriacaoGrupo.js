@@ -99,6 +99,14 @@ export async function executarCriacaoGrupo({
     nomeGrupo: nome
   })
 
+  if (reserva?.grupoExistente) {
+    return {
+      status: 'grupo_existente',
+      grupoJid: reserva.grupoExistente.whatsapp_group_id,
+      criado: false
+    }
+  }
+
   if (!reserva?.adquirida || !reserva.operacaoId) {
     return {
       status: reserva?.status || 'reserva_indisponivel',
@@ -106,6 +114,7 @@ export async function executarCriacaoGrupo({
     }
   }
 
+  const nomeFinal = validarTexto(reserva.nomeGrupo || nome, 'Nome do grupo')
   let chamadaExternaIniciada = false
   let grupoJid = null
 
@@ -146,7 +155,7 @@ export async function executarCriacaoGrupo({
     chamadaExternaIniciada = true
 
     const criacao = await adapter.criarGrupo(
-      nome,
+      nomeFinal,
       [participanteJid],
       {
         onMutationStart: () => {
@@ -172,7 +181,7 @@ export async function executarCriacaoGrupo({
     if (metadata?.id !== grupoJid) {
       throw new Error('A consulta posterior retornou outro grupo.')
     }
-    if (metadata.subject !== nome) {
+    if (metadata.subject !== nomeFinal) {
       throw new Error('O nome do grupo não corresponde ao solicitado.')
     }
 
@@ -180,7 +189,7 @@ export async function executarCriacaoGrupo({
 
     const confirmado = await repositorio.confirmarCriacao({
       turmaId: turma,
-      nomeGrupo: nome,
+      nomeGrupo: nomeFinal,
       grupoJid,
       operacaoId: reserva.operacaoId,
       leaseToken: reserva.leaseToken,
