@@ -263,7 +263,7 @@ begin
     v_pagamento_id, null, p_aluno_id, p_grupo_id, 'adicionar', 'pendente',
     'renovacao', v_periodo_base.id
   )
-  on conflict (pagamento_id, grupo_id, acao) do nothing;
+  on conflict on constraint operacoes_grupo_whatsapp_pagamento_grupo_acao_key do nothing;
 
   select op.* into v_operacao
   from public.operacoes_grupo_whatsapp op
