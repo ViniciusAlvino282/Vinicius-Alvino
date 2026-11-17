@@ -92,7 +92,7 @@ begin
   values
     (v_produto_futuro, v_curso, v_turma_futura, 'Primeira concessao futura', 'matricula_turma', 10, 30),
     (v_produto_iniciado, v_curso, v_turma_iniciada, 'Primeira concessao iniciada', 'matricula_turma', 10, 30),
-    (v_produto_renovacao, v_curso, v_turma_renovacao, 'Renovacao turma especifica', 'periodo_acesso', 10, 15),
+    (v_produto_renovacao, null, null, 'Renovacao grupo especifico', 'periodo_acesso', 10, 15),
     (v_produto_expirado, v_curso, v_turma_expirada, 'Primeira concessao expirada', 'matricula_turma', 10, 30);
 
   insert into public.grupos_whatsapp(
@@ -241,6 +241,13 @@ begin
 
   if v_pagamento_renovacao_repetido is distinct from v_pagamento_renovacao then
     raise exception 'FALHA: repeticao da RPC de renovacao criou outro pagamento.';
+  end if;
+
+  if not exists (
+    select 1 from public.pagamentos
+    where id = v_pagamento_renovacao and grupo_id = v_grupo_renovacao
+  ) then
+    raise exception 'FALHA: pagamento de renovacao nao preservou o grupo de destino.';
   end if;
 
   if exists (
