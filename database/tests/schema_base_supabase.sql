@@ -2632,4 +2632,83 @@ SELECT ( SELECT count(*) AS count
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
+
+-- ACLs do schema remoto: reproduz os grants de tabelas, views e funcoes.
+-- Mantem tambem os grants amplos existentes para que a homologacao reproduza o estado observado.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated, service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.alunos TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.alunos TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.alunos TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.cursos TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.cursos TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.cursos TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.grupos_whatsapp TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.grupos_whatsapp TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.grupos_whatsapp TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.matriculas TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.matriculas TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.matriculas TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.notificacoes TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.pagamentos TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.pagamentos TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.pagamentos TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.participacoes_grupo TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.participacoes_grupo TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.participacoes_grupo TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.periodos_acesso TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.periodos_acesso TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.periodos_acesso TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.produtos TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.produtos TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.produtos TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas_grupos_whatsapp TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas_grupos_whatsapp TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.turmas_grupos_whatsapp TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_proximos_vencimento TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_proximos_vencimento TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_proximos_vencimento TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_vencidos TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_vencidos TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_acessos_vencidos TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_matriculas_solicitadas TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_matriculas_solicitadas TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_matriculas_solicitadas TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_notificacoes_pendentes TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_pagamentos_pendentes TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_pagamentos_pendentes TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_pagamentos_pendentes TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_remocoes_pendentes TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_remocoes_pendentes TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_remocoes_pendentes TO service_role;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_resumo_operacional TO anon;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_resumo_operacional TO authenticated;
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE public.vw_resumo_operacional TO service_role;
+GRANT EXECUTE ON FUNCTION public.ativar_matricula_apos_pagamento() TO service_role;
+GRANT EXECUTE ON FUNCTION public.confirmar_inclusao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.confirmar_remocao_grupo_whatsapp(uuid, uuid, uuid, text, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finalizar_operacao_grupo_whatsapp(uuid, uuid, uuid, text, text, jsonb, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finalizar_remocao_grupo_whatsapp(uuid, uuid, uuid, text, text, jsonb, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.gerar_notificacoes_automaticas() TO service_role;
+GRANT EXECUTE ON FUNCTION public.iniciar_envio_notificacao(uuid, uuid, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.marcar_notificacao_com_falha(uuid, text, integer, uuid, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.marcar_notificacao_enviada(uuid, text, uuid, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.marcar_notificacao_indeterminada(uuid, text, uuid, uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.processar_acessos_vencidos() TO service_role;
+GRANT EXECUTE ON FUNCTION public.reconciliar_inclusao_grupo_whatsapp(uuid, boolean, jsonb, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reconciliar_operacao_grupo_whatsapp(uuid, boolean, jsonb, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reconciliar_remocao_grupo_whatsapp(uuid, boolean, jsonb, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.registrar_compra_curso(uuid, uuid, text, text, text, timestamp with time zone, timestamp with time zone) TO service_role;
+GRANT EXECUTE ON FUNCTION public.registrar_renovacao_acesso(uuid, uuid, uuid, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_inclusao_especifica_grupo_whatsapp(uuid, uuid, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_notificacoes(integer, uuid, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_operacoes_grupo_whatsapp(uuid, integer, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_remocao_especifica_grupo_whatsapp(uuid, uuid, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_remocoes_grupo_whatsapp(uuid, integer, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.solicitar_reinsercao_grupo_whatsapp(uuid, uuid, uuid, uuid) TO service_role;
+GRANT INSERT, SELECT ON TABLE public.operacoes_grupo_whatsapp TO service_role;
+
 -- Fim do schema-base. O banco permanece sem dados de negocio.
