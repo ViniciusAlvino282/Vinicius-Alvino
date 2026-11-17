@@ -14,8 +14,8 @@ const workers = [
       WORKER_CRIACAO_TURMA_ID: operacaoId,
       WORKER_CRIACAO_CONFIRMA_WHATSAPP: 'SIM'
     },
-    mensagemDedicado: 'uma sessão WhatsApp dedicada',
-    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta de uma sessão dedicada'
+    mensagemDedicado: 'uma sessao WhatsApp dedicada',
+    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta de uma sessao dedicada'
   },
   {
     arquivo: 'src/workerInclusaoGrupos.js',
