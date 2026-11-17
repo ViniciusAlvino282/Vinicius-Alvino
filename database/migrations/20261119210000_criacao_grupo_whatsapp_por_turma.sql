@@ -305,7 +305,11 @@ begin
 
   return query
   select a.id, a.telefone,
-    pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g') || '@s.whatsapp.net'
+    (case
+      when pg_catalog.length(pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g')) in (10, 11)
+        then '55' || pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g')
+      else pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g')
+    end) || '@s.whatsapp.net'
   from public.matriculas m
   join public.alunos a on a.id = m.aluno_id
   join public.pagamentos pg
@@ -514,8 +518,8 @@ begin
       and m.status = 'ativa'
       and t.inicio_em is not null
       and t.status in ('planejada', 'ativa')
-      and t.status in ('planejada', 'ativa')
       and nullif(pg_catalog.btrim(a.telefone), '') is not null
+      and pg_catalog.length(pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g')) between 10 and 15
       and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
       and (
         (
