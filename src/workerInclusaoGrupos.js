@@ -613,7 +613,7 @@ async function simular() {
     console.log('Pagamento aprovado, matrícula ativa e vínculo com a turma validados.')
   }
   console.log('Grupo autorizado para operação controlada.')
-  console.log(`Telefone validado: ${validacao.telefone}`)
+  console.log(`Telefone validado: ${mascararIdentificador(validacao.telefone)}`)
   console.log(`JID do grupo: ${validacao.grupoJid}`)
   console.log('Operação elegível para um teste controlado.')
   console.log('\nSimulação concluída. Nenhum dado foi alterado.')
