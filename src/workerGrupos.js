@@ -79,7 +79,7 @@ async function finalizarOperacao(
   resultado = {},
   reagendarSegundos = 300
 ) {
-  const data = await rpc('finalizar_remocao_grupo_whatsapp', {
+  const data = await rpc('finalizar_operacao_grupo_whatsapp', {
     p_operacao_id: op.operacao_id,
     p_worker_id: workerId,
     p_lease_token: op.lease_token,
@@ -172,6 +172,26 @@ async function validarBancoAntesDaRemocao(op) {
     return {
       valido: false,
       motivo: 'O aluno possui acesso vigente. Remoção bloqueada.'
+    }
+  }
+
+  // Uma nova concessão pendente, em execução ou indeterminada bloqueia
+  // a remoção até que a inclusão seja concluída ou reconciliada.
+  const { data: concessoes, error: erroConcessoes } = await supabase
+    .from('operacoes_grupo_whatsapp')
+    .select('id, status, tipo_concessao')
+    .eq('aluno_id', op.aluno_id)
+    .eq('grupo_id', op.grupo_id)
+    .eq('acao', 'adicionar')
+    .in('status', ['pendente', 'processando', 'indeterminada'])
+    .limit(1)
+
+  if (erroConcessoes) throw erroConcessoes
+
+  if (concessoes?.length) {
+    return {
+      valido: false,
+      motivo: 'Existe uma concessão nova pendente, em processamento ou indeterminada. Remoção bloqueada até a reconciliação.'
     }
   }
 
