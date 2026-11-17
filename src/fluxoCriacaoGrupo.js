@@ -91,7 +91,7 @@ export async function executarCriacaoGrupo({
       typeof repositorio.reservarCriacao !== 'function' ||
       typeof repositorio.confirmarCriacao !== 'function' ||
       typeof repositorio.marcarFalha !== 'function' ||
-      typeof repositorio.marcarIndeterminada !== 'function') {
+      typeof repositorio.marcarIndeterminada !== 'function' ||\n      typeof repositorio.validarPrimeiroParticipante !== 'function') {
     throw new Error('Repositório de criação de grupos inválido.')
   }
 
@@ -121,6 +121,17 @@ export async function executarCriacaoGrupo({
   let grupoJid = null
 
   try {
+    // Revalida o primeiro aluno imediatamente antes da mutacao externa.
+    const elegibilidade = await repositorio.validarPrimeiroParticipante({
+      turmaId: turma,
+      operacaoId: reserva.operacaoId,
+      primeiroParticipanteJid: participanteJid
+    })
+
+    if (elegibilidade !== true) {
+      throw new Error('O primeiro aluno nao possui mais elegibilidade para entrar no grupo.')
+    }
+
     const criacao = await adapter.criarGrupo(
       nome,
       [participanteJid],
