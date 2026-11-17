@@ -35,6 +35,7 @@ declare
   v_grupo_timeout uuid := '50000000-0000-4000-8000-000000000005';
   v_grupo_reinsercao uuid := '50000000-0000-4000-8000-000000000006';
   v_grupo_expirado uuid := '50000000-0000-4000-8000-000000000007';
+  v_grupo_timeout_remocao uuid := '50000000-0000-4000-8000-000000000008';
 
   v_matricula_futura uuid := '60000000-0000-4000-8000-000000000001';
   v_matricula_iniciada uuid := '60000000-0000-4000-8000-000000000002';
@@ -101,7 +102,8 @@ begin
     (v_grupo_remocao, v_turma_futura, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_timeout, v_turma_futura, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_reinsercao, null, 'Grupo reinsercao teste', '120363000000000006@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_expirado, v_turma_expirada, 'Grupo expirado teste', '120363000000000007@g.us', true, true, true, 'operacao_controlada');
+    (v_grupo_expirado, v_turma_expirada, 'Grupo expirado teste', '120363000000000007@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_timeout_remocao, null, 'Grupo timeout remocao teste', '120363000000000008@g.us', true, true, true, 'operacao_controlada');
 
   insert into public.turmas_grupos_whatsapp(turma_id, grupo_whatsapp_id, ativo)
   values
@@ -444,7 +446,59 @@ begin
     raise exception 'FALHA: consulta inconclusiva alterou a operacao indeterminada.';
   end if;
 
-  raise notice 'APROVADO: primeira concessao futura e iniciada, renovacao, reinsercao valida/vencida, bloqueio de remocao concorrente e timeout.';
+  -- O mesmo comportamento de timeout deve valer para o worker de remocao.
+  insert into public.participacoes_grupo(
+    aluno_id, grupo_id, status, entrou_em
+  ) values (
+    v_aluno, v_grupo_timeout_remocao, 'remocao_pendente',
+    pg_catalog.now() - interval '2 days'
+  );
+  insert into public.operacoes_grupo_whatsapp(
+    aluno_id, grupo_id, acao, status, tipo_concessao
+  ) values (
+    v_aluno, v_grupo_timeout_remocao, 'remover', 'pendente', 'primeira_concessao'
+  ) returning id into v_operacao_id;
+
+  select * into v_claim
+  from public.reivindicar_remocao_especifica_grupo_whatsapp(v_worker, v_operacao_id, 180);
+  if v_claim.operacao_id is null then
+    raise exception 'FALHA: remocao de timeout nao foi reivindicada.';
+  end if;
+
+  perform public.finalizar_operacao_grupo_whatsapp(
+    v_claim.operacao_id, v_worker, v_claim.lease_token,
+    'indeterminada',
+    'Teste: timeout depois de iniciar a chamada externa de remocao.',
+    '{"exige_reconciliacao":true,"chamada_externa_iniciada":true}'::jsonb,
+    300
+  );
+
+  select * into v_claim
+  from public.reivindicar_remocao_especifica_grupo_whatsapp(v_worker, v_operacao_id, 180);
+  if v_claim.operacao_id is not null then
+    raise exception 'FALHA: remocao indeterminada foi reivindicada novamente sem reconciliacao.';
+  end if;
+
+  v_raised := false;
+  begin
+    perform public.reconciliar_remocao_grupo_whatsapp(
+      v_operacao_id,
+      true,
+      '{"consulta_conclusiva":false}'::jsonb,
+      'Teste de reconciliacao de remocao inconclusiva.'
+    );
+  exception when others then
+    v_raised := true;
+  end;
+  if not v_raised then
+    raise exception 'FALHA: reconciliacao de remocao aceitou consulta inconclusiva.';
+  end if;
+  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     is distinct from 'indeterminada' then
+    raise exception 'FALHA: reconciliacao inconclusiva alterou remocao indeterminada.';
+  end if;
+
+  raise notice 'APROVADO: concessao futura/iniciada/expirada, renovacao, reinsercao valida/vencida, concorrencia de remocao e timeout de inclusao/remocao.';
 end;
 $tests$;
 
