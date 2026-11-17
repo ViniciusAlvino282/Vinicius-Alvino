@@ -169,7 +169,7 @@ test('nao trata criacao como indeterminada se banco nao persistir o estado', asy
       adapter: { erroCriacao: 'timeout simulado' },
       repositorio: { indeterminadaRegistrada: false }
     }),
-    /banco nao confirmou o registro/
+    /banco não confirmou o registro/
   )
 })
 
@@ -181,7 +181,7 @@ test('nao retorna falha se banco nao persistir o estado anterior a chamada exter
         falhaRegistrada: false
       }
     }),
-    /banco nao confirmou a atualizacao/
+    /banco não confirmou a atualização/
   )
 })
 
