@@ -64,7 +64,10 @@ export async function executarCriacaoGrupo({
   repositorio
 }) {
   const turma = validarTexto(turmaId, 'Turma')
-  const nome = validarTexto(nomeGrupo, 'Nome do grupo')
+  const nomeSolicitado =
+    typeof nomeGrupo === 'string' && nomeGrupo.trim()
+      ? nomeGrupo.trim()
+      : null
 
   if (!adapter ||
       typeof adapter.criarGrupo !== 'function' ||
@@ -96,7 +99,7 @@ export async function executarCriacaoGrupo({
 
   const reserva = await repositorio.reservarCriacao({
     turmaId: turma,
-    nomeGrupo: nome
+    ...(nomeSolicitado ? { nomeGrupo: nomeSolicitado } : {})
   })
 
   if (reserva?.grupoExistente) {
@@ -114,7 +117,10 @@ export async function executarCriacaoGrupo({
     }
   }
 
-  const nomeFinal = validarTexto(reserva.nomeGrupo || nome, 'Nome do grupo')
+  const nomeFinal = validarTexto(
+    reserva.nomeGrupo || nomeSolicitado,
+    'Nome do grupo retornado pela reserva'
+  )
   let chamadaExternaIniciada = false
   let grupoJid = null
 
