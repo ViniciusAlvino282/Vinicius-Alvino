@@ -244,6 +244,9 @@ begin
     pg_catalog.now() + interval '20 days',
     'ativo'
   );
+  select inicio_em, termina_em into v_inicio, v_termino
+  from public.periodos_acesso where id = v_periodo_reinsercao;
+
   insert into public.participacoes_grupo(
     aluno_id, grupo_id, status, entrou_em, saiu_em
   ) values (
@@ -273,8 +276,6 @@ begin
      or not v_confirmacao.foi_reinsercao then
     raise exception 'FALHA: reinsercao nao reutilizou o periodo original.';
   end if;
-  select inicio_em, termina_em into v_inicio, v_termino
-  from public.periodos_acesso where id = v_periodo_reinsercao;
   if v_inicio <> (select inicio_em from public.periodos_acesso where id = v_periodo_reinsercao)
      or v_termino <> (select termina_em from public.periodos_acesso where id = v_periodo_reinsercao) then
     raise exception 'FALHA: reinsercao alterou a validade original.';
@@ -309,8 +310,16 @@ begin
   end if;
 
   -- 6. Remocao concorrente: concessao pendente bloqueia reivindicacao e confirmacao.
-  insert into public.participacoes_grupo(aluno_id, grupo_id, status, entrou_em)
-  values (v_aluno, v_grupo_remocao, 'remocao_pendente', pg_catalog.now() - interval '2 days');
+  update public.participacoes_grupo
+  set status = 'remocao_pendente',
+      entrou_em = pg_catalog.now() - interval '2 days',
+      saiu_em = null
+  where id = (
+    select id from public.participacoes_grupo
+    where aluno_id = v_aluno and grupo_id = v_grupo_remocao
+    order by created_at desc, id desc
+    limit 1
+  );
 
   insert into public.operacoes_grupo_whatsapp(
     pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
@@ -370,6 +379,7 @@ begin
     raise exception 'FALHA: operacao de timeout nao foi reivindicada para o teste.';
   end if;
 
+  v_operacao_id := v_claim.operacao_id;
   perform public.finalizar_operacao_grupo_whatsapp(
     v_claim.operacao_id, v_worker, v_claim.lease_token,
     'indeterminada',
@@ -409,13 +419,9 @@ begin
     raise exception 'FALHA: reconciliacao aceitou consulta inconclusiva.';
   end if;
 
-  if (select status from public.operacoes_grupo_whatsapp where id = v_claim.operacao_id) is distinct from 'indeterminada' then
-    -- v_claim foi sobrescrito pela tentativa sem retorno; consulta pelo grupo.
-    if (select status from public.operacoes_grupo_whatsapp
-        where pagamento_id = v_pagamento_futuro and grupo_id = v_grupo_timeout and acao = 'adicionar')
-       <> 'indeterminada' then
-      raise exception 'FALHA: consulta inconclusiva alterou a operacao indeterminada.';
-    end if;
+  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     is distinct from 'indeterminada' then
+    raise exception 'FALHA: consulta inconclusiva alterou a operacao indeterminada.';
   end if;
 
   raise notice 'APROVADO: primeira concessao futura e iniciada, renovacao, reinsercao valida/vencida, bloqueio de remocao concorrente e timeout.';
