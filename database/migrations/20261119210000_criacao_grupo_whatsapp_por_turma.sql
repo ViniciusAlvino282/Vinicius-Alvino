@@ -513,6 +513,8 @@ begin
       and m.turma_id = v_op.turma_id
       and m.status = 'ativa'
       and t.inicio_em is not null
+      and t.status in ('planejada', 'ativa')
+      and t.status in ('planejada', 'ativa')
       and nullif(pg_catalog.btrim(a.telefone), '') is not null
       and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
       and (
@@ -584,6 +586,8 @@ begin
     where m.turma_id = v_op.turma_id
       and m.status = 'ativa'
       and t.inicio_em is not null
+      and t.status in ('planejada', 'ativa')
+      and t.status in ('planejada', 'ativa')
       and nullif(pg_catalog.btrim(a.telefone), '') is not null
       and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
       and (
@@ -654,16 +658,25 @@ begin
 
   select * into v_op
   from public.operacoes_criacao_grupo_whatsapp
-  where id = p_operacao_id
-  for update;
+  where id = p_operacao_id;
 
   if not found or v_op.status <> 'indeterminada' then
     raise exception 'Somente criacoes indeterminadas podem ser reconciliadas.';
   end if;
 
+  -- Mantem a mesma ordem de locks da reserva: turma primeiro, operacao depois.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_op.turma_id::text, 0)
   );
+
+  select * into v_op
+  from public.operacoes_criacao_grupo_whatsapp
+  where id = p_operacao_id
+  for update;
+
+  if not found or v_op.status <> 'indeterminada' then
+    raise exception 'A operacao deixou de estar indeterminada durante a reconciliacao.';
+  end if;
 
   if not p_grupo_encontrado then
     update public.operacoes_criacao_grupo_whatsapp
