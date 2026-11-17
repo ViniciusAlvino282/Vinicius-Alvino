@@ -26,6 +26,21 @@ create index if not exists operacoes_grupo_whatsapp_periodo_base_idx
   on public.operacoes_grupo_whatsapp(periodo_base_id)
   where periodo_base_id is not null;
 
+alter table public.operacoes_grupo_whatsapp
+  drop constraint if exists operacoes_grupo_whatsapp_periodo_base_tipo_check;
+alter table public.operacoes_grupo_whatsapp
+  add constraint operacoes_grupo_whatsapp_periodo_base_tipo_check
+  check (
+    (tipo_concessao = 'renovacao' and periodo_base_id is not null)
+    or
+    (tipo_concessao <> 'renovacao' and periodo_base_id is null)
+  );
+
+-- Evita dois periodos para o mesmo pagamento/grupo em confirmacoes concorrentes.
+create unique index if not exists periodos_acesso_pagamento_grupo_uidx
+  on public.periodos_acesso(pagamento_id, grupo_id)
+  where pagamento_id is not null and grupo_id is not null;
+
 -- O Trigger apenas ativa/prepara a operacao. Nunca cria periodo de acesso.
 -- Renovacoes usam o periodo vigente como base; a validade so e criada na confirmacao.
 create or replace function public.ativar_matricula_apos_pagamento()
@@ -536,6 +551,9 @@ begin
     v_inicio := v_t.inicio_em;
     v_fim := ((v_inicio at time zone v_fuso) + pg_catalog.make_interval(days => v_duracao)) at time zone v_fuso;
     if v_fim <= v_inicio then raise exception 'Termino calculado invalido para primeira concessao.'; end if;
+    if v_fim <= pg_catalog.now() then
+      raise exception 'A validade calculada a partir do inicio oficial da turma ja expirou.';
+    end if;
     v_status_periodo := case when v_inicio > pg_catalog.now() then 'agendado' else 'ativo' end;
 
     insert into public.periodos_acesso(
