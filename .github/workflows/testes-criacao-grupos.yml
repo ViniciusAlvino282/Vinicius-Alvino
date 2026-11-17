@@ -25,4 +25,4 @@ jobs:
       - name: Executar testes automatizados
         run: npm test
       - name: Executar worker em simulacao isolada
-        run: npm run worker-criacao-grupos
+        run: node src/workerCriacaoGrupos.js
