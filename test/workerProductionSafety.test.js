@@ -8,6 +8,16 @@ const operacaoId = '00000000-0000-4000-8000-000000000001'
 
 const workers = [
   {
+    arquivo: 'src/workerCriacaoGrupos.js',
+    variaveis: {
+      WORKER_CRIACAO_MODE: 'PRODUCAO',
+      WORKER_CRIACAO_TURMA_ID: operacaoId,
+      WORKER_CRIACAO_CONFIRMA_WHATSAPP: 'SIM'
+    },
+    mensagemDedicado: 'uma sessão WhatsApp dedicada',
+    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta de uma sessão dedicada'
+  },
+  {
     arquivo: 'src/workerInclusaoGrupos.js',
     variaveis: {
       WORKER_INCLUSAO_MODE: 'PRODUCAO',
