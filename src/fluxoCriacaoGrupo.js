@@ -2,17 +2,14 @@ function validarTexto(valor, campo) {
   if (typeof valor !== 'string' || !valor.trim()) {
     throw new Error(`${campo} é obrigatório.`)
   }
-
   return valor.trim()
 }
 
 function validarJidParticipante(valor) {
   const jid = validarTexto(valor, 'JID do primeiro participante')
-
   if (!/^\d+@s\.whatsapp\.net$/.test(jid)) {
     throw new Error('O primeiro participante precisa ter um JID telefônico válido.')
   }
-
   return jid
 }
 
@@ -20,7 +17,6 @@ function validarJidGrupo(valor) {
   if (typeof valor !== 'string' || !/^[\w.-]+@g\.us$/.test(valor)) {
     throw new Error('O Baileys não retornou um identificador de grupo válido.')
   }
-
   return valor
 }
 
@@ -33,10 +29,8 @@ function participanteCorresponde(participante, jidAlvo) {
 
   return candidatos.some(valor => {
     if (valor === jidAlvo) return true
-
     const digitos = valor.replace(/\D/g, '')
     const digitosAlvo = jidAlvo.split('@')[0]
-
     return digitos.length > 0 && digitos === digitosAlvo
   })
 }
@@ -45,11 +39,9 @@ function validarPresencaInicial(metadata, jidAlvo) {
   if (!Array.isArray(metadata?.participants)) {
     throw new Error('A consulta do grupo não retornou participantes válidos.')
   }
-
   const correspondentes = metadata.participants.filter(p =>
     participanteCorresponde(p, jidAlvo)
   )
-
   if (correspondentes.length !== 1) {
     throw new Error(
       'A presença do primeiro participante não foi comprovada de forma inequívoca.'
@@ -60,15 +52,9 @@ function validarPresencaInicial(metadata, jidAlvo) {
 /**
  * Orquestra a criação do grupo para a primeira concessão de acesso da turma.
  *
- * Contrato do repositorio:
- * - buscarGrupoDaTurma(turmaId)
- * - reservarCriacao({ turmaId, nomeGrupo })
- * - confirmarCriacao({ turmaId, nomeGrupo, grupoJid, operacaoId })
- * - marcarFalha({ operacaoId, motivo })
- * - marcarIndeterminada({ operacaoId, motivo, grupoJid? })
- *
- * A reserva deve ser atômica no banco. O repositório de produção deverá
- * implementá-la por RPC, impedindo duas criações concorrentes para a turma.
+ * O repositório reserva a operação atomicamente, seleciona o primeiro aluno
+ * elegível e revalida a elegibilidade antes da chamada externa.
+ * Uma chamada iniciada nunca é repetida automaticamente.
  */
 export async function executarCriacaoGrupo({
   turmaId,
@@ -79,24 +65,27 @@ export async function executarCriacaoGrupo({
 }) {
   const turma = validarTexto(turmaId, 'Turma')
   const nome = validarTexto(nomeGrupo, 'Nome do grupo')
-  const participanteJid = validarJidParticipante(primeiroParticipanteJid)
 
-  if (!adapter || typeof adapter.criarGrupo !== 'function' ||
-      typeof adapter.consultarGrupo !== 'function') {
+  if (!adapter ||
+      typeof adapter.criarGrupo !== 'function' ||
+      typeof adapter.consultarGrupo !== 'function' ||
+      typeof adapter.validarDisponibilidade !== 'function') {
     throw new Error('Adaptador de criação de grupos inválido.')
   }
 
   if (!repositorio ||
       typeof repositorio.buscarGrupoDaTurma !== 'function' ||
       typeof repositorio.reservarCriacao !== 'function' ||
+      typeof repositorio.validarPrimeiroParticipante !== 'function' ||
+      typeof repositorio.marcarInicio !== 'function' ||
+      typeof repositorio.registrarGrupoCriado !== 'function' ||
       typeof repositorio.confirmarCriacao !== 'function' ||
       typeof repositorio.marcarFalha !== 'function' ||
-      typeof repositorio.marcarIndeterminada !== 'function' ||\n      typeof repositorio.validarPrimeiroParticipante !== 'function' ||\n      typeof repositorio.marcarInicio !== 'function' ||\n      typeof repositorio.registrarGrupoCriado !== 'function') {
+      typeof repositorio.marcarIndeterminada !== 'function') {
     throw new Error('Repositório de criação de grupos inválido.')
   }
 
   const grupoAtual = await repositorio.buscarGrupoDaTurma(turma)
-
   if (grupoAtual?.whatsapp_group_id) {
     return {
       status: 'grupo_existente',
@@ -112,7 +101,7 @@ export async function executarCriacaoGrupo({
 
   if (!reserva?.adquirida || !reserva.operacaoId) {
     return {
-      status: 'reserva_indisponivel',
+      status: reserva?.status || 'reserva_indisponivel',
       criado: false
     }
   }
@@ -121,18 +110,42 @@ export async function executarCriacaoGrupo({
   let grupoJid = null
 
   try {
-    // Revalida o primeiro aluno imediatamente antes da mutacao externa.
+    const participanteJid = validarJidParticipante(
+      reserva.primeiroParticipanteJid || primeiroParticipanteJid
+    )
+
+    // Faz validacoes locais antes de marcar a chamada como iniciada.
+    await adapter.validarDisponibilidade()
+
     const elegibilidade = await repositorio.validarPrimeiroParticipante({
       turmaId: turma,
       operacaoId: reserva.operacaoId,
+      leaseToken: reserva.leaseToken,
       primeiroParticipanteJid: participanteJid
     })
 
-    if (elegibilidade !== true) {
-      throw new Error('O primeiro aluno nao possui mais elegibilidade para entrar no grupo.')
+    if (
+      !elegibilidade ||
+      elegibilidade.valido !== true ||
+      elegibilidade.jid !== participanteJid ||
+      !elegibilidade.alunoId
+    ) {
+      throw new Error('O primeiro aluno não possui mais elegibilidade para entrar no grupo.')
     }
 
-    const inicioRegistrado = await repositorio.marcarInicio({\n      operacaoId: reserva.operacaoId,\n      leaseToken: reserva.leaseToken\n    })\n\n    if (inicioRegistrado !== true) {\n      throw new Error('O banco nao autorizou o inicio da chamada externa.')\n    }\n\n    chamadaExternaIniciada = true\n\n    const criacao = await adapter.criarGrupo(
+    const inicioRegistrado = await repositorio.marcarInicio({
+      operacaoId: reserva.operacaoId,
+      leaseToken: reserva.leaseToken
+    })
+
+    if (inicioRegistrado !== true) {
+      throw new Error('O banco não autorizou o início da chamada externa.')
+    }
+
+    // A partir deste ponto, falhas são tratadas como indeterminadas.
+    chamadaExternaIniciada = true
+
+    const criacao = await adapter.criarGrupo(
       nome,
       [participanteJid],
       {
@@ -144,12 +157,21 @@ export async function executarCriacaoGrupo({
 
     grupoJid = validarJidGrupo(criacao?.id)
 
+    const grupoRegistrado = await repositorio.registrarGrupoCriado({
+      operacaoId: reserva.operacaoId,
+      leaseToken: reserva.leaseToken,
+      grupoJid
+    })
+
+    if (grupoRegistrado !== true) {
+      throw new Error('O banco não registrou o JID retornado pelo WhatsApp.')
+    }
+
     const metadata = await adapter.consultarGrupo(grupoJid)
 
     if (metadata?.id !== grupoJid) {
       throw new Error('A consulta posterior retornou outro grupo.')
     }
-
     if (metadata.subject !== nome) {
       throw new Error('O nome do grupo não corresponde ao solicitado.')
     }
@@ -160,7 +182,15 @@ export async function executarCriacaoGrupo({
       turmaId: turma,
       nomeGrupo: nome,
       grupoJid,
-      operacaoId: reserva.operacaoId
+      operacaoId: reserva.operacaoId,
+      leaseToken: reserva.leaseToken,
+      resultado: {
+        consulta_conclusiva: true,
+        participante_inicial_confirmado: true,
+        grupo_jid: grupoJid,
+        aluno_id: elegibilidade.alunoId,
+        quantidade_participantes: metadata.participants.length
+      }
     })
 
     if (confirmado !== true) {
@@ -179,6 +209,7 @@ export async function executarCriacaoGrupo({
     if (chamadaExternaIniciada) {
       await repositorio.marcarIndeterminada({
         operacaoId: reserva.operacaoId,
+        leaseToken: reserva.leaseToken,
         motivo,
         ...(grupoJid ? { grupoJid } : {})
       })
@@ -193,6 +224,7 @@ export async function executarCriacaoGrupo({
 
     await repositorio.marcarFalha({
       operacaoId: reserva.operacaoId,
+      leaseToken: reserva.leaseToken,
       motivo
     })
 
