@@ -536,14 +536,15 @@ begin
     raise exception 'Primeiro aluno nao possui mais elegibilidade para confirmacao da criacao.';
   end if;
 
-  -- O grupo nasce sem autorizacao operacional. A autorizacao explicita
-  -- continua sendo a chave para liberar workers de inclusao/remocao.
+  -- A criacao so chega aqui depois de consulta conclusiva que comprova
+  -- a presenca do primeiro aluno. A autorizacao operacional e concedida
+  -- nesta mesma transacao para evitar bloquear a fila que confirmara o acesso.
   insert into public.grupos_whatsapp (
     turma_id, nome, whatsapp_group_id, ativo, autorizado,
     disponivel_no_whatsapp, modo_operacao, autorizado_em, ultima_verificacao_em
   ) values (
-    null, v_op.nome_grupo, v_op.whatsapp_group_jid, true, false,
-    true, 'somente_leitura', null, pg_catalog.now()
+    null, v_op.nome_grupo, v_op.whatsapp_group_jid, true, true,
+    true, 'operacao_controlada', pg_catalog.now(), pg_catalog.now()
   )
   on conflict (whatsapp_group_id) where whatsapp_group_id is not null
   do nothing
@@ -553,10 +554,13 @@ begin
     select g.id into v_grupo_id
     from public.grupos_whatsapp g
     where g.whatsapp_group_id = v_op.whatsapp_group_jid
-      and g.ativo = true;
+      and g.ativo = true
+      and g.autorizado = true
+      and g.disponivel_no_whatsapp = true
+      and g.modo_operacao = 'operacao_controlada';
 
     if v_grupo_id is null then
-      raise exception 'JID ja cadastrado em grupo inativo; reconciliacao manual necessaria.';
+      raise exception 'JID ja cadastrado em grupo inativo ou sem autorizacao operacional; reconciliacao manual necessaria.';
     end if;
   end if;
 
