@@ -54,7 +54,7 @@ declare
   v_duracao integer;
   v_status_matricula text;
   v_periodo public.periodos_acesso%rowtype;
-  v_tipo_concessao text;
+  v_produto public.produtos%rowtype;
 begin
   if new.status <> 'aprovado' then
     return new;
@@ -150,7 +150,7 @@ begin
   end if;
 
   -- Pagamento sem matricula e valido como renovacao somente para produto periodo_acesso.
-  select pr.duracao_dias into v_duracao
+  select pr.* into v_produto
   from public.produtos pr
   where pr.id = new.produto_id and pr.tipo = 'periodo_acesso';
 
@@ -158,9 +158,10 @@ begin
     return new;
   end if;
 
-  if new.duracao_dias_contratada is not null and new.duracao_dias_contratada > 0 then
-    v_duracao := new.duracao_dias_contratada;
-  end if;
+  v_duracao := coalesce(
+    nullif(new.duracao_dias_contratada, 0),
+    v_produto.duracao_dias
+  );
 
   if v_duracao is null or v_duracao <= 0 then
     raise exception 'Duracao contratada invalida para renovacao do pagamento %.', new.id;
@@ -176,9 +177,13 @@ begin
   for v_periodo in
     select pa.*
     from public.periodos_acesso pa
+    join public.grupos_whatsapp g on g.id = pa.grupo_id
+    left join public.turmas t on t.id = g.turma_id
     where pa.aluno_id = new.aluno_id
       and pa.status in ('ativo','agendado')
       and pa.termina_em > pg_catalog.now()
+      and (v_produto.turma_id is null or t.id = v_produto.turma_id)
+      and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
     order by pa.termina_em desc
   loop
     if v_periodo.grupo_id is null then
@@ -289,12 +294,20 @@ begin
           and exists (
             select 1 from public.pagamentos pg
             join public.matriculas m on m.id = o.matricula_id
+            join public.turmas t on t.id = m.turma_id
+            join pg_catalog.pg_timezone_names tz on tz.name = t.fuso_horario
             join public.turmas_grupos_whatsapp tg on tg.turma_id = m.turma_id
               and tg.grupo_whatsapp_id = o.grupo_id and tg.ativo = true
             where pg.id = o.pagamento_id and pg.aluno_id = o.aluno_id
               and pg.matricula_id = o.matricula_id and pg.status = 'aprovado'
               and coalesce(pg.duracao_dias_contratada, 0) > 0
               and m.aluno_id = o.aluno_id and m.status = 'ativa'
+              and t.inicio_em is not null
+              and (
+                ((t.inicio_em at time zone t.fuso_horario)
+                  + pg_catalog.make_interval(days => pg.duracao_dias_contratada))
+                at time zone t.fuso_horario
+              ) > pg_catalog.now()
           ))
         or
         (o.tipo_concessao = 'renovacao'
@@ -319,6 +332,14 @@ begin
               and pa.grupo_id = o.grupo_id and pa.status in ('ativo','agendado')
               and pa.termina_em > pg_catalog.now()
           ))
+      )
+      and not exists (
+        select 1
+        from public.operacoes_grupo_whatsapp rem
+        where rem.aluno_id = o.aluno_id
+          and rem.grupo_id = o.grupo_id
+          and rem.acao = 'remover'
+          and rem.status in ('processando','indeterminada')
       )
     for update of o skip locked
   ),
