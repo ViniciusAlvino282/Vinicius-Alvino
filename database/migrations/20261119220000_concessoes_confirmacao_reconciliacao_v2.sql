@@ -236,6 +236,14 @@ begin
     end if;
 
     if v_pagamento.grupo_id is null then
+      if exists (
+        select 1 from public.operacoes_grupo_whatsapp op
+        where op.pagamento_id = v_pagamento.id
+          and op.grupo_id <> p_grupo_id
+      ) then
+        raise exception 'Pagamento antigo já possui operações em outro grupo; reconciliação manual necessária.';
+      end if;
+
       update public.pagamentos
       set grupo_id = p_grupo_id
       where id = v_pagamento.id and grupo_id is null;
