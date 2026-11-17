@@ -160,6 +160,8 @@ Foi criado `database/tests/run_regressao_local.ps1`. Ele:
 
 O runner não usa a URL do Supabase e não contém comandos de conexão remota.
 
+Para cobrir também o caminho de backfill, o runner insere uma fixture legada isolada antes da primeira migration (`seed_legacy_grupo.sql`), confirma o vínculo criado depois dela (`assert_legacy_group_backfill.sql`) e remove essa fixture ao final (`cleanup_legacy_grupo.sql`). O grupo de fixture fica em modo somente leitura e não é conectado ao WhatsApp.
+
 ### Correção das fixtures
 
 Em `database/tests/concessoes_grupos_whatsapp.sql`, os cenários de remoção e timeout deixaram de compartilhar a turma futura. Cada cenário agora possui turma, produto, matrícula, pagamento e grupo próprios, com um único vínculo ativo por turma. As operações são consultadas pelo pagamento correspondente ao respectivo cenário.
