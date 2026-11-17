@@ -476,22 +476,25 @@ async function validarBancoAntesDaInclusao(op) {
       duracaoContratada = produto.duracao_dias
     }
 
-    const { data: periodos, error: erroPeriodos } = await supabase
+    if (!op.periodo_base_id) {
+      return { valido: false, motivo: 'Renovação sem período-base explícito retornado pela RPC.' }
+    }
+
+    const { data: periodoBase, error: erroPeriodoBase } = await supabase
       .from('periodos_acesso')
       .select('id, termina_em, status')
+      .eq('id', op.periodo_base_id)
       .eq('aluno_id', op.aluno_id)
       .eq('grupo_id', op.grupo_id)
-      .in('status', ['ativo', 'agendado'])
-      .gt('termina_em', new Date().toISOString())
-      .order('termina_em', { ascending: false })
-      .limit(1)
-    if (erroPeriodos) throw erroPeriodos
+      .maybeSingle()
+    if (erroPeriodoBase) throw erroPeriodoBase
 
-    if (!periodos?.length) {
-      return { valido: false, motivo: 'Renovação sem período vigente para servir de base.' }
-    }
-    if (op.periodo_base_id && op.periodo_base_id !== periodos[0].id) {
-      return { valido: false, motivo: 'O período-base mudou após a reivindicação; reconcilie a operação.' }
+    if (
+      !periodoBase ||
+      !['ativo', 'agendado'].includes(periodoBase.status) ||
+      new Date(periodoBase.termina_em).getTime() <= Date.now()
+    ) {
+      return { valido: false, motivo: 'O período-base da renovação não está mais vigente; reconcilie a operação.' }
     }
   }
 
@@ -545,6 +548,7 @@ async function buscarOperacaoParaSimulacao() {
       status,
       tipo_concessao,
       periodo_origem_id,
+      periodo_base_id,
       tentativas,
       agendada_para
     `)
@@ -601,8 +605,14 @@ async function simular() {
     return
   }
 
-  console.log('Pagamento aprovado e matrícula ativa.')
-  console.log('Grupo autorizado e relacionado à turma.')
+  if (op.tipo_concessao === 'reinsercao') {
+    console.log('Período original validado; a reinserção não exige pagamento ou matrícula.')
+  } else if (op.tipo_concessao === 'renovacao') {
+    console.log('Pagamento de renovação aprovado e período-base validado.')
+  } else {
+    console.log('Pagamento aprovado, matrícula ativa e vínculo com a turma validados.')
+  }
+  console.log('Grupo autorizado para operação controlada.')
   console.log(`Telefone validado: ${validacao.telefone}`)
   console.log(`JID do grupo: ${validacao.grupoJid}`)
   console.log('Operação elegível para um teste controlado.')
