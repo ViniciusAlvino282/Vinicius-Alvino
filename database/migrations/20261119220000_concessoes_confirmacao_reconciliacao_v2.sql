@@ -487,14 +487,14 @@ begin
       limit 1;
 
       if not found
-         or v_periodo.renovado_de is distinct from v_op.periodo_base_id then
-        raise exception 'Já existe período para este pagamento com origem incompatível.';
+         or v_periodo.renovado_de is distinct from v_op.periodo_base_id
+         or v_periodo.inicio_em is distinct from v_inicio
+         or v_periodo.termina_em is distinct from v_fim
+         or v_periodo.status is distinct from v_status_periodo then
+        raise exception 'Já existe período para este pagamento com origem ou validade incompatível.';
       end if;
 
       v_periodo_id := v_periodo.id;
-      v_inicio := v_periodo.inicio_em;
-      v_fim := v_periodo.termina_em;
-      v_status_periodo := v_periodo.status;
     end if;
 
   elsif v_op.tipo_concessao = 'primeira_concessao' then
@@ -599,16 +599,21 @@ begin
     returning id into v_periodo_id;
 
     if v_periodo_id is null then
-      select pa.id, pa.inicio_em, pa.termina_em, pa.status
-      into v_periodo_id, v_inicio, v_fim, v_status_periodo
+      select pa.* into v_periodo
       from public.periodos_acesso pa
       where pa.pagamento_id = v_op.pagamento_id
         and pa.grupo_id = v_op.grupo_id
       limit 1;
 
-      if v_periodo_id is null then
-        raise exception 'Não foi possível recuperar o período já criado para o pagamento.';
+      if not found
+         or v_periodo.inicio_em is distinct from v_inicio
+         or v_periodo.termina_em is distinct from v_fim
+         or v_periodo.status is distinct from v_status_periodo
+         or v_periodo.matricula_id is distinct from v_op.matricula_id then
+        raise exception 'Já existe período para esta primeira concessão com matrícula ou validade incompatível.';
       end if;
+
+      v_periodo_id := v_periodo.id;
     end if;
   end if;
 
