@@ -242,8 +242,11 @@ begin
   select inicio_em, termina_em into v_inicio, v_termino
   from public.periodos_acesso where id = v_confirmacao.periodo_acesso_id;
   if v_inicio <> (select termina_em from public.periodos_acesso where id = v_periodo_base)
-     or v_termino <= v_inicio then
-    raise exception 'FALHA: renovacao nao comecou no termino do periodo vigente.';
+     or v_termino <> (
+       ((v_inicio at time zone 'America/Recife') + interval '15 days')
+       at time zone 'America/Recife'
+     ) then
+    raise exception 'FALHA: renovacao nao comecou no termino do periodo vigente ou nao aplicou 15 dias locais.';
   end if;
 
   -- 4. Reinsercao valida: nao cria periodo novo nem altera a validade original.
@@ -286,6 +289,12 @@ begin
   if v_confirmacao.periodo_acesso_id <> v_periodo_reinsercao
      or not v_confirmacao.foi_reinsercao then
     raise exception 'FALHA: reinsercao nao reutilizou o periodo original.';
+  end if;
+  select count(*) into v_count
+  from public.periodos_acesso
+  where aluno_id = v_aluno and grupo_id = v_grupo_reinsercao;
+  if v_count <> 1 then
+    raise exception 'FALHA: reinsercao criou um novo periodo de acesso.';
   end if;
   if v_inicio <> (select inicio_em from public.periodos_acesso where id = v_periodo_reinsercao)
      or v_termino <> (select termina_em from public.periodos_acesso where id = v_periodo_reinsercao) then
@@ -330,13 +339,6 @@ begin
     where aluno_id = v_aluno and grupo_id = v_grupo_remocao
     order by created_at desc, id desc
     limit 1
-  );
-
-  insert into public.operacoes_grupo_whatsapp(
-    pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
-  ) values (
-    v_pagamento_futuro, v_matricula_futura, v_aluno, v_grupo_remocao,
-    'adicionar', 'pendente', 'primeira_concessao'
   );
 
   insert into public.operacoes_grupo_whatsapp(
