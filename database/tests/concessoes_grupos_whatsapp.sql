@@ -1,14 +1,10 @@
 -- Testes de regressao das migrations de concessao e operacao de grupos.
--- Executar SOMENTE no PostgreSQL LOCAL isolado, depois de aplicar, nesta ordem:
---   20261116210000_concessoes_e_reinsercao.sql
---   20261116230000_corrige_ambiguidade_reinsercao.sql
---   20261116231000_index_periodo_origem.sql
---   20261118210000_concessoes_integradas_confirmacao_presenca.sql
---   20261116233000_fallback_duracao_primeira_concessao.sql
---   20261117200000_seguranca_remocao_reconciliacao.sql
---   20261116234500_reivindicacao_remocao_participacao_atual.sql
+-- Executar SOMENTE no PostgreSQL LOCAL isolado.
+-- database/tests/schema_base_supabase.sql ja reproduz o schema apos as sete migrations aplicadas.
+-- Aplicar sobre esse snapshot, nesta ordem, somente as duas migrations pendentes:
 --   20261119210000_criacao_grupo_whatsapp_por_turma.sql
 --   20261119220000_concessoes_confirmacao_reconciliacao_v2.sql
+-- O runner database/tests/run_regressao_local.ps1 prepara o banco e executa a suite.
 --
 -- O script cria fixtures dentro de uma unica transacao e termina com ROLLBACK.
 -- Nao conecta ao WhatsApp. As evidencias abaixo simulam respostas ja verificadas
