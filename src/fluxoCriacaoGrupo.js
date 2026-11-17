@@ -222,12 +222,18 @@ export async function executarCriacaoGrupo({
     const motivo = erro instanceof Error ? erro.message : String(erro)
 
     if (chamadaExternaIniciada) {
-      await repositorio.marcarIndeterminada({
+      const registrada = await repositorio.marcarIndeterminada({
         operacaoId: reserva.operacaoId,
         leaseToken: reserva.leaseToken,
         motivo,
         ...(grupoJid ? { grupoJid } : {})
       })
+
+      if (registrada !== true) {
+        throw new Error(
+          `Resultado externo indeterminado, mas o banco não confirmou o registro: ${motivo}`
+        )
+      }
 
       return {
         status: 'indeterminada',
@@ -237,11 +243,17 @@ export async function executarCriacaoGrupo({
       }
     }
 
-    await repositorio.marcarFalha({
+    const registrada = await repositorio.marcarFalha({
       operacaoId: reserva.operacaoId,
       leaseToken: reserva.leaseToken,
       motivo
     })
+
+    if (registrada !== true) {
+      throw new Error(
+        `Falha antes da chamada externa e o banco não confirmou a atualização: ${motivo}`
+      )
+    }
 
     return {
       status: 'falha',
