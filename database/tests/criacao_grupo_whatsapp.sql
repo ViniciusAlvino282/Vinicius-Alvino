@@ -1,6 +1,6 @@
 -- Regressao da criacao automatica e autorizacao apos comprovacao do primeiro aluno.
--- Executar somente em PostgreSQL de homologacao apos as migrations listadas
--- em database/tests/concessoes_grupos_whatsapp.sql.
+-- Executar somente no PostgreSQL LOCAL isolado, depois das duas migrations pendentes.
+-- Preferir o runner database/tests/run_regressao_local.ps1.
 -- Todas as evidencias externas sao simuladas; nenhum WhatsApp e acessado.
 -- O script termina com ROLLBACK.
 
