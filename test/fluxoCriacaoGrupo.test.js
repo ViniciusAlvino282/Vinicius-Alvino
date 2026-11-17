@@ -51,6 +51,7 @@ function criarAdapter(overrides = {}) {
 
   return {
     chamadas,
+    async validarDisponibilidade() { return true },
     async criarGrupo(_nome, _participantes, options) {
       chamadas.criar++
       options?.onMutationStart?.()
