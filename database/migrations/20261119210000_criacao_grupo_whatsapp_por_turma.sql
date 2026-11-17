@@ -273,6 +273,70 @@ begin
 end;
 $function$;
 
+create or replace function public.validar_primeiro_aluno_criacao_grupo_whatsapp(
+  p_operacao_id uuid,
+  p_worker_id uuid,
+  p_lease_token uuid
+)
+returns table(aluno_id uuid, telefone text, jid text)
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_op public.operacoes_criacao_grupo_whatsapp%rowtype;
+  v_duracao integer;
+begin
+  select * into v_op
+  from public.operacoes_criacao_grupo_whatsapp
+  where id = p_operacao_id
+  for update;
+
+  if not found
+     or v_op.status <> 'processando'
+     or v_op.worker_id is distinct from p_worker_id
+     or v_op.lease_token is distinct from p_lease_token
+     or v_op.lease_expires_at is null
+     or v_op.lease_expires_at <= pg_catalog.now()
+     or v_op.chamada_externa_iniciada_em is not null then
+    raise exception 'Reserva de criacao invalida, expirada ou ja iniciada.';
+  end if;
+
+  return query
+  select a.id, a.telefone,
+    pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g') || '@s.whatsapp.net'
+  from public.matriculas m
+  join public.alunos a on a.id = m.aluno_id
+  join public.pagamentos pg
+    on pg.matricula_id = m.id
+   and pg.aluno_id = m.aluno_id
+   and pg.id = v_op.primeiro_pagamento_id
+   and pg.status = 'aprovado'
+  join public.produtos pr on pr.id = coalesce(m.produto_id, pg.produto_id)
+  join public.turmas t on t.id = m.turma_id
+  join pg_catalog.pg_timezone_names tz on tz.name = t.fuso_horario
+  where m.id = v_op.primeira_matricula_id
+    and m.aluno_id = v_op.primeiro_aluno_id
+    and m.turma_id = v_op.turma_id
+    and m.status = 'ativa'
+    and t.inicio_em is not null
+    and nullif(pg_catalog.btrim(a.telefone), '') is not null
+    and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
+    and (
+      (
+        (t.inicio_em at time zone t.fuso_horario)
+        + pg_catalog.make_interval(
+            days => coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias)
+          )
+      ) at time zone t.fuso_horario
+    ) > pg_catalog.now();
+
+  if not found then
+    raise exception 'O primeiro aluno perdeu a elegibilidade antes da criacao do grupo.';
+  end if;
+end;
+$function$;
+
 create or replace function public.marcar_inicio_criacao_grupo_whatsapp(
   p_operacao_id uuid,
   p_worker_id uuid,
@@ -428,6 +492,38 @@ begin
      or p_resultado->>'grupo_jid' is distinct from v_op.whatsapp_group_jid
      or p_resultado->>'aluno_id' is distinct from v_op.primeiro_aluno_id::text then
     raise exception 'A confirmacao exige consulta conclusiva do grupo e presenca do primeiro aluno.';
+  end if;
+
+  -- Revalida o primeiro aluno no momento da confirmacao: pagamento, matricula,
+  -- turma e validade ainda precisam estar elegiveis depois da chamada externa.
+  if not exists (
+    select 1
+    from public.matriculas m
+    join public.alunos a on a.id = m.aluno_id
+    join public.pagamentos pg
+      on pg.id = v_op.primeiro_pagamento_id
+     and pg.matricula_id = m.id
+     and pg.aluno_id = m.aluno_id
+     and pg.status = 'aprovado'
+    join public.produtos pr on pr.id = coalesce(m.produto_id, pg.produto_id)
+    join public.turmas t on t.id = m.turma_id
+    where m.id = v_op.primeira_matricula_id
+      and m.aluno_id = v_op.primeiro_aluno_id
+      and m.turma_id = v_op.turma_id
+      and m.status = 'ativa'
+      and t.inicio_em is not null
+      and nullif(pg_catalog.btrim(a.telefone), '') is not null
+      and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
+      and (
+        (
+          (t.inicio_em at time zone t.fuso_horario)
+          + pg_catalog.make_interval(
+              days => coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias)
+            )
+        ) at time zone t.fuso_horario
+      ) > pg_catalog.now()
+  ) then
+    raise exception 'Primeiro aluno nao possui mais elegibilidade para confirmacao da criacao.';
   end if;
 
   -- O grupo nasce sem autorizacao operacional. A autorizacao explicita
@@ -614,7 +710,7 @@ $function$;
 
 revoke all on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer)
   from public, anon, authenticated;
-revoke all on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid)
+revoke all on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid)\n  from public, anon, authenticated;\nrevoke all on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid)
   from public, anon, authenticated;
 revoke all on function public.registrar_grupo_criado_whatsapp(uuid,uuid,uuid,text)
   from public, anon, authenticated;
@@ -628,7 +724,7 @@ revoke all on function public.reconciliar_criacao_grupo_whatsapp(uuid,boolean,te
   from public, anon, authenticated;
 
 grant execute on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer) to service_role;
-grant execute on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;
+grant execute on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;\ngrant execute on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;
 grant execute on function public.registrar_grupo_criado_whatsapp(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.marcar_falha_criacao_grupo_whatsapp(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.marcar_indeterminada_criacao_grupo_whatsapp(uuid,uuid,uuid,text,text) to service_role;
