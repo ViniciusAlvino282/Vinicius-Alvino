@@ -1,5 +1,5 @@
 function validarJidGrupo(valor) {
-  if (typeof valor !== 'string' || !/^[\\w.-]+@g\\.us$/.test(valor)) {
+  if (typeof valor !== 'string' || !/^[\w.-]+@g\.us$/.test(valor)) {
     throw new Error('Identificador de grupo inválido retornado pelo WhatsApp.')
   }
 
@@ -18,7 +18,7 @@ function validarParticipantes(participantes) {
   if (
     unicos.length !== participantes.length ||
     unicos.some(jid =>
-      typeof jid !== 'string' || !/^\\d+@s\\.whatsapp\\.net$/.test(jid)
+      typeof jid !== 'string' || !/^\d+@s\.whatsapp\.net$/.test(jid)
     )
   ) {
     throw new Error('A lista de participantes iniciais é inválida ou duplicada.')
