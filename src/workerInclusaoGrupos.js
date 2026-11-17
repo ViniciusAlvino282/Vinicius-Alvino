@@ -621,6 +621,7 @@ async function simular() {
 
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
+  let evidenciaExternaConcluida = false
   let retornoBaileys = null
 
   const rotulo =
@@ -685,7 +686,10 @@ async function processarOperacao(op) {
       estado.encontrados.length === 1 &&
       estado.alvoAindaPresente
     ) {
+      evidenciaExternaConcluida = true
+
       const confirmacao = await confirmarInclusao(op, {
+        consulta_conclusiva: true,
         membro_encontrado: true,
         membro_ja_estava_no_grupo: true,
         aluno_ausente_antes_da_inclusao: false,
@@ -803,7 +807,11 @@ async function processarOperacao(op) {
       )
     }
 
+    evidenciaExternaConcluida = true
+
     const confirmacao = await confirmarInclusao(op, {
+      consulta_conclusiva: true,
+      consulta_whatsapp_confirmada: true,
       membro_encontrado: true,
       membro_ja_estava_no_grupo: false,
       aluno_ausente_antes_da_inclusao: true,
@@ -823,7 +831,7 @@ async function processarOperacao(op) {
     console.error(`Erro na operação ${rotulo}:`, erro.message)
 
     try {
-      if (chamadaExternaIniciada) {
+      if (chamadaExternaIniciada || evidenciaExternaConcluida) {
         await finalizarOperacao(
           op,
           'indeterminada',
