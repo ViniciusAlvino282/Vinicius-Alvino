@@ -169,6 +169,8 @@ begin
   from public.participacoes_grupo pg
   where pg.aluno_id = p_aluno_id
     and pg.grupo_id = p_grupo_id
+  order by pg.created_at desc, pg.id desc
+  limit 1
   for update;
 
   if not found or v_part.status not in ('removido','remocao_pendente') then
