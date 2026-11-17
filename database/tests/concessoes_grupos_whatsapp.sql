@@ -3,6 +3,8 @@
 --   20261116210000_concessoes_e_reinsercao.sql
 --   20261117200000_seguranca_remocao_reconciliacao.sql
 --   20261118210000_concessoes_integradas_confirmacao_presenca.sql
+--   20261119210000_criacao_grupo_whatsapp_por_turma.sql
+--   20261119220000_concessoes_confirmacao_reconciliacao_v2.sql
 --
 -- O script cria fixtures dentro de uma unica transacao e termina com ROLLBACK.
 -- Nao conecta ao WhatsApp. As evidencias abaixo simulam respostas ja verificadas
@@ -43,7 +45,8 @@ declare
 
   v_pagamento_futuro uuid  := pg_catalog.gen_random_uuid();
   v_pagamento_iniciado uuid  := pg_catalog.gen_random_uuid();
-  v_pagamento_renovacao uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_renovacao uuid;
+  v_pagamento_renovacao_repetido uuid;
   v_pagamento_expirado uuid  := pg_catalog.gen_random_uuid();
 
   v_periodo_base uuid  := pg_catalog.gen_random_uuid();
@@ -157,7 +160,7 @@ begin
   select * into v_confirmacao
   from public.confirmar_inclusao_grupo_whatsapp(
     v_claim.operacao_id, v_worker, v_claim.lease_token, null,
-    '{"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
+    '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
   );
   select inicio_em, termina_em, status into v_inicio, v_termino, v_status
   from public.periodos_acesso where id = v_confirmacao.periodo_acesso_id;
@@ -178,7 +181,7 @@ begin
   select * into v_confirmacao
   from public.confirmar_inclusao_grupo_whatsapp(
     v_claim.operacao_id, v_worker, v_claim.lease_token, null,
-    '{"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
+    '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
   );
   select inicio_em, termina_em, status into v_inicio, v_termino, v_status
   from public.periodos_acesso where id = v_confirmacao.periodo_acesso_id;
@@ -207,17 +210,44 @@ begin
     'ativo'
   );
 
-  insert into public.pagamentos(
-    id, aluno_id, produto_id, valor, status, provedor, duracao_dias_contratada
-  ) values (
-    v_pagamento_renovacao, v_aluno, v_produto_renovacao, 10, 'aprovado', 'manual', 15
+  select * into v_claim
+  from public.registrar_renovacao_acesso(
+    v_aluno,
+    v_grupo_renovacao,
+    v_produto_renovacao,
+    'manual',
+    'TESTE-RENOVACAO-REGRESSAO',
+    'aprovado'
   );
+
+  v_pagamento_renovacao := v_claim.pagamento_id;
+
+  if v_pagamento_renovacao is null
+     or v_claim.periodo_acesso_id is not null
+     or v_claim.inicio_em is not null
+     or v_claim.termina_em is not null then
+    raise exception 'FALHA: RPC de renovacao criou ou retornou periodo antes da confirmacao de presenca.';
+  end if;
+
+  select pagamento_id into v_pagamento_renovacao_repetido
+  from public.registrar_renovacao_acesso(
+    v_aluno,
+    v_grupo_renovacao,
+    v_produto_renovacao,
+    'manual',
+    'TESTE-RENOVACAO-REGRESSAO',
+    'aprovado'
+  );
+
+  if v_pagamento_renovacao_repetido is distinct from v_pagamento_renovacao then
+    raise exception 'FALHA: repeticao da RPC de renovacao criou outro pagamento.';
+  end if;
 
   if exists (
     select 1 from public.periodos_acesso
     where pagamento_id = v_pagamento_renovacao
   ) then
-    raise exception 'FALHA: Trigger criou periodo de renovacao antes da confirmacao de presenca.';
+    raise exception 'FALHA: RPC/Trigger criou periodo de renovacao antes da confirmacao de presenca.';
   end if;
 
   select count(*) into v_count
@@ -246,7 +276,7 @@ begin
   select * into v_confirmacao
   from public.confirmar_inclusao_grupo_whatsapp(
     v_claim.operacao_id, v_worker, v_claim.lease_token, null,
-    '{"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
+    '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
   );
   select inicio_em, termina_em into v_inicio, v_termino
   from public.periodos_acesso where id = v_confirmacao.periodo_acesso_id;
@@ -293,7 +323,7 @@ begin
   select * into v_confirmacao
   from public.confirmar_inclusao_grupo_whatsapp(
     v_claim.operacao_id, v_worker, v_claim.lease_token, null,
-    '{"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
+    '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
   );
   if v_confirmacao.periodo_acesso_id <> v_periodo_reinsercao
      or not v_confirmacao.foi_reinsercao then
