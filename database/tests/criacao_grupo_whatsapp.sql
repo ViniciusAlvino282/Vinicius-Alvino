@@ -137,7 +137,7 @@ begin
   where id = v_reserva.operacao_id
     and grupo_whatsapp_id = v_grupo_id;
 
-  if v_operacao_status <> 'concluida' then
+  if v_operacao_status is distinct from 'concluida' then
     raise exception 'FALHA: operacao de criacao nao foi concluida.';
   end if;
 
