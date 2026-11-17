@@ -86,6 +86,8 @@ begin
   from public.participacoes_grupo
   where aluno_id = v_op.aluno_id
     and grupo_id = v_op.grupo_id
+  order by created_at desc, id desc
+  limit 1
   for update;
 
   if not found or v_part.status <> 'remocao_pendente' then
@@ -293,8 +295,9 @@ begin
     raise exception 'Informe explicitamente se o aluno foi encontrado no grupo.';
   end if;
   if p_resultado_consulta is null
-     or pg_catalog.jsonb_typeof(p_resultado_consulta) <> 'object' then
-    raise exception 'O resultado da consulta deve ser um objeto JSON.';
+     or pg_catalog.jsonb_typeof(p_resultado_consulta) <> 'object'
+     or coalesce((p_resultado_consulta->>'consulta_conclusiva')::boolean, false) is not true then
+    raise exception 'A reconciliacao exige uma consulta conclusiva de participantes.';
   end if;
 
   select * into v_op
@@ -374,8 +377,14 @@ begin
           when p_membro_encontrado then null
           else coalesce(saiu_em, pg_catalog.now())
         end
-    where aluno_id = v_op.aluno_id
-      and grupo_id = v_op.grupo_id
+    where id = (
+      select part.id
+      from public.participacoes_grupo part
+      where part.aluno_id = v_op.aluno_id
+        and part.grupo_id = v_op.grupo_id
+      order by part.created_at desc, part.id desc
+      limit 1
+    )
       and status = 'remocao_pendente';
 
     return 'cancelada';
