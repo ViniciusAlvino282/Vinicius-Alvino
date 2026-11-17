@@ -33,7 +33,6 @@ declare
   v_operacao public.operacoes_grupo_whatsapp%rowtype;
   v_pagamento_id uuid;
   v_status_participacao text;
-  v_duracao integer;
 begin
   if p_aluno_id is null or p_grupo_id is null or p_produto_id is null then
     raise exception 'Aluno, grupo e produto são obrigatórios.';
@@ -130,7 +129,8 @@ begin
 
     if found then
       if v_operacao.tipo_concessao is distinct from 'renovacao'
-         or v_operacao.matricula_id is not null then
+         or v_operacao.matricula_id is not null
+         or v_operacao.periodo_base_id is null then
         raise exception 'A operação existente não corresponde a uma renovação.';
       end if;
 
