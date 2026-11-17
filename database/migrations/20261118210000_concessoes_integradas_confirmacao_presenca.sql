@@ -89,7 +89,7 @@ begin
     select coalesce(nullif(new.duracao_dias_contratada, 0), pr.duracao_dias)
       into v_duracao
     from public.matriculas m
-    join public.produtos pr on pr.id = m.produto_id
+    join public.produtos pr on pr.id = coalesce(m.produto_id, new.produto_id)
     where m.id = new.matricula_id and m.aluno_id = new.aluno_id;
 
     if v_duracao is null or v_duracao <= 0 then
@@ -272,7 +272,8 @@ begin
       worker_id = null, lease_token = null, lease_expires_at = null,
       updated_at = pg_catalog.now()
   where o.id = p_operacao_id and o.acao = 'adicionar'
-    and o.status = 'processando' and o.lease_expires_at <= pg_catalog.now();
+    and o.status = 'processando'
+    and (o.lease_expires_at is null or o.lease_expires_at <= pg_catalog.now());
 
   return query
   with candidato as (
