@@ -14,7 +14,9 @@
     "worker-inclusao-grupos": "node --env-file=.env src/workerInclusaoGrupos.js",
     "consultar-configuracao-grupo": "node --env-file=.env src/consultarConfiguracaoGrupo.js",
     "diagnostico-lid": "node --env-file=.env src/diagnosticoResolucaoLid.js",
-    "validar-leitura-grupo": "node --env-file=.env src/validarLeituraGrupo.js"
+    "validar-leitura-grupo": "node --env-file=.env src/validarLeituraGrupo.js",
+    "test": "node --test",
+    "test:criacao-grupo": "node --test test/fluxoCriacaoGrupo.test.js"
   },
   "keywords": [],
   "author": "",
