@@ -35,8 +35,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $version = [int](("$versionText").Trim())
-if ($version -lt 150000) {
-    throw "PostgreSQL 15 ou superior e necessario para reproduzir views com security_invoker. Versao detectada: $version"
+if ($version -lt 170000) {
+    throw "PostgreSQL 17 ou superior e necessario para reproduzir o schema e seus grants MAINTAIN. Versao detectada: $version"
 }
 
 $publicObjects = & $psql --no-psqlrc --dbname $DatabaseUrl --tuples-only --no-align --command "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m');"
