@@ -211,6 +211,13 @@ begin
     v_pagamento_renovacao, v_aluno, v_produto_renovacao, 10, 'aprovado', 'manual', 15
   );
 
+  if exists (
+    select 1 from public.periodos_acesso
+    where pagamento_id = v_pagamento_renovacao
+  ) then
+    raise exception 'FALHA: Trigger criou periodo de renovacao antes da confirmacao de presenca.';
+  end if;
+
   select count(*) into v_count
   from public.operacoes_grupo_whatsapp
   where pagamento_id = v_pagamento_renovacao and acao = 'adicionar';
