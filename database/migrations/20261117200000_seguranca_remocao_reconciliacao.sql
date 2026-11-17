@@ -66,7 +66,7 @@ begin
     where op.aluno_id = v_op.aluno_id
       and op.grupo_id = v_op.grupo_id
       and op.acao = 'adicionar'
-      and op.status in ('pendente','processando','indeterminada')
+      and op.status in ('pendente','processando','falha','indeterminada')
   ) then
     raise exception 'Existe concessão pendente, em processamento ou indeterminada; remoção bloqueada.';
   end if;
@@ -239,7 +239,7 @@ begin
         where addop.aluno_id = o.aluno_id
           and addop.grupo_id = o.grupo_id
           and addop.acao = 'adicionar'
-          and addop.status in ('pendente','processando','indeterminada')
+          and addop.status in ('pendente','processando','falha','indeterminada')
       )
     for update of o skip locked
   ),
@@ -350,7 +350,7 @@ begin
     where addop.aluno_id = v_op.aluno_id
       and addop.grupo_id = v_op.grupo_id
       and addop.acao = 'adicionar'
-      and addop.status in ('pendente','processando','indeterminada')
+      and addop.status in ('pendente','processando','falha','indeterminada')
   ) into v_bloqueio_concessao;
 
   if v_acesso_vigente or v_bloqueio_concessao then
