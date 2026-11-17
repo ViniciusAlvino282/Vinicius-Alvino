@@ -15,42 +15,42 @@ begin;
 
 do $tests$
 declare
-  v_aluno uuid := '10000000-0000-4000-8000-000000000001';
-  v_curso uuid := '20000000-0000-4000-8000-000000000001';
+  v_aluno uuid  := pg_catalog.gen_random_uuid();
+  v_curso uuid  := pg_catalog.gen_random_uuid();
 
-  v_turma_futura uuid := '30000000-0000-4000-8000-000000000001';
-  v_turma_iniciada uuid := '30000000-0000-4000-8000-000000000002';
-  v_turma_renovacao uuid := '30000000-0000-4000-8000-000000000003';
-  v_turma_expirada uuid := '30000000-0000-4000-8000-000000000004';
+  v_turma_futura uuid  := pg_catalog.gen_random_uuid();
+  v_turma_iniciada uuid  := pg_catalog.gen_random_uuid();
+  v_turma_renovacao uuid  := pg_catalog.gen_random_uuid();
+  v_turma_expirada uuid  := pg_catalog.gen_random_uuid();
 
-  v_produto_futuro uuid := '40000000-0000-4000-8000-000000000001';
-  v_produto_iniciado uuid := '40000000-0000-4000-8000-000000000002';
-  v_produto_renovacao uuid := '40000000-0000-4000-8000-000000000003';
-  v_produto_expirado uuid := '40000000-0000-4000-8000-000000000004';
+  v_produto_futuro uuid  := pg_catalog.gen_random_uuid();
+  v_produto_iniciado uuid  := pg_catalog.gen_random_uuid();
+  v_produto_renovacao uuid  := pg_catalog.gen_random_uuid();
+  v_produto_expirado uuid  := pg_catalog.gen_random_uuid();
 
-  v_grupo_futuro uuid := '50000000-0000-4000-8000-000000000001';
-  v_grupo_iniciado uuid := '50000000-0000-4000-8000-000000000002';
-  v_grupo_renovacao uuid := '50000000-0000-4000-8000-000000000003';
-  v_grupo_remocao uuid := '50000000-0000-4000-8000-000000000004';
-  v_grupo_timeout uuid := '50000000-0000-4000-8000-000000000005';
-  v_grupo_reinsercao uuid := '50000000-0000-4000-8000-000000000006';
-  v_grupo_expirado uuid := '50000000-0000-4000-8000-000000000007';
-  v_grupo_timeout_remocao uuid := '50000000-0000-4000-8000-000000000008';
+  v_grupo_futuro uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_iniciado uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_renovacao uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_remocao uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_timeout uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_reinsercao uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_expirado uuid  := pg_catalog.gen_random_uuid();
+  v_grupo_timeout_remocao uuid  := pg_catalog.gen_random_uuid();
 
-  v_matricula_futura uuid := '60000000-0000-4000-8000-000000000001';
-  v_matricula_iniciada uuid := '60000000-0000-4000-8000-000000000002';
-  v_matricula_expirada uuid := '60000000-0000-4000-8000-000000000003';
+  v_matricula_futura uuid  := pg_catalog.gen_random_uuid();
+  v_matricula_iniciada uuid  := pg_catalog.gen_random_uuid();
+  v_matricula_expirada uuid  := pg_catalog.gen_random_uuid();
 
-  v_pagamento_futuro uuid := '70000000-0000-4000-8000-000000000001';
-  v_pagamento_iniciado uuid := '70000000-0000-4000-8000-000000000002';
-  v_pagamento_renovacao uuid := '70000000-0000-4000-8000-000000000003';
-  v_pagamento_expirado uuid := '70000000-0000-4000-8000-000000000004';
+  v_pagamento_futuro uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_iniciado uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_renovacao uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_expirado uuid  := pg_catalog.gen_random_uuid();
 
-  v_periodo_base uuid := '80000000-0000-4000-8000-000000000001';
-  v_periodo_reinsercao uuid := '80000000-0000-4000-8000-000000000002';
-  v_periodo_expirado uuid := '80000000-0000-4000-8000-000000000003';
+  v_periodo_base uuid  := pg_catalog.gen_random_uuid();
+  v_periodo_reinsercao uuid  := pg_catalog.gen_random_uuid();
+  v_periodo_expirado uuid  := pg_catalog.gen_random_uuid();
 
-  v_worker uuid := '90000000-0000-4000-8000-000000000001';
+  v_worker uuid  := pg_catalog.gen_random_uuid();
   v_lease uuid;
   v_claim record;
   v_confirmacao record;
