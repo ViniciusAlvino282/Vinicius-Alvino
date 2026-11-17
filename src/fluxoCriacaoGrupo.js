@@ -91,7 +91,7 @@ export async function executarCriacaoGrupo({
       typeof repositorio.reservarCriacao !== 'function' ||
       typeof repositorio.confirmarCriacao !== 'function' ||
       typeof repositorio.marcarFalha !== 'function' ||
-      typeof repositorio.marcarIndeterminada !== 'function' ||\n      typeof repositorio.validarPrimeiroParticipante !== 'function') {
+      typeof repositorio.marcarIndeterminada !== 'function' ||\n      typeof repositorio.validarPrimeiroParticipante !== 'function' ||\n      typeof repositorio.marcarInicio !== 'function' ||\n      typeof repositorio.registrarGrupoCriado !== 'function') {
     throw new Error('Repositório de criação de grupos inválido.')
   }
 
@@ -132,7 +132,7 @@ export async function executarCriacaoGrupo({
       throw new Error('O primeiro aluno nao possui mais elegibilidade para entrar no grupo.')
     }
 
-    const criacao = await adapter.criarGrupo(
+    const inicioRegistrado = await repositorio.marcarInicio({\n      operacaoId: reserva.operacaoId,\n      leaseToken: reserva.leaseToken\n    })\n\n    if (inicioRegistrado !== true) {\n      throw new Error('O banco nao autorizou o inicio da chamada externa.')\n    }\n\n    chamadaExternaIniciada = true\n\n    const criacao = await adapter.criarGrupo(
       nome,
       [participanteJid],
       {
