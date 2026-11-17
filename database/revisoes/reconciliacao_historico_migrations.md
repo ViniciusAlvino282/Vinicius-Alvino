@@ -69,3 +69,55 @@ O repositório consultado contém os scripts em `database/migrations`, mas não 
 - Não foi executado SQL de regressão em PostgreSQL.
 - Não foram alterados dados, schema ou histórico remoto.
 - Não foram feitas chamadas ao WhatsApp.
+
+## Complemento da auditoria estrutural — 2026-11-17
+
+### Comparação das sete migrations consideradas aplicadas
+
+A leitura do histórico remoto confirmou 27 registros de migrations, incluindo os sete nomes lógicos relacionados na tabela anterior. A ordem e os identificadores remotos são preservados; os prefixos dos arquivos locais não devem ser usados para inferir a versão remota.
+
+Foram comparados os corpos das seguintes funções locais com suas definições atuais no PostgreSQL remoto, normalizando espaços e quebras de linha:
+
+- `solicitar_reinsercao_grupo_whatsapp`
+- `reivindicar_inclusao_especifica_grupo_whatsapp`
+- `reivindicar_remocao_especifica_grupo_whatsapp`
+- `confirmar_remocao_grupo_whatsapp`
+- `reconciliar_remocao_grupo_whatsapp`
+- `ativar_matricula_apos_pagamento`
+- `confirmar_inclusao_grupo_whatsapp`
+- `reconciliar_inclusao_grupo_whatsapp`
+
+Resultado: os oito corpos coincidem com as versões locais correspondentes à sequência aplicada. Isso comprova equivalência funcional desses corpos, não igualdade byte a byte dos arquivos SQL originais.
+
+Também foram inspecionados colunas, PKs, FKs, constraints, índices, Triggers, views, opções `security_invoker`, privilégios e funções. O banco possui 12 tabelas públicas com RLS habilitado e nenhuma policy cadastrada. As views existentes usam `security_invoker=true`. As RPCs operacionais examinadas têm EXECUTE concedido a `service_role`, sem EXECUTE para `anon` ou `authenticated`.
+
+**Ponto de segurança pendente:** dez tabelas públicas concedem privilégios amplos a `anon` e `authenticated`, inclusive `TRUNCATE`. RLS sem policies bloqueia acesso por esses papéis às linhas das tabelas, mas a concessão ampla deve ser removida ou reduzida em uma revisão de segurança antes de liberar acesso direto pelo Appsmith. Nenhuma alteração foi feita no banco remoto.
+
+### Preflight de criação de grupos
+
+- 2 grupos cadastrados e 2 vínculos ativos no momento da consulta.
+- Os vínculos ativos observados correspondem aos grupos legados associados às turmas.
+- Nenhuma turma apresentou mais de um vínculo ativo.
+- A simulação lógica do backfill da migration de criação não encontrou conflito de múltiplos vínculos ativos.
+- A regra de um único vínculo ativo por turma ainda não existe como índice único parcial no banco remoto.
+
+### Correções preparadas na branch `codex/correcao-migrations-pendentes`
+
+As duas migrations pendentes foram corrigidas em branch isolada, sem aplicação no Supabase:
+
+1. `20261119210000_criacao_grupo_whatsapp_por_turma.sql`: o backfill agora reativa um vínculo histórico correspondente quando o grupo legado continua ativo, atualizando `updated_at`. A verificação de conflitos continua bloqueando mais de um vínculo ativo por turma.
+2. `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`:
+   - corrigido o delimitador do bloco anônimo para `DO $$ ... $$;`;
+   - validação de produto/turma/curso usa `turmas_grupos_whatsapp`, que é a relação canônica;
+   - seleção de períodos de renovação no Trigger usa a relação canônica;
+   - cálculo de fuso na confirmação da renovação usa a turma ligada ao grupo pela relação canônica;
+   - pagamento aprovado não perde elegibilidade de entrega/reconciliação apenas porque o produto foi desativado posteriormente;
+   - reconciliação de renovação valida que o pagamento não esteja vinculado a outro grupo.
+
+### Limites e próximos passos
+
+- As migrations corrigidas ainda precisam ser executadas em PostgreSQL isolado com o schema-base restaurado.
+- A suíte SQL ainda não foi executada após as correções.
+- Os testes SQL não foram alterados nesta etapa.
+- Nenhuma migration foi aplicada ao Supabase remoto; nenhum dado, função, permissão ou histórico remoto foi modificado.
+- A auditoria de segurança de privilégios/RLS deverá ser tratada antes de habilitar acesso de usuários do Appsmith.
