@@ -11,7 +11,11 @@ select g.turma_id, g.id, true
 from public.grupos_whatsapp g
 where g.turma_id is not null
   and g.ativo = true
-on conflict (turma_id, grupo_whatsapp_id) do nothing;
+on conflict (turma_id, grupo_whatsapp_id)
+do update
+set ativo = excluded.ativo,
+    updated_at = pg_catalog.now()
+where turmas_grupos_whatsapp.ativo is distinct from excluded.ativo;
 
 do $$
 begin
