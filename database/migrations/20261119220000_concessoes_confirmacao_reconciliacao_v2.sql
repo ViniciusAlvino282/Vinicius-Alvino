@@ -11,7 +11,7 @@ begin;
 alter table public.pagamentos
   add column if not exists grupo_id uuid;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -24,7 +24,7 @@ begin
       on delete restrict;
   end if;
 end;
-$;
+$$;
 
 create index if not exists pagamentos_grupo_id_idx
   on public.pagamentos(grupo_id)
@@ -114,19 +114,20 @@ begin
     raise exception 'Produto de período de acesso inválido, inativo ou sem duração.';
   end if;
 
-  if v_produto.turma_id is not null
-     and v_grupo.turma_id is distinct from v_produto.turma_id then
-    raise exception 'O produto não corresponde à turma do grupo informado.';
-  end if;
-
-  if v_produto.curso_id is not null
+  -- turmas_grupos_whatsapp é a relação canônica. grupos_whatsapp.turma_id
+  -- permanece apenas por compatibilidade e pode ser NULL em grupos criados
+  -- automaticamente ou compartilhados entre turmas.
+  if (v_produto.turma_id is not null or v_produto.curso_id is not null)
      and not exists (
        select 1
-       from public.turmas t
-       where t.id = v_grupo.turma_id
-         and t.curso_id = v_produto.curso_id
+       from public.turmas_grupos_whatsapp tg
+       join public.turmas t on t.id = tg.turma_id
+       where tg.grupo_whatsapp_id = p_grupo_id
+         and tg.ativo = true
+         and (v_produto.turma_id is null or tg.turma_id = v_produto.turma_id)
+         and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
      ) then
-    raise exception 'O produto não corresponde ao curso do grupo informado.';
+    raise exception 'O produto não corresponde a uma turma ativa vinculada ao grupo informado.';
   end if;
 
   -- Se a referência já foi processada para este grupo, retorna a operação
@@ -427,14 +428,22 @@ begin
   for v_periodo in
     select pa.*
     from public.periodos_acesso pa
-    join public.grupos_whatsapp g on g.id = pa.grupo_id
-    left join public.turmas t on t.id = g.turma_id
     where pa.aluno_id = new.aluno_id
       and pa.status in ('ativo','agendado')
       and pa.termina_em > pg_catalog.now()
       and (new.grupo_id is null or pa.grupo_id = new.grupo_id)
-      and (v_produto.turma_id is null or t.id = v_produto.turma_id)
-      and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
+      and (
+        (v_produto.turma_id is null and v_produto.curso_id is null)
+        or exists (
+          select 1
+          from public.turmas_grupos_whatsapp tg
+          join public.turmas t on t.id = tg.turma_id
+          where tg.grupo_whatsapp_id = pa.grupo_id
+            and tg.ativo = true
+            and (v_produto.turma_id is null or tg.turma_id = v_produto.turma_id)
+            and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
+        )
+      )
     order by pa.termina_em desc
   loop
     if v_periodo.grupo_id is null then
@@ -851,14 +860,15 @@ begin
       raise exception 'Pagamento aprovado da renovação não encontrado.';
     end if;
 
+    -- A ativação do produto é exigida no registro da compra. Uma desativação
+    -- posterior não invalida um pagamento aprovado nem impede sua entrega.
     select * into v_produto
     from public.produtos
     where id = v_pg.produto_id
-      and tipo = 'periodo_acesso'
-      and ativo = true;
+      and tipo = 'periodo_acesso';
 
     if not found then
-      raise exception 'Produto de renovação inválido ou inativo.';
+      raise exception 'Produto de renovação não encontrado ou incompatível.';
     end if;
 
     v_duracao := coalesce(
@@ -884,9 +894,14 @@ begin
     end if;
 
     select t.fuso_horario into v_fuso
-    from public.grupos_whatsapp g
-    left join public.turmas t on t.id = g.turma_id
-    where g.id = v_op.grupo_id;
+    from public.turmas_grupos_whatsapp tg
+    join public.turmas t on t.id = tg.turma_id
+    where tg.grupo_whatsapp_id = v_op.grupo_id
+      and tg.ativo = true
+      and (v_produto.turma_id is null or tg.turma_id = v_produto.turma_id)
+      and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
+    order by tg.created_at, tg.id
+    limit 1;
 
     v_fuso := coalesce(v_fuso, 'America/Recife');
 
@@ -1229,7 +1244,6 @@ begin
         join public.produtos pr
           on pr.id = pg.produto_id
          and pr.tipo = 'periodo_acesso'
-         and pr.ativo = true
         join public.periodos_acesso pa
           on pa.id = v_op.periodo_base_id
          and pa.aluno_id = v_op.aluno_id
@@ -1238,6 +1252,7 @@ begin
           and pg.aluno_id = v_op.aluno_id
           and pg.status = 'aprovado'
           and pg.matricula_id is null
+          and (pg.grupo_id is null or pg.grupo_id = v_op.grupo_id)
           and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias) > 0
           and pa.status in ('ativo', 'agendado')
           and pa.termina_em > pg_catalog.now()
