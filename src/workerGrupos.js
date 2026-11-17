@@ -183,7 +183,7 @@ async function validarBancoAntesDaRemocao(op) {
     .eq('aluno_id', op.aluno_id)
     .eq('grupo_id', op.grupo_id)
     .eq('acao', 'adicionar')
-    .in('status', ['pendente', 'processando', 'indeterminada'])
+    .in('status', ['pendente', 'processando', 'falha', 'indeterminada'])
     .limit(1)
 
   if (erroConcessoes) throw erroConcessoes
