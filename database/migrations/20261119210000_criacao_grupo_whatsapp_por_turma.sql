@@ -235,6 +235,7 @@ begin
     and m.status = 'ativa'
     and t.inicio_em is not null
     and nullif(pg_catalog.btrim(a.telefone), '') is not null
+    and pg_catalog.length(pg_catalog.regexp_replace(a.telefone, '[^0-9]', '', 'g')) between 10 and 15
     and coalesce(nullif(pg.duracao_dias_contratada, 0), pr.duracao_dias, 0) > 0
     and (
       (
