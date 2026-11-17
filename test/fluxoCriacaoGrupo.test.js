@@ -30,7 +30,7 @@ function criarRepositorio(overrides = {}) {
         operacaoId: 'operacao-mock-001'
       }
     },
-    async validarPrimeiroParticipante() {\n      return overrides.primeiroParticipanteElegivel ?? true\n    },\n    async confirmarCriacao() {
+    async validarPrimeiroParticipante() {\n      return overrides.primeiroParticipanteElegivel === false\n        ? { valido: false }\n        : { valido: true, alunoId: 'aluno-mock-001', jid: participanteJid }\n    },\n    async marcarInicio() { return true },\n    async registrarGrupoCriado() { return true },\n    async confirmarCriacao() {
       chamadas.confirmar++
       return overrides.confirmacao ?? true
     },
