@@ -103,6 +103,49 @@ begin
     raise exception 'O produto não corresponde ao curso do grupo informado.';
   end if;
 
+  -- Se a referência já foi processada para este grupo, retorna a operação
+  -- existente sem recalcular o período-base após uma renovação concluída.
+  select pg.* into v_pagamento
+  from public.pagamentos pg
+  where pg.provedor = p_provedor
+    and pg.referencia_externa = pg_catalog.btrim(p_referencia_externa)
+  for update;
+
+  if found then
+    if v_pagamento.aluno_id is distinct from p_aluno_id
+       or v_pagamento.produto_id is distinct from p_produto_id
+       or v_pagamento.matricula_id is not null
+       or v_pagamento.status is distinct from 'aprovado' then
+      raise exception 'A referência externa já foi utilizada por outro pagamento ou contexto.';
+    end if;
+
+    v_pagamento_id := v_pagamento.id;
+
+    select op.* into v_operacao
+    from public.operacoes_grupo_whatsapp op
+    where op.pagamento_id = v_pagamento_id
+      and op.grupo_id = p_grupo_id
+      and op.acao = 'adicionar'
+    for update;
+
+    if found then
+      if v_operacao.tipo_concessao is distinct from 'renovacao'
+         or v_operacao.matricula_id is not null then
+        raise exception 'A operação existente não corresponde a uma renovação.';
+      end if;
+
+      select part.status into v_status_participacao
+      from public.participacoes_grupo part
+      where part.aluno_id = p_aluno_id
+        and part.grupo_id = p_grupo_id;
+
+      return query
+      select v_pagamento_id, null::uuid, null::timestamptz,
+             null::timestamptz, null::text, v_status_participacao;
+      return;
+    end if;
+  end if;
+
   select pa.* into v_periodo_base
   from public.periodos_acesso pa
   where pa.aluno_id = p_aluno_id
@@ -436,17 +479,21 @@ begin
     returning id into v_periodo_id;
 
     if v_periodo_id is null then
-      select pa.id, pa.inicio_em, pa.termina_em, pa.status
-      into v_periodo_id, v_inicio, v_fim, v_status_periodo
+      select pa.* into v_periodo
       from public.periodos_acesso pa
       where pa.pagamento_id = v_op.pagamento_id
         and pa.grupo_id = v_op.grupo_id
       limit 1;
 
-      if v_periodo_id is null
+      if not found
          or v_periodo.renovado_de is distinct from v_op.periodo_base_id then
         raise exception 'Já existe período para este pagamento com origem incompatível.';
       end if;
+
+      v_periodo_id := v_periodo.id;
+      v_inicio := v_periodo.inicio_em;
+      v_fim := v_periodo.termina_em;
+      v_status_periodo := v_periodo.status;
     end if;
 
   elsif v_op.tipo_concessao = 'primeira_concessao' then
