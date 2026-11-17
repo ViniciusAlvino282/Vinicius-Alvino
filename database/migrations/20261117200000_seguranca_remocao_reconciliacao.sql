@@ -205,7 +205,7 @@ begin
   where o.id = p_operacao_id
     and o.acao = 'remover'
     and o.status = 'processando'
-    and o.lease_expires_at <= pg_catalog.now();
+    and (o.lease_expires_at is null or o.lease_expires_at <= pg_catalog.now());
 
   return query
   with candidato as (
