@@ -25,6 +25,18 @@ declare
 begin
   select * into v_op
   from public.operacoes_grupo_whatsapp
+  where id = p_operacao_id;
+
+  if not found or v_op.acao <> 'remover' then
+    raise exception 'Operação de remoção não encontrada.';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_op.aluno_id::text || ':' || v_op.grupo_id::text, 0)
+  );
+
+  select * into v_op
+  from public.operacoes_grupo_whatsapp
   where id = p_operacao_id
   for update;
 
@@ -46,10 +58,7 @@ begin
     raise exception 'É necessária evidência explícita de ausência do participante no WhatsApp.';
   end if;
 
-  -- Mesmo lock utilizado por concessão, reinserção e reivindicação.
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_op.aluno_id::text || ':' || v_op.grupo_id::text, 0)
-  );
+  -- O lock aluno/grupo já foi adquirido antes do row-lock da operação.
 
   if exists (
     select 1
@@ -290,16 +299,24 @@ begin
 
   select * into v_op
   from public.operacoes_grupo_whatsapp
+  where id = p_operacao_id;
+
+  if not found or v_op.acao <> 'remover' then
+    raise exception 'Operação de remoção não encontrada.';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_op.aluno_id::text || ':' || v_op.grupo_id::text, 0)
+  );
+
+  select * into v_op
+  from public.operacoes_grupo_whatsapp
   where id = p_operacao_id
   for update;
 
   if not found or v_op.acao <> 'remover' or v_op.status <> 'indeterminada' then
     raise exception 'Somente operações de remoção indeterminadas podem ser reconciliadas.';
   end if;
-
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_op.aluno_id::text || ':' || v_op.grupo_id::text, 0)
-  );
 
   v_resultado := case
     when pg_catalog.jsonb_typeof(v_op.resultado) = 'object' then v_op.resultado
