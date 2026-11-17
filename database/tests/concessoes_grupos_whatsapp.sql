@@ -120,10 +120,21 @@ begin
   -- Cenários 1, 2 e fixtures de remoção/timeout: o Trigger só deve criar operações.
   insert into public.pagamentos(
     id, aluno_id, produto_id, matricula_id, valor, status, provedor, duracao_dias_contratada
-  ) values
-    (v_pagamento_futuro, v_aluno, v_produto_futuro, v_matricula_futura, 10, 'aprovado', 'manual', 30),
-    (v_pagamento_iniciado, v_aluno, v_produto_iniciado, v_matricula_iniciada, 10, 'aprovado', 'manual', 30),
-    (v_pagamento_expirado, v_aluno, v_produto_expirado, v_matricula_expirada, 10, 'aprovado', 'manual', 30);
+  ) values (
+    v_pagamento_futuro, v_aluno, v_produto_futuro, v_matricula_futura, 10, 'aprovado', 'manual', 30
+  );
+
+  insert into public.pagamentos(
+    id, aluno_id, produto_id, matricula_id, valor, status, provedor, duracao_dias_contratada
+  ) values (
+    v_pagamento_iniciado, v_aluno, v_produto_iniciado, v_matricula_iniciada, 10, 'aprovado', 'manual', 30
+  );
+
+  insert into public.pagamentos(
+    id, aluno_id, produto_id, matricula_id, valor, status, provedor, duracao_dias_contratada
+  ) values (
+    v_pagamento_expirado, v_aluno, v_produto_expirado, v_matricula_expirada, 10, 'aprovado', 'manual', 30
+  );
 
   select count(*) into v_count
   from public.periodos_acesso
