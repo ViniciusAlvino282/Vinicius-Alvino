@@ -42,6 +42,17 @@ export function createBaileysGroupCreationAdapter(wa) {
     return sock
   }
 
+  async function validarDisponibilidade() {
+    const sock = socket()
+    if (typeof sock.groupCreate !== 'function') {
+      throw new Error('A versão conectada do Baileys não oferece groupCreate().')
+    }
+    if (typeof sock.groupMetadata !== 'function') {
+      throw new Error('A versão conectada do Baileys não oferece groupMetadata().')
+    }
+    return true
+  }
+
   async function criarGrupo(
     subject,
     participantes,
@@ -93,6 +104,7 @@ export function createBaileysGroupCreationAdapter(wa) {
   }
 
   return {
+    validarDisponibilidade,
     criarGrupo,
     consultarGrupo
   }
