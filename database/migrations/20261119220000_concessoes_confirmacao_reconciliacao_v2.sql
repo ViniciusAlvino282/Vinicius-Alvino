@@ -5,6 +5,32 @@
 
 begin;
 
+
+-- Renovacoes registradas pela RPC passam a carregar o grupo de destino.
+-- Pagamentos antigos permanecem com grupo_id NULL e mantêm o filtro por produto.
+alter table public.pagamentos
+  add column if not exists grupo_id uuid;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.pagamentos'::regclass
+      and conname = 'pagamentos_grupo_id_fkey'
+  ) then
+    alter table public.pagamentos
+      add constraint pagamentos_grupo_id_fkey
+      foreign key (grupo_id) references public.grupos_whatsapp(id)
+      on delete restrict;
+  end if;
+end;
+$;
+
+create index if not exists pagamentos_grupo_id_idx
+  on public.pagamentos(grupo_id)
+  where grupo_id is not null;
+
+
 -- Renovação: registra o pagamento e a operação; o período só nasce
 -- quando confirmar_inclusao_grupo_whatsapp comprovar a presença no grupo.
 create or replace function public.registrar_renovacao_acesso(
@@ -115,8 +141,25 @@ begin
     if v_pagamento.aluno_id is distinct from p_aluno_id
        or v_pagamento.produto_id is distinct from p_produto_id
        or v_pagamento.matricula_id is not null
-       or v_pagamento.status is distinct from 'aprovado' then
+       or v_pagamento.status is distinct from 'aprovado'
+       or (v_pagamento.grupo_id is not null and v_pagamento.grupo_id is distinct from p_grupo_id) then
       raise exception 'A referência externa já foi utilizada por outro pagamento ou contexto.';
+    end if;
+
+    if v_pagamento.grupo_id is null then
+      if exists (
+        select 1 from public.operacoes_grupo_whatsapp op
+        where op.pagamento_id = v_pagamento.id
+          and op.grupo_id <> p_grupo_id
+      ) then
+        raise exception 'Pagamento antigo já possui operações em outro grupo; reconciliação manual necessária.';
+      end if;
+
+      update public.pagamentos
+      set grupo_id = p_grupo_id
+      where id = v_pagamento.id and grupo_id is null;
+
+      v_pagamento.grupo_id := p_grupo_id;
     end if;
 
     v_pagamento_id := v_pagamento.id;
@@ -163,11 +206,11 @@ begin
 
   -- A chave externa é única no banco. Em repetição idêntica, reutiliza o pagamento.
   insert into public.pagamentos (
-    aluno_id, produto_id, matricula_id, valor, moeda,
+    aluno_id, produto_id, matricula_id, grupo_id, valor, moeda,
     status, provedor, referencia_externa, pago_em, duracao_dias_contratada
   )
   values (
-    p_aluno_id, p_produto_id, null, v_produto.preco, 'BRL',
+    p_aluno_id, p_produto_id, null, p_grupo_id, v_produto.preco, 'BRL',
     'aprovado', p_provedor, pg_catalog.btrim(p_referencia_externa),
     pg_catalog.now(), v_produto.duracao_dias
   )
@@ -187,8 +230,15 @@ begin
        or v_pagamento.aluno_id is distinct from p_aluno_id
        or v_pagamento.produto_id is distinct from p_produto_id
        or v_pagamento.matricula_id is not null
-       or v_pagamento.status is distinct from 'aprovado' then
+       or v_pagamento.status is distinct from 'aprovado'
+       or (v_pagamento.grupo_id is not null and v_pagamento.grupo_id is distinct from p_grupo_id) then
       raise exception 'A referência externa já foi utilizada por outro pagamento ou contexto.';
+    end if;
+
+    if v_pagamento.grupo_id is null then
+      update public.pagamentos
+      set grupo_id = p_grupo_id
+      where id = v_pagamento.id and grupo_id is null;
     end if;
 
     v_pagamento_id := v_pagamento.id;
@@ -232,6 +282,180 @@ begin
          null::timestamptz, null::text, v_status_participacao;
 end;
 $function$;
+
+
+-- Limita a renovação ao grupo persistido no pagamento quando informado.
+CREATE OR REPLACE FUNCTION public.ativar_matricula_apos_pagamento()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_grupo record;
+  v_duracao integer;
+  v_status_matricula text;
+  v_periodo public.periodos_acesso%rowtype;
+  v_produto public.produtos%rowtype;
+begin
+  if new.status <> 'aprovado' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE'
+     and old.status = 'aprovado'
+     and old.matricula_id is not distinct from new.matricula_id then
+    return new;
+  end if;
+
+  if new.matricula_id is not null then
+    update public.matriculas
+       set status = 'ativa'
+     where id = new.matricula_id
+       and aluno_id = new.aluno_id
+       and status in ('solicitada', 'suspensa');
+
+    select m.status into v_status_matricula
+    from public.matriculas m
+    where m.id = new.matricula_id
+      and m.aluno_id = new.aluno_id;
+
+    if not found then
+      raise exception 'Matricula % nao encontrada para o pagamento %.', new.matricula_id, new.id;
+    end if;
+
+    if v_status_matricula <> 'ativa' then
+      return new;
+    end if;
+
+    select coalesce(nullif(new.duracao_dias_contratada, 0), pr.duracao_dias)
+      into v_duracao
+    from public.matriculas m
+    join public.produtos pr on pr.id = coalesce(m.produto_id, new.produto_id)
+    where m.id = new.matricula_id and m.aluno_id = new.aluno_id;
+
+    if v_duracao is null or v_duracao <= 0 then
+      raise exception 'Duracao contratada invalida para a matricula %.', new.matricula_id;
+    end if;
+
+    if new.duracao_dias_contratada is distinct from v_duracao then
+      update public.pagamentos
+         set duracao_dias_contratada = v_duracao
+       where id = new.id
+         and duracao_dias_contratada is distinct from v_duracao;
+    end if;
+
+    for v_grupo in
+      select g.id as grupo_id
+      from public.matriculas m
+      join public.turmas_grupos_whatsapp tg
+        on tg.turma_id = m.turma_id and tg.ativo = true
+      join public.grupos_whatsapp g
+        on g.id = tg.grupo_whatsapp_id and g.ativo = true
+      where m.id = new.matricula_id and m.aluno_id = new.aluno_id
+    loop
+      perform pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(new.aluno_id::text || ':' || v_grupo.grupo_id::text, 0)
+      );
+
+      update public.operacoes_grupo_whatsapp
+      set status = 'cancelada',
+          worker_id = null, lease_token = null, lease_expires_at = null,
+          updated_at = pg_catalog.now(),
+          ultimo_erro = 'Cancelada por nova concessao de acesso.'
+      where aluno_id = new.aluno_id and grupo_id = v_grupo.grupo_id
+        and acao = 'remover' and status in ('pendente','falha');
+
+      insert into public.participacoes_grupo(aluno_id, grupo_id, status)
+      select new.aluno_id, v_grupo.grupo_id, 'pendente'
+      where not exists (
+        select 1 from public.participacoes_grupo p
+        where p.aluno_id = new.aluno_id and p.grupo_id = v_grupo.grupo_id
+      );
+
+      insert into public.operacoes_grupo_whatsapp(
+        pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
+      )
+      select new.id, new.matricula_id, new.aluno_id, v_grupo.grupo_id,
+             'adicionar', 'pendente', 'primeira_concessao'
+      where exists (
+        select 1 from public.grupos_whatsapp g
+        where g.id = v_grupo.grupo_id and g.ativo = true and g.autorizado = true
+          and g.disponivel_no_whatsapp = true
+          and g.modo_operacao = 'operacao_controlada'
+          and right(g.whatsapp_group_id, 5) = '@g.us'
+      )
+      on conflict (pagamento_id, grupo_id, acao) do nothing;
+    end loop;
+
+    return new;
+  end if;
+
+  -- Pagamento sem matricula e valido como renovacao somente para produto periodo_acesso.
+  select pr.* into v_produto
+  from public.produtos pr
+  where pr.id = new.produto_id and pr.tipo = 'periodo_acesso';
+
+  if not found then
+    return new;
+  end if;
+
+  v_duracao := coalesce(
+    nullif(new.duracao_dias_contratada, 0),
+    v_produto.duracao_dias
+  );
+
+  if v_duracao is null or v_duracao <= 0 then
+    raise exception 'Duracao contratada invalida para renovacao do pagamento %.', new.id;
+  end if;
+
+  if new.duracao_dias_contratada is distinct from v_duracao then
+    update public.pagamentos
+       set duracao_dias_contratada = v_duracao
+     where id = new.id
+       and duracao_dias_contratada is distinct from v_duracao;
+  end if;
+
+  for v_periodo in
+    select pa.*
+    from public.periodos_acesso pa
+    join public.grupos_whatsapp g on g.id = pa.grupo_id
+    left join public.turmas t on t.id = g.turma_id
+    where pa.aluno_id = new.aluno_id
+      and pa.status in ('ativo','agendado')
+      and pa.termina_em > pg_catalog.now()
+      and (new.grupo_id is null or pa.grupo_id = new.grupo_id)
+      and (v_produto.turma_id is null or t.id = v_produto.turma_id)
+      and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
+    order by pa.termina_em desc
+  loop
+    if v_periodo.grupo_id is null then
+      continue;
+    end if;
+
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.aluno_id::text || ':' || v_periodo.grupo_id::text, 0)
+    );
+
+    insert into public.operacoes_grupo_whatsapp(
+      pagamento_id, matricula_id, aluno_id, grupo_id, acao, status,
+      tipo_concessao, periodo_base_id
+    )
+    select new.id, null, new.aluno_id, v_periodo.grupo_id,
+           'adicionar', 'pendente', 'renovacao', v_periodo.id
+    where exists (
+      select 1 from public.grupos_whatsapp g
+      where g.id = v_periodo.grupo_id and g.ativo = true and g.autorizado = true
+        and g.disponivel_no_whatsapp = true
+        and g.modo_operacao = 'operacao_controlada'
+        and right(g.whatsapp_group_id, 5) = '@g.us'
+    )
+    on conflict (pagamento_id, grupo_id, acao) do nothing;
+  end loop;
+
+  return new;
+end;
+$function$
 
 
 -- Confirmação: somente evidência conclusiva de presença autoriza a concessão.
