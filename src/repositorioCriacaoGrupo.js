@@ -59,6 +59,7 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
         leaseToken: reserva.lease_token,
         primeiroAlunoId: reserva.primeiro_aluno_id,
         telefone: reserva.telefone,
+        nomeGrupo: reserva.nome_grupo,
         primeiroParticipanteJid: reserva.telefone
           ? normalizarJidTelefone(reserva.telefone)
           : null
