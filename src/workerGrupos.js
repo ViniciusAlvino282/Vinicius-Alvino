@@ -305,7 +305,6 @@ async function processarOperacao(op) {
         consulta_whatsapp_confirmada: true,
         membro_ausente_confirmado: true,
         ausente_antes_da_remocao: true,
-        consulta_whatsapp_confirmada: true,
         participantes_sem_telefone: estado.participantesSemTelefone
       })
 
