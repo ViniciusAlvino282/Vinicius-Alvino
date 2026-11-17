@@ -452,12 +452,13 @@ async function validarBancoAntesDaInclusao(op) {
 
     const { data: pagamento, error: erroPagamento } = await supabase
       .from('pagamentos')
-      .select('id, aluno_id, produto_id, matricula_id, status, duracao_dias_contratada')
+      .select('id, aluno_id, produto_id, grupo_id, matricula_id, status, duracao_dias_contratada')
       .eq('id', op.pagamento_id)
       .maybeSingle()
     if (erroPagamento) throw erroPagamento
     if (
       !pagamento || pagamento.aluno_id !== op.aluno_id ||
+      (pagamento.grupo_id && pagamento.grupo_id !== op.grupo_id) ||
       pagamento.matricula_id !== null || pagamento.status !== 'aprovado' ||
       !pagamento.produto_id
     ) {
