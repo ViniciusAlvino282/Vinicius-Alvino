@@ -121,3 +121,55 @@ As duas migrations pendentes foram corrigidas em branch isolada, sem aplicação
 - Os testes SQL não foram alterados nesta etapa.
 - Nenhuma migration foi aplicada ao Supabase remoto; nenhum dado, função, permissão ou histórico remoto foi modificado.
 - A auditoria de segurança de privilégios/RLS deverá ser tratada antes de habilitar acesso de usuários do Appsmith.
+
+## Etapa 3 — preparação da base local
+
+### Snapshot do schema-base
+
+Foi criado `database/tests/schema_base_supabase.sql` a partir dos catálogos do PostgreSQL remoto, exportando somente DDL do schema `public`, sem copiar registros de negócio.
+
+O snapshot inclui:
+
+- 12 tabelas e 136 colunas;
+- 72 constraints;
+- os índices do schema público, preservando os índices que não são criados automaticamente por constraints;
+- 22 funções públicas;
+- 1 Trigger;
+- 7 views, preservando `security_invoker=true`;
+- RLS habilitado nas tabelas;
+- roles locais `anon`, `authenticated` e `service_role`;
+- ACLs de tabelas, views e funções observadas no banco remoto.
+
+O snapshot representa o estado atual do schema após as sete migrations já aplicadas. Por isso, em banco local novo, **não se reaplicam as sete migrations**: restaura-se o snapshot e aplicam-se somente as duas migrations pendentes, nesta ordem:
+
+1. `20261119210000_criacao_grupo_whatsapp_por_turma.sql`
+2. `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`
+
+O snapshot cobre o schema de aplicação `public`; não é um dump completo dos schemas gerenciados pelo Supabase (`auth`, `storage`, `realtime`). As funções públicas exportadas não apresentam referências qualificadas a esses schemas, e a suíte atual opera sobre os objetos públicos.
+
+### Runner local
+
+Foi criado `database/tests/run_regressao_local.ps1`. Ele:
+
+1. exige `MAGIKA_LOCAL_DATABASE_URL`;
+2. verifica a versão PostgreSQL (15 ou superior);
+3. aborta se encontrar tabelas ou views no schema `public`, sem apagar ou sobrescrever objetos;
+4. restaura o snapshot;
+5. aplica as duas migrations pendentes na ordem correta;
+6. executa `criacao_grupo_whatsapp.sql` e `concessoes_grupos_whatsapp.sql`, ambos com rollback.
+
+O runner não usa a URL do Supabase e não contém comandos de conexão remota.
+
+### Correção das fixtures
+
+Em `database/tests/concessoes_grupos_whatsapp.sql`, os cenários de remoção e timeout deixaram de compartilhar a turma futura. Cada cenário agora possui turma, produto, matrícula, pagamento e grupo próprios, com um único vínculo ativo por turma. As operações são consultadas pelo pagamento correspondente ao respectivo cenário.
+
+O cabeçalho do teste de criação também foi alinhado ao fluxo de execução local.
+
+### Estado da validação
+
+A preparação dos arquivos está concluída, mas **a execução PostgreSQL ainda não foi realizada**. O ambiente Docker/PostgreSQL citado no histórico está na máquina Windows local do usuário e não está acessível ao executor desta sessão. O ambiente de execução disponível aqui não possui Docker nem `psql`.
+
+Assim, não declaro as migrations aprovadas. Para concluir a etapa 3, é necessário executar o runner na máquina que hospeda o container local e analisar a saída integral do PostgreSQL. Qualquer falha deve ser corrigida na branch antes de repetir a suíte.
+
+Nenhuma alteração foi aplicada ao Supabase remoto.
