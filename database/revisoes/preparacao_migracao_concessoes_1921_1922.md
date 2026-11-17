@@ -88,23 +88,33 @@ O snapshot `database/tests/schema_base_supabase.sql` foi criado antes da última
 1. `schema_base_supabase.sql`;
 2. `patch_indices_17211011.sql`;
 3. `seed_legacy_grupo.sql`;
-4. migration `20261119210000`;
+4. migration `20261117220000`;
 5. `assert_legacy_group_backfill.sql`;
-6. migration `20261119220000`;
+6. migration `20261117235959`;
 7. testes `criacao_grupo_whatsapp.sql` e `concessoes_grupos_whatsapp.sql`;
 8. `cleanup_legacy_grupo.sql`.
 
-O runner exige PostgreSQL 17+, um banco local novo e `MAGIKA_LOCAL_DATABASE_URL`. Ele aborta se o schema `public` não estiver vazio. Não contém comandos para conectar ao Supabase remoto.
+O runner utiliza Docker para executar o PostgreSQL localmente, exige PostgreSQL 17 ou superior, verifica se o container está em execução e se o schema `public` do banco informado está vazio. O banco deve ser criado previamente. A execução não utiliza conexão com o Supabase remoto.
 
 ## Pendências antes da migração remota
 
-1. Recuperar o SQL original de `20261117211011` a partir do histórico de implantação/artefato que aplicou a migration. Os índices foram reconstruídos pelo catálogo, mas o arquivo original ainda precisa ser arquivado para rastreabilidade.
-2. Executar o runner em PostgreSQL local isolado e guardar a saída integral.
-3. Corrigir qualquer falha SQL e repetir toda a regressão; ainda não há aprovação de execução PostgreSQL nesta preparação.
-4. Adicionar testes concorrentes com duas conexões independentes para locks, leases, idempotência e estados indeterminados.
-5. Validar o contrato das RPCs com os workers em modo SIMULACAO. Não usar a sessão WhatsApp pessoal.
-6. Confirmar a estratégia de versionamento: os prefixos `20261119210000` e `20261119220000` são posteriores à data desta revisão (17/11/2026). Não renomear nem aplicar até confirmar a intenção e a ordem com o mecanismo de deploy.
-7. Fazer backup verificável e plano de rollback antes de qualquer janela no Supabase operacional.
+1. Recuperar e arquivar o SQL original da migration remota `20261117211011`. Os índices foram reconstruídos pelo catálogo remoto para o snapshot local, mas essa reconstrução não substitui o arquivo original.
+2. Executar testes concorrentes com duas conexões independentes para locks, leases, idempotência e estados indeterminados.
+3. Validar o contrato das RPCs com os workers em modo SIMULACAO. Não utilizar a sessão WhatsApp pessoal em operações reais.
+4. Revisar o fluxo completo dos workers de criação, inclusão, renovação, reinserção e remoção, verificando a integração com as RPCs.
+5. Preparar backup verificável, preflight atualizado e plano de rollback antes de qualquer janela no Supabase operacional.
+6. Confirmar a sequência e o estado das migrations no ambiente remoto antes da aplicação.
+
+### Estado da validação local
+
+- Migrations `20261117220000` e `20261117235959` renomeadas sem alteração do conteúdo SQL, com hashes idênticos aos arquivos anteriores.
+- Regressão SQL executada com sucesso em PostgreSQL 17.12, utilizando snapshot local complementado pelo patch de índices.
+- Backfill do grupo legado aprovado.
+- Testes de criação de grupo e concessões/reconciliação aprovados.
+- Teste de contrato das RPCs aprovado: 3 testes, 0 falhas.
+- `git diff --check` sem apontamentos.
+
+A aprovação local não comprova equivalência integral com o banco remoto nem autorização para aplicação em produção.
 
 ## Limites desta preparação
 

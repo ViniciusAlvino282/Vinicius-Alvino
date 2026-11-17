@@ -2,8 +2,8 @@
 -- Executar SOMENTE no PostgreSQL LOCAL isolado.
 -- database/tests/schema_base_supabase.sql ja reproduz o schema apos as sete migrations aplicadas.
 -- Aplicar sobre esse snapshot, nesta ordem, somente as duas migrations pendentes:
---   20261119210000_criacao_grupo_whatsapp_por_turma.sql
---   20261119220000_concessoes_confirmacao_reconciliacao_v2.sql
+--   20261117220000_criacao_grupo_whatsapp_por_turma.sql
+--   20261117235959_concessoes_confirmacao_reconciliacao_v2.sql
 -- O runner database/tests/run_regressao_local.ps1 prepara o banco e executa a suite.
 --
 -- O script cria fixtures dentro de uma unica transacao e termina com ROLLBACK.

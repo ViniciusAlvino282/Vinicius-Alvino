@@ -1,19 +1,38 @@
+
 [CmdletBinding()]
 param(
-    [string]$DatabaseUrl = $env:MAGIKA_LOCAL_DATABASE_URL
+    [string]$ContainerName = "magika-postgres-auditoria",
+    [string]$DatabaseName = "magika_auditoria"
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
-if ([string]::IsNullOrWhiteSpace($DatabaseUrl)) {
-    throw "Defina MAGIKA_LOCAL_DATABASE_URL para apontar exclusivamente ao PostgreSQL local isolado."
-}
+$dockerCommand = Get-Command docker -ErrorAction Stop
+$docker = $dockerCommand.Source
 
-$psqlCommand = Get-Command psql -ErrorAction Stop
-$psql = $psqlCommand.Source
 $testDir = $PSScriptRoot
 $migrationDir = Join-Path (Split-Path $testDir -Parent) "migrations"
+
+# Confirma que o container esta em execucao.
+$containerRunning = & $docker inspect --format '{{.State.Running}}' $ContainerName
+
+if ($LASTEXITCODE -ne 0 -or "$containerRunning".Trim() -ne "true") {
+    throw "Container PostgreSQL nao encontrado ou parado: $ContainerName"
+}
+
+function Invoke-DockerQuery {
+    param([Parameter(Mandatory = $true)][string]$Query)
+
+    $result = & $docker exec $ContainerName psql --no-psqlrc -U postgres -d $DatabaseName -t -A -c $Query
+    $exitCode = $LASTEXITCODE
+
+    if ($exitCode -ne 0) {
+        throw "Falha na consulta ao banco local: $DatabaseName"
+    }
+
+    return ($result -join "`n")
+}
 
 function Invoke-PsqlFile {
     param([Parameter(Mandatory = $true)][string]$FilePath)
@@ -22,43 +41,70 @@ function Invoke-PsqlFile {
         throw "Arquivo SQL nao encontrado: $FilePath"
     }
 
-    Write-Host "Executando: $FilePath"
-    & $psql --no-psqlrc --set ON_ERROR_STOP=1 --dbname $DatabaseUrl --file $FilePath
+    $fileName = [System.IO.Path]::GetFileName($FilePath)
+    $containerFile = "/tmp/magika-regression-$fileName"
+
+    Write-Host ""
+    Write-Host "Copiando: $fileName"
+
+    & $docker cp $FilePath "${ContainerName}:$containerFile"
+
     if ($LASTEXITCODE -ne 0) {
-        throw "psql retornou codigo $LASTEXITCODE ao executar $FilePath"
+        throw "Falha ao copiar arquivo SQL: $fileName"
+    }
+
+    try {
+        Write-Host "Executando: $fileName"
+
+        & $docker exec $ContainerName psql --no-psqlrc -v ON_ERROR_STOP=1 -U postgres -d $DatabaseName -f $containerFile
+
+        $exitCode = $LASTEXITCODE
+
+        if ($exitCode -ne 0) {
+            throw "psql retornou codigo $exitCode ao executar $fileName"
+        }
+    }
+    finally {
+        & $docker exec $ContainerName rm -f $containerFile | Out-Null
     }
 }
 
-$versionText = & $psql --no-psqlrc --dbname $DatabaseUrl --tuples-only --no-align --command "SHOW server_version_num;"
-if ($LASTEXITCODE -ne 0) {
-    throw "Nao foi possivel conectar ao PostgreSQL informado."
-}
+# Validacao da versao.
+$versionText = Invoke-DockerQuery "SHOW server_version_num;"
+$version = [int]$versionText.Trim()
 
-$version = [int](("$versionText").Trim())
 if ($version -lt 170000) {
-    throw "PostgreSQL 17 ou superior e necessario para reproduzir o schema e seus grants MAINTAIN. Versao detectada: $version"
+    throw "PostgreSQL 17 ou superior necessario. Versao detectada: $version"
 }
 
-$publicObjects = & $psql --no-psqlrc --dbname $DatabaseUrl --tuples-only --no-align --command "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m');"
-if ($LASTEXITCODE -ne 0) {
-    throw "Falha ao verificar se o banco local esta vazio."
+Write-Host "PostgreSQL validado: $version"
+
+# Protecao contra execucao em banco preenchido.
+$publicObjects = Invoke-DockerQuery "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m');"
+
+if ([int]$publicObjects.Trim() -ne 0) {
+    throw "O schema public nao esta vazio. Nenhum objeto sera apagado ou sobrescrito."
 }
 
-if ([int](("$publicObjects").Trim()) -ne 0) {
-    throw "O schema public nao esta vazio. O runner nao apaga nem sobrescreve objetos; use um banco local novo."
-}
+Write-Host "Banco local vazio confirmado."
+Write-Host "Container: $ContainerName"
+Write-Host "Banco: $DatabaseName"
+Write-Host "Execucao restrita ao PostgreSQL local."
 
-Write-Host "Banco local vazio confirmado. Nenhum comando sera enviado ao Supabase remoto."
-
+# Schema e preparacao do cenario legado.
 Invoke-PsqlFile (Join-Path $testDir "schema_base_supabase.sql")
 Invoke-PsqlFile (Join-Path $testDir "patch_indices_17211011.sql")
 Invoke-PsqlFile (Join-Path $testDir "seed_legacy_grupo.sql")
-Invoke-PsqlFile (Join-Path $migrationDir "20261119210000_criacao_grupo_whatsapp_por_turma.sql")
-Invoke-PsqlFile (Join-Path $testDir "assert_legacy_group_backfill.sql")
-Invoke-PsqlFile (Join-Path $migrationDir "20261119220000_concessoes_confirmacao_reconciliacao_v2.sql")
 
+# Migrations e verificacao do backfill.
+Invoke-PsqlFile (Join-Path $migrationDir "20261117220000_criacao_grupo_whatsapp_por_turma.sql")
+Invoke-PsqlFile (Join-Path $testDir "assert_legacy_group_backfill.sql")
+Invoke-PsqlFile (Join-Path $migrationDir "20261117235959_concessoes_confirmacao_reconciliacao_v2.sql")
+
+# Testes funcionais.
 Invoke-PsqlFile (Join-Path $testDir "criacao_grupo_whatsapp.sql")
 Invoke-PsqlFile (Join-Path $testDir "concessoes_grupos_whatsapp.sql")
 Invoke-PsqlFile (Join-Path $testDir "cleanup_legacy_grupo.sql")
 
-Write-Host "SUCESSO: schema-base, backfill, migrations pendentes e testes SQL executados no PostgreSQL local."
+Write-Host ""
+Write-Host "SUCESSO: todas as etapas da regressao SQL foram executadas."

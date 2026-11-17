@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const migration = await readFile(new URL('../database/migrations/20261119210000_criacao_grupo_whatsapp_por_turma.sql', import.meta.url), 'utf8')
+const migration = await readFile(new URL('../database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql', import.meta.url), 'utf8')
 
 test('migration declara as RPCs usadas pelo repositorio com assinaturas esperadas', () => {
   const contratos = [

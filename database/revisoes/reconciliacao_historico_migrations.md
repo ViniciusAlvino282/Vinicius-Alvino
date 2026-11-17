@@ -45,8 +45,8 @@ A RPC remota `reconciliar_operacao_grupo_whatsapp` existe, mas sua definição a
 
 ## Migrations locais ainda pendentes no banco
 
-- `20261119210000_criacao_grupo_whatsapp_por_turma.sql`
-- `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`
+- `20261117220000_criacao_grupo_whatsapp_por_turma.sql`
+- `20261117235959_concessoes_confirmacao_reconciliacao_v2.sql`
 
 Os objetos centrais dessas migrations estão ausentes no schema remoto. Elas não devem ser consideradas aplicadas.
 
@@ -105,8 +105,8 @@ Também foram inspecionados colunas, PKs, FKs, constraints, índices, Triggers, 
 
 As duas migrations pendentes foram corrigidas em branch isolada, sem aplicação no Supabase:
 
-1. `20261119210000_criacao_grupo_whatsapp_por_turma.sql`: o backfill agora reativa um vínculo histórico correspondente quando o grupo legado continua ativo, atualizando `updated_at`. A verificação de conflitos continua bloqueando mais de um vínculo ativo por turma.
-2. `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`:
+1. `20261117220000_criacao_grupo_whatsapp_por_turma.sql`: o backfill agora reativa um vínculo histórico correspondente quando o grupo legado continua ativo, atualizando `updated_at`. A verificação de conflitos continua bloqueando mais de um vínculo ativo por turma.
+2. `20261117235959_concessoes_confirmacao_reconciliacao_v2.sql`:
    - corrigido o delimitador do bloco anônimo para `DO $$ ... $$;`;
    - validação de produto/turma/curso usa `turmas_grupos_whatsapp`, que é a relação canônica;
    - seleção de períodos de renovação no Trigger usa a relação canônica;
@@ -142,23 +142,24 @@ O snapshot inclui:
 
 O snapshot representa o estado atual do schema após as sete migrations já aplicadas. Por isso, em banco local novo, **não se reaplicam as sete migrations**: restaura-se o snapshot e aplicam-se somente as duas migrations pendentes, nesta ordem:
 
-1. `20261119210000_criacao_grupo_whatsapp_por_turma.sql`
-2. `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`
+1. `20261117220000_criacao_grupo_whatsapp_por_turma.sql`
+2. `20261117235959_concessoes_confirmacao_reconciliacao_v2.sql`
 
 O snapshot cobre o schema de aplicação `public`; não é um dump completo dos schemas gerenciados pelo Supabase (`auth`, `storage`, `realtime`). As funções públicas exportadas não apresentam referências qualificadas a esses schemas, e a suíte atual opera sobre os objetos públicos.
 
 ### Runner local
 
-Foi criado `database/tests/run_regressao_local.ps1`. Ele:
+Foi criado `database/tests/run_regressao_local.ps1`. A versão validada utiliza Docker para executar o PostgreSQL localmente. Ela:
 
-1. exige `MAGIKA_LOCAL_DATABASE_URL`;
-2. verifica a versão PostgreSQL (17 ou superior, para reproduzir também os grants `MAINTAIN`);
-3. aborta se encontrar tabelas ou views no schema `public`, sem apagar ou sobrescrever objetos;
-4. restaura o snapshot;
+1. recebe o nome do container e do banco local por parâmetros;
+2. verifica se o Docker está disponível, se o container está em execução e se a versão PostgreSQL é 17 ou superior;
+3. aborta se encontrar tabelas ou views no schema `public` do banco informado, sem apagar ou sobrescrever objetos;
+4. copia os arquivos SQL para o container e executa o snapshot;
 5. aplica as duas migrations pendentes na ordem correta;
-6. executa `criacao_grupo_whatsapp.sql` e `concessoes_grupos_whatsapp.sql`, ambos com rollback.
+6. executa `criacao_grupo_whatsapp.sql` e `concessoes_grupos_whatsapp.sql`, ambos com rollback;
+7. executa a limpeza explícita das fixtures utilizadas.
 
-O runner não usa a URL do Supabase e não contém comandos de conexão remota.
+O runner não utiliza `MAGIKA_LOCAL_DATABASE_URL`, não usa a URL do Supabase e não contém comandos de conexão remota. O banco local deve ser criado previamente. Em caso de falha, ele pode permanecer parcialmente preenchido; uma nova tentativa deve utilizar outro banco vazio.
 
 Para cobrir também o caminho de backfill, o runner insere uma fixture legada isolada antes da primeira migration (`seed_legacy_grupo.sql`), confirma o vínculo criado depois dela (`assert_legacy_group_backfill.sql`) e remove essa fixture ao final (`cleanup_legacy_grupo.sql`). O grupo de fixture fica em modo somente leitura e não é conectado ao WhatsApp.
 
@@ -170,8 +171,18 @@ O cabeçalho do teste de criação também foi alinhado ao fluxo de execução l
 
 ### Estado da validação
 
-A preparação dos arquivos está concluída, mas **a execução PostgreSQL ainda não foi realizada**. O ambiente Docker/PostgreSQL citado no histórico está na máquina Windows local do usuário e não está acessível ao executor desta sessão. O ambiente de execução disponível aqui não possui Docker nem `psql`.
+A regressão SQL local foi executada com sucesso em PostgreSQL 17.12, em bancos locais isolados e recém-criados. Foram aprovados:
 
-Assim, não declaro as migrations aprovadas. Para concluir a etapa 3, é necessário executar o runner na máquina que hospeda o container local e analisar a saída integral do PostgreSQL. Qualquer falha deve ser corrigida na branch antes de repetir a suíte.
+- execução do snapshot e do patch local dos 12 índices reconstruídos a partir do catálogo remoto;
+- seed e backfill do grupo legado, com confirmação de um único vínculo ativo;
+- execução das migrations `20261117220000` e `20261117235959`;
+- testes de criação de grupo, concessão, renovação, reinserção, concorrência de remoção e timeout;
+- limpeza explícita das fixtures ao final da execução.
+
+A execução após a renomeação dos arquivos também foi aprovada no banco `magika_auditoria_reexec3`.
+
+O teste de contrato das RPCs (`test/contratoRpcCriacaoGrupo.test.js`) também foi executado com sucesso: 3 testes aprovados e nenhuma falha.
+
+Essa aprovação é restrita à regressão local com o snapshot complementado pelo patch de índices. Não comprova equivalência integral com o banco remoto, não substitui testes concorrentes com duas conexões independentes e não significa que as migrations foram aplicadas no Supabase operacional.
 
 Nenhuma alteração foi aplicada ao Supabase remoto.

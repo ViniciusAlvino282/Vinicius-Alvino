@@ -2,8 +2,8 @@
 -- Somente DDL: nenhum registro de aluno, pagamento, matricula ou outro dado foi exportado.
 -- Este snapshot ja inclui o estado atual apos as sete migrations consideradas aplicadas.
 -- Em banco local NOVO, restaurar este arquivo e aplicar SOMENTE as duas migrations pendentes:
---   20261119210000_criacao_grupo_whatsapp_por_turma.sql
---   20261119220000_concessoes_confirmacao_reconciliacao_v2.sql
+--   20261117220000_criacao_grupo_whatsapp_por_turma.sql
+--   20261117235959_concessoes_confirmacao_reconciliacao_v2.sql
 -- Snapshot gerado por catalogos PostgreSQL. Revisar antes de reutilizar em outro ambiente.
 
 DO $roles$ BEGIN
