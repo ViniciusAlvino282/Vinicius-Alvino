@@ -47,8 +47,14 @@ function criarRepositorio(overrides = {}) {
       chamadas.confirmar++
       return overrides.confirmacao ?? true
     },
-    async marcarFalha() { chamadas.falha++ },
-    async marcarIndeterminada() { chamadas.indeterminada++ }
+    async marcarFalha() {
+      chamadas.falha++
+      return overrides.falhaRegistrada ?? true
+    },
+    async marcarIndeterminada() {
+      chamadas.indeterminada++
+      return overrides.indeterminadaRegistrada ?? true
+    }
   }
 }
 
@@ -155,6 +161,28 @@ test('marca indeterminada se groupCreate falhar apos iniciar chamada externa', a
   assert.equal(resultado.status, 'indeterminada')
   assert.equal(repositorio.chamadas.indeterminada, 1)
   assert.equal(repositorio.chamadas.falha, 0)
+})
+
+test('nao trata criacao como indeterminada se banco nao persistir o estado', async () => {
+  await assert.rejects(
+    executar({
+      adapter: { erroCriacao: 'timeout simulado' },
+      repositorio: { indeterminadaRegistrada: false }
+    }),
+    /banco nao confirmou o registro/
+  )
+})
+
+test('nao retorna falha se banco nao persistir o estado anterior a chamada externa', async () => {
+  await assert.rejects(
+    executar({
+      repositorio: {
+        primeiroParticipanteElegivel: false,
+        falhaRegistrada: false
+      }
+    }),
+    /banco nao confirmou a atualizacao/
+  )
 })
 
 test('marca indeterminada se consulta nao comprovar o primeiro participante', async () => {
