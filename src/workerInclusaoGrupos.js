@@ -1,5 +1,6 @@
 
 import { randomUUID } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { createWhatsApp } from './whatsapp.js'
 import { createBaileysGroupAdapter } from './baileysGrupos.js'
@@ -285,6 +286,18 @@ if (
   )
 ) {
   sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
+}
+
+if (mode === 'PRODUCAO') {
+  const authDir = (env.WA_AUTH_DIR || '').trim()
+
+  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
+    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+  }
+
+  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+  }
 }
 
 const supabaseUrl = env.SUPABASE_URL
