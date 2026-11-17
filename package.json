@@ -16,7 +16,9 @@
     "diagnostico-lid": "node --env-file=.env src/diagnosticoResolucaoLid.js",
     "validar-leitura-grupo": "node --env-file=.env src/validarLeituraGrupo.js",
     "test": "node --test",
-    "test:criacao-grupo": "node --test test/fluxoCriacaoGrupo.test.js"
+    "test:criacao-grupo": "node --test test/fluxoCriacaoGrupo.test.js",
+    "worker-criacao-grupos": "node --env-file=.env src/workerCriacaoGrupos.js",
+    "test:contrato-criacao-grupo": "node --test test/repositorioCriacaoGrupo.test.js test/contratoRpcCriacaoGrupo.test.js"
   },
   "keywords": [],
   "author": "",
