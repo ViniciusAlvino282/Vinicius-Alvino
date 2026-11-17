@@ -883,7 +883,9 @@ begin
 
   return new;
 end;
-$function$;\n\ncreate or replace function public.confirmar_inclusao_grupo_whatsapp(
+$function$;
+
+create or replace function public.confirmar_inclusao_grupo_whatsapp(
   p_operacao_id uuid,
   p_worker_id uuid,
   p_lease_token uuid,
@@ -1153,9 +1155,13 @@ begin
   return query select v_op.id, v_participacao_id, v_periodo_id,
     v_inicio, v_fim, v_status_periodo, v_reinsercao;
 end;
-$function$;\n\nrevoke all on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer)
+$function$;
+
+revoke all on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer)
   from public, anon, authenticated;
-revoke all on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid)\n  from public, anon, authenticated;\nrevoke all on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid)
+revoke all on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid)
+  from public, anon, authenticated;
+revoke all on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid)
   from public, anon, authenticated;
 revoke all on function public.registrar_grupo_criado_whatsapp(uuid,uuid,uuid,text)
   from public, anon, authenticated;
@@ -1169,7 +1175,8 @@ revoke all on function public.reconciliar_criacao_grupo_whatsapp(uuid,boolean,te
   from public, anon, authenticated;
 
 grant execute on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer) to service_role;
-grant execute on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;\ngrant execute on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;
+grant execute on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;
+grant execute on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid) to service_role;
 grant execute on function public.registrar_grupo_criado_whatsapp(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.marcar_falha_criacao_grupo_whatsapp(uuid,uuid,uuid,text) to service_role;
 grant execute on function public.marcar_indeterminada_criacao_grupo_whatsapp(uuid,uuid,uuid,text,text) to service_role;
