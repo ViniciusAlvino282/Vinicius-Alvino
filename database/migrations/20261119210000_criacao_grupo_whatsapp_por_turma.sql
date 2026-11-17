@@ -179,7 +179,7 @@ begin
   for update;
 
   if found then
-    if v_op.status = 'processando'
+    if v_op.status in ('processando', 'grupo_criado')
        and (v_op.lease_expires_at is null or v_op.lease_expires_at <= pg_catalog.now()) then
       if v_op.chamada_externa_iniciada_em is not null then
         update public.operacoes_criacao_grupo_whatsapp
@@ -708,7 +708,452 @@ begin
 end;
 $function$;
 
-revoke all on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer)
+create or replace function public.ativar_matricula_apos_pagamento()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_grupo record;
+  v_duracao integer;
+  v_status_matricula text;
+  v_periodo public.periodos_acesso%rowtype;
+  v_produto public.produtos%rowtype;
+begin
+  if new.status <> 'aprovado' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE'
+     and old.status = 'aprovado'
+     and old.matricula_id is not distinct from new.matricula_id then
+    return new;
+  end if;
+
+  if new.matricula_id is not null then
+    update public.matriculas
+       set status = 'ativa'
+     where id = new.matricula_id
+       and aluno_id = new.aluno_id
+       and status in ('solicitada', 'suspensa');
+
+    select m.status into v_status_matricula
+    from public.matriculas m
+    where m.id = new.matricula_id
+      and m.aluno_id = new.aluno_id;
+
+    if not found then
+      raise exception 'Matricula % nao encontrada para o pagamento %.', new.matricula_id, new.id;
+    end if;
+
+    if v_status_matricula <> 'ativa' then
+      return new;
+    end if;
+
+    select coalesce(nullif(new.duracao_dias_contratada, 0), pr.duracao_dias)
+      into v_duracao
+    from public.matriculas m
+    join public.produtos pr on pr.id = coalesce(m.produto_id, new.produto_id)
+    where m.id = new.matricula_id and m.aluno_id = new.aluno_id;
+
+    if v_duracao is null or v_duracao <= 0 then
+      raise exception 'Duracao contratada invalida para a matricula %.', new.matricula_id;
+    end if;
+
+    if new.duracao_dias_contratada is distinct from v_duracao then
+      update public.pagamentos
+         set duracao_dias_contratada = v_duracao
+       where id = new.id
+         and duracao_dias_contratada is distinct from v_duracao;
+    end if;
+
+    for v_grupo in
+      select g.id as grupo_id
+      from public.matriculas m
+      join public.turmas_grupos_whatsapp tg
+        on tg.turma_id = m.turma_id and tg.ativo = true
+      join public.grupos_whatsapp g
+        on g.id = tg.grupo_whatsapp_id and g.ativo = true
+      where m.id = new.matricula_id and m.aluno_id = new.aluno_id
+    loop
+      perform pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended(new.aluno_id::text || ':' || v_grupo.grupo_id::text, 0)
+      );
+
+      update public.operacoes_grupo_whatsapp
+      set status = 'cancelada',
+          worker_id = null, lease_token = null, lease_expires_at = null,
+          updated_at = pg_catalog.now(),
+          ultimo_erro = 'Cancelada por nova concessao de acesso.'
+      where aluno_id = new.aluno_id and grupo_id = v_grupo.grupo_id
+        and acao = 'remover' and status in ('pendente','falha');
+
+      insert into public.participacoes_grupo(aluno_id, grupo_id, status)
+      select new.aluno_id, v_grupo.grupo_id, 'pendente'
+      where not exists (
+        select 1 from public.participacoes_grupo p
+        where p.aluno_id = new.aluno_id and p.grupo_id = v_grupo.grupo_id
+      );
+
+      insert into public.operacoes_grupo_whatsapp(
+        pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
+      )
+      select new.id, new.matricula_id, new.aluno_id, v_grupo.grupo_id,
+             'adicionar', 'pendente', 'primeira_concessao'
+      where exists (
+        select 1 from public.grupos_whatsapp g
+        where g.id = v_grupo.grupo_id and g.ativo = true and g.autorizado = true
+          and g.disponivel_no_whatsapp = true
+          and g.modo_operacao = 'operacao_controlada'
+          and right(g.whatsapp_group_id, 5) = '@g.us'
+      )
+      on conflict (pagamento_id, grupo_id, acao) do nothing;
+    end loop;
+
+    return new;
+  end if;
+
+  -- Pagamento sem matricula e valido como renovacao somente para produto periodo_acesso.
+  select pr.* into v_produto
+  from public.produtos pr
+  where pr.id = new.produto_id and pr.tipo = 'periodo_acesso';
+
+  if not found then
+    return new;
+  end if;
+
+  v_duracao := coalesce(
+    nullif(new.duracao_dias_contratada, 0),
+    v_produto.duracao_dias
+  );
+
+  if v_duracao is null or v_duracao <= 0 then
+    raise exception 'Duracao contratada invalida para renovacao do pagamento %.', new.id;
+  end if;
+
+  if new.duracao_dias_contratada is distinct from v_duracao then
+    update public.pagamentos
+       set duracao_dias_contratada = v_duracao
+     where id = new.id
+       and duracao_dias_contratada is distinct from v_duracao;
+  end if;
+
+  for v_periodo in
+    select pa.*
+    from public.periodos_acesso pa
+    join public.grupos_whatsapp g on g.id = pa.grupo_id
+    where pa.aluno_id = new.aluno_id
+      and pa.status in ('ativo','agendado')
+      and pa.termina_em > pg_catalog.now()
+      and exists (
+        select 1
+        from public.turmas_grupos_whatsapp tg
+        join public.turmas t on t.id = tg.turma_id
+        where tg.grupo_whatsapp_id = pa.grupo_id
+          and tg.ativo = true
+          and (v_produto.turma_id is null or t.id = v_produto.turma_id)
+          and (v_produto.curso_id is null or t.curso_id = v_produto.curso_id)
+      )
+    order by pa.termina_em desc
+  loop
+    if v_periodo.grupo_id is null then
+      continue;
+    end if;
+
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(new.aluno_id::text || ':' || v_periodo.grupo_id::text, 0)
+    );
+
+    insert into public.operacoes_grupo_whatsapp(
+      pagamento_id, matricula_id, aluno_id, grupo_id, acao, status,
+      tipo_concessao, periodo_base_id
+    )
+    select new.id, null, new.aluno_id, v_periodo.grupo_id,
+           'adicionar', 'pendente', 'renovacao', v_periodo.id
+    where exists (
+      select 1 from public.grupos_whatsapp g
+      where g.id = v_periodo.grupo_id and g.ativo = true and g.autorizado = true
+        and g.disponivel_no_whatsapp = true
+        and g.modo_operacao = 'operacao_controlada'
+        and right(g.whatsapp_group_id, 5) = '@g.us'
+    )
+    on conflict (pagamento_id, grupo_id, acao) do nothing;
+  end loop;
+
+  return new;
+end;
+$function$;\n\ncreate or replace function public.confirmar_inclusao_grupo_whatsapp(
+  p_operacao_id uuid,
+  p_worker_id uuid,
+  p_lease_token uuid,
+  p_id_externo text default null::text,
+  p_resultado jsonb default '{}'::jsonb
+)
+returns table(
+  operacao_id uuid,
+  participacao_id uuid,
+  periodo_acesso_id uuid,
+  inicio_em timestamptz,
+  termina_em timestamptz,
+  status_periodo text,
+  foi_reinsercao boolean
+)
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_op public.operacoes_grupo_whatsapp%rowtype;
+  v_pg public.pagamentos%rowtype;
+  v_m public.matriculas%rowtype;
+  v_t public.turmas%rowtype;
+  v_g public.grupos_whatsapp%rowtype;
+  v_part public.participacoes_grupo%rowtype;
+  v_periodo public.periodos_acesso%rowtype;
+  v_duracao integer;
+  v_inicio timestamptz;
+  v_fim timestamptz;
+  v_fuso text;
+  v_participacao_id uuid;
+  v_periodo_id uuid;
+  v_status_periodo text;
+  v_reinsercao boolean := false;
+  v_historico jsonb;
+  v_evento jsonb;
+begin
+  select * into v_op
+  from public.operacoes_grupo_whatsapp
+  where id = p_operacao_id;
+  if not found or v_op.acao <> 'adicionar' then
+    raise exception 'Operacao de inclusao nao encontrada.';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_op.aluno_id::text || ':' || v_op.grupo_id::text, 0)
+  );
+
+  select * into v_op
+  from public.operacoes_grupo_whatsapp
+  where id = p_operacao_id
+  for update;
+
+  if v_op.status <> 'processando'
+     or v_op.worker_id is distinct from p_worker_id
+     or v_op.lease_token is distinct from p_lease_token
+     or v_op.lease_expires_at is null
+     or v_op.lease_expires_at <= pg_catalog.now() then
+    raise exception 'Lease invalido, expirado ou pertencente a outro worker.';
+  end if;
+
+  if p_resultado is null
+     or pg_catalog.jsonb_typeof(p_resultado) <> 'object'
+     or coalesce((p_resultado->>'consulta_whatsapp_confirmada')::boolean, false) is not true
+     or coalesce((p_resultado->>'membro_encontrado')::boolean, false) is not true
+     or not (
+       coalesce((p_resultado->>'membro_ja_estava_no_grupo')::boolean, false)
+       or coalesce((p_resultado->>'consulta_posterior_confirmada')::boolean, false)
+     ) then
+    raise exception 'A inclusao exige evidencia conclusiva de presenca atual no WhatsApp.';
+  end if;
+
+  select * into v_g
+  from public.grupos_whatsapp g
+  where g.id = v_op.grupo_id and g.ativo = true and g.autorizado = true
+    and g.disponivel_no_whatsapp = true
+    and g.modo_operacao = 'operacao_controlada'
+    and right(g.whatsapp_group_id, 5) = '@g.us';
+  if not found then
+    raise exception 'Grupo inativo, nao autorizado ou indisponivel.';
+  end if;
+
+  select * into v_part
+  from public.participacoes_grupo
+  where aluno_id = v_op.aluno_id and grupo_id = v_op.grupo_id
+  order by created_at desc, id desc
+  limit 1
+  for update;
+
+  v_reinsercao := v_op.tipo_concessao = 'reinsercao'
+    or (found and (v_part.status = 'removido' or v_part.saiu_em is not null));
+
+  if found then
+    update public.participacoes_grupo
+    set status = 'membro',
+        entrou_em = coalesce(entrou_em, pg_catalog.now()),
+        saiu_em = null,
+        reinserido_em = case when v_reinsercao then pg_catalog.now() else reinserido_em end
+    where id = v_part.id
+    returning id into v_participacao_id;
+  else
+    insert into public.participacoes_grupo(aluno_id, grupo_id, status, entrou_em)
+    values(v_op.aluno_id, v_op.grupo_id, 'membro', pg_catalog.now())
+    returning id into v_participacao_id;
+  end if;
+
+  if v_op.tipo_concessao = 'reinsercao' then
+    select * into v_periodo
+    from public.periodos_acesso
+    where id = v_op.periodo_origem_id
+      and aluno_id = v_op.aluno_id and grupo_id = v_op.grupo_id
+    for update;
+    if not found or v_periodo.status not in ('ativo','agendado')
+       or v_periodo.termina_em <= pg_catalog.now() then
+      raise exception 'Periodo original nao esta vigente; reinsercao bloqueada.';
+    end if;
+    v_periodo_id := v_periodo.id;
+    v_inicio := v_periodo.inicio_em;
+    v_fim := v_periodo.termina_em;
+    v_status_periodo := v_periodo.status;
+
+  elsif v_op.tipo_concessao = 'renovacao' then
+    select * into v_pg
+    from public.pagamentos
+    where id = v_op.pagamento_id and aluno_id = v_op.aluno_id
+      and status = 'aprovado' and matricula_id is null
+    for update;
+    if not found then raise exception 'Pagamento aprovado da renovacao nao encontrado.'; end if;
+
+    select pr.duracao_dias into v_duracao
+    from public.produtos pr
+    where pr.id = v_pg.produto_id and pr.tipo = 'periodo_acesso';
+    v_duracao := coalesce(nullif(v_pg.duracao_dias_contratada, 0), v_duracao);
+    if v_duracao is null or v_duracao <= 0 then
+      raise exception 'Duracao contratada da renovacao invalida.';
+    end if;
+
+    select * into v_periodo
+    from public.periodos_acesso
+    where id = v_op.periodo_base_id and aluno_id = v_op.aluno_id
+      and grupo_id = v_op.grupo_id
+    for update;
+    if not found or v_periodo.status not in ('ativo','agendado')
+       or v_periodo.termina_em <= pg_catalog.now() then
+      raise exception 'Periodo-base da renovacao nao esta vigente.';
+    end if;
+
+    v_fuso := coalesce(
+      (
+        select t.fuso_horario
+        from public.turmas_grupos_whatsapp tg
+        join public.turmas t on t.id = tg.turma_id
+        join public.produtos pr on pr.id = v_pg.produto_id
+        where tg.grupo_whatsapp_id = v_op.grupo_id
+          and tg.ativo = true
+          and (pr.turma_id is null or pr.turma_id = tg.turma_id)
+          and (pr.curso_id is null or pr.curso_id = t.curso_id)
+        order by tg.created_at, tg.id
+        limit 1
+      ),
+      'America/Recife'
+    );
+    if not exists(select 1 from pg_catalog.pg_timezone_names z where z.name = v_fuso) then
+      raise exception 'Fuso horario invalido.';
+    end if;
+    v_inicio := v_periodo.termina_em;
+    v_fim := ((v_inicio at time zone v_fuso) + pg_catalog.make_interval(days => v_duracao)) at time zone v_fuso;
+    if v_fim <= v_inicio then raise exception 'Termino calculado invalido para renovacao.'; end if;
+    v_status_periodo := case when v_inicio > pg_catalog.now() then 'agendado' else 'ativo' end;
+
+    insert into public.periodos_acesso(
+      aluno_id, grupo_id, pagamento_id, inicio_em, termina_em, status, renovado_de
+    ) values (
+      v_op.aluno_id, v_op.grupo_id, v_op.pagamento_id,
+      v_inicio, v_fim, v_status_periodo, v_periodo.id
+    )
+    returning id into v_periodo_id;
+
+  elsif v_op.tipo_concessao = 'primeira_concessao' then
+    select * into v_pg
+    from public.pagamentos
+    where id = v_op.pagamento_id and aluno_id = v_op.aluno_id
+      and matricula_id = v_op.matricula_id and status = 'aprovado'
+    for update;
+    if not found then raise exception 'Pagamento aprovado da primeira concessao nao encontrado.'; end if;
+
+    select * into v_m
+    from public.matriculas
+    where id = v_op.matricula_id and aluno_id = v_op.aluno_id and status = 'ativa';
+    if not found then raise exception 'Matricula ativa nao encontrada.'; end if;
+
+    select * into v_t from public.turmas where id = v_m.turma_id;
+    if not found or v_t.inicio_em is null then
+      raise exception 'Turma sem inicio_em oficial; concessao bloqueada.';
+    end if;
+    v_fuso := v_t.fuso_horario;
+    if not exists(select 1 from pg_catalog.pg_timezone_names z where z.name = v_fuso) then
+      raise exception 'Fuso horario da turma invalido.';
+    end if;
+
+    select pr.duracao_dias into v_duracao
+    from public.produtos pr where pr.id = v_m.produto_id;
+    v_duracao := coalesce(nullif(v_pg.duracao_dias_contratada, 0), v_duracao);
+    if v_duracao is null or v_duracao <= 0 then
+      raise exception 'Duracao contratada da primeira concessao invalida.';
+    end if;
+
+    v_inicio := v_t.inicio_em;
+    v_fim := ((v_inicio at time zone v_fuso) + pg_catalog.make_interval(days => v_duracao)) at time zone v_fuso;
+    if v_fim <= v_inicio then raise exception 'Termino calculado invalido para primeira concessao.'; end if;
+    if v_fim <= pg_catalog.now() then
+      raise exception 'A validade calculada a partir do inicio oficial da turma ja expirou.';
+    end if;
+    v_status_periodo := case when v_inicio > pg_catalog.now() then 'agendado' else 'ativo' end;
+
+    insert into public.periodos_acesso(
+      aluno_id, matricula_id, grupo_id, pagamento_id, inicio_em, termina_em, status
+    ) values (
+      v_op.aluno_id, v_op.matricula_id, v_op.grupo_id, v_op.pagamento_id,
+      v_inicio, v_fim, v_status_periodo
+    )
+    on conflict (pagamento_id, grupo_id)
+      where pagamento_id is not null and grupo_id is not null
+    do nothing
+    returning id into v_periodo_id;
+
+    if v_periodo_id is null then
+      select pa.id, pa.inicio_em, pa.termina_em, pa.status
+        into v_periodo_id, v_inicio, v_fim, v_status_periodo
+      from public.periodos_acesso pa
+      where pa.pagamento_id = v_op.pagamento_id and pa.grupo_id = v_op.grupo_id
+      limit 1;
+    end if;
+  else
+    raise exception 'Tipo de concessao desconhecido.';
+  end if;
+
+  v_historico := case
+    when pg_catalog.jsonb_typeof(v_op.resultado->'confirmacoes') = 'array'
+      then v_op.resultado->'confirmacoes' else '[]'::jsonb
+  end;
+  v_evento := pg_catalog.jsonb_build_object(
+    'registrada_em', pg_catalog.now(),
+    'id_externo', p_id_externo,
+    'evidencia_whatsapp', p_resultado,
+    'tipo_concessao', v_op.tipo_concessao,
+    'participacao_id', v_participacao_id,
+    'periodo_acesso_id', v_periodo_id,
+    'inicio_em', v_inicio,
+    'termina_em', v_fim,
+    'status_periodo', v_status_periodo
+  );
+
+  update public.operacoes_grupo_whatsapp
+  set status = 'concluida',
+      concluido_em = pg_catalog.now(),
+      id_externo = p_id_externo,
+      resultado = coalesce(v_op.resultado, '{}'::jsonb)
+        || pg_catalog.jsonb_build_object(
+          'confirmacoes', v_historico || pg_catalog.jsonb_build_array(v_evento)
+        ),
+      worker_id = null, lease_token = null, lease_expires_at = null,
+      updated_at = pg_catalog.now(), ultimo_erro = null
+  where id = v_op.id;
+
+  return query select v_op.id, v_participacao_id, v_periodo_id,
+    v_inicio, v_fim, v_status_periodo, v_reinsercao;
+end;
+$function$;\n\nrevoke all on function public.reservar_criacao_grupo_whatsapp(uuid,uuid,integer)
   from public, anon, authenticated;
 revoke all on function public.validar_primeiro_aluno_criacao_grupo_whatsapp(uuid,uuid,uuid)\n  from public, anon, authenticated;\nrevoke all on function public.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid)
   from public, anon, authenticated;
