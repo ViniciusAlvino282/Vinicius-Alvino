@@ -125,9 +125,9 @@ A aprovação local e o teste concorrente da RPC atual não comprovam o comporta
 
 A consulta remota confirmou que as funções atuais de ativação de matrícula, reivindicação, confirmação e reconciliação estão executáveis por `service_role`, sem execução por `anon`, `authenticated` ou `public`.
 
-A função remota atual `registrar_renovacao_acesso` está como `SECURITY INVOKER`; a versão da migration v2 passa a `SECURITY DEFINER`, mantendo `search_path` vazio e restringindo a execução a `service_role`. Essa mudança de privilégio deve ser revisada explicitamente na aprovação da migration, mesmo com a ACL restrita.
+A função remota atual `registrar_renovacao_acesso` está como `SECURITY INVOKER` e a definição da migration v2 também permanece como `SECURITY INVOKER`. A ACL continua restrita a `service_role`. Não há mudança pretendida de contexto de execução nessa função.
 
-Os Advisors identificaram 12 tabelas com RLS habilitado e sem policies. Não adicionar policies genéricas. Confirmar que o acesso direto permanece bloqueado e que as operações previstas passam exclusivamente pelas RPCs/backend autorizados.
+A auditoria detalhada confirmou 12 tabelas físicas com RLS habilitado e sem policies. Dez tabelas concediam privilégios amplos a `anon` e `authenticated`, inclusive `TRUNCATE` e `MAINTAIN`; views também tinham grants amplos. A migration `20261118220000_restringe_privilegios_public.sql` remove esses grants de objetos existentes, remove EXECUTE público de funções, corrige os privilégios padrão do papel `postgres` e reafirma a ACL de `ativar_matricula_apos_pagamento()`. Não cria policies genéricas: o acesso permanece backend-only por `service_role`. O papel gerenciado `supabase_admin` tem default ACLs próprias e não é membro de `postgres`; essas ACLs não são alteradas por migration da aplicação.
 
 ## Pacote de implantação e rollback
 
@@ -184,3 +184,14 @@ O rollback não deve ser tratado como um único `DROP`: as migrations substituem
 - O script de captura pré-migração foi adicionado ao repositório, mas ainda deve ser executado/exportado imediatamente antes da janela de implantação.
 
 **Conclusão:** a preparação local está aprovada e a concorrência da RPC atual foi validada no remoto. O pacote documental e o script de captura pré-migração estão preparados. Ainda faltam o teste concorrente das novas RPCs em ambiente local, o snapshot/backup pré-implantação e a autorização explícita para aplicar as duas migrations remotas.
+
+
+## Revisão complementar de privilégios — 2026-11-17
+
+A branch `codex/revisao-seguranca-acl` adiciona a migration de hardening `20261118220000_restringe_privilegios_public.sql` e o teste `assert_privilegios_publicos_restritos.sql`.
+
+A migration revoga privilégios de `PUBLIC`, `anon` e `authenticated` em tabelas/views, sequências e funções do schema `public`, sem remover grants de `service_role`. Ajusta os default privileges de objetos criados por `postgres`. A configuração padrão do papel gerenciado `supabase_admin` foi identificada, mas não é modificada porque o executor normal de migrations `postgres` não é membro desse papel; não conceder membership apenas para contornar essa limitação.
+
+O runner local passa a executar a migration e o teste de ACL após as duas migrations funcionais. O workflow de CI passa a executar Node.js tests, worker isolado e regressão SQL em PostgreSQL 17.
+
+A execução de CI ainda precisa ser observada após o push. Nenhuma migration ou alteração de ACL foi aplicada ao Supabase remoto.
