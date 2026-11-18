@@ -15,7 +15,8 @@ revoke all privileges on all sequences in schema public from public, anon, authe
 -- service_role mantém suas concessões explícitas.
 revoke execute on all functions in schema public from public, anon, authenticated;
 
--- Corrige os privilégios padrão do papel postgres.
+-- Corrige os privilégios padrão do papel postgres, que cria os objetos
+-- de aplicação observados no schema public.
 alter default privileges for role postgres in schema public
   revoke all privileges on tables from public, anon, authenticated;
 alter default privileges for role postgres in schema public
@@ -23,19 +24,7 @@ alter default privileges for role postgres in schema public
 alter default privileges for role postgres in schema public
   revoke execute on functions from public, anon, authenticated;
 
--- supabase_admin é proprietário de objetos no projeto remoto, mas não existe
--- no snapshot local. A alteração é aplicada somente quando o papel existir.
-do $$
-begin
-  if exists (select 1 from pg_roles where rolname = 'supabase_admin') then
-    execute 'alter default privileges for role supabase_admin in schema public revoke all privileges on tables from public, anon, authenticated';
-    execute 'alter default privileges for role supabase_admin in schema public revoke all privileges on sequences from public, anon, authenticated';
-    execute 'alter default privileges for role supabase_admin in schema public revoke execute on functions from public, anon, authenticated';
-  end if;
-end;
-$$;
-
--- A migration 20261117220000 substitui esta função. Reafirma sua ACL
+-- A função é substituída pela migration 20261117220000. Reafirma sua ACL
 -- explicitamente, sem depender das permissões da definição anterior.
 revoke all privileges on function public.ativar_matricula_apos_pagamento()
   from public, anon, authenticated;
