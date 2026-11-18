@@ -158,4 +158,134 @@ begin
 end;
 $tests$;
 
+
+-- 2. Expiracao do lease de criacao: retry seguro antes da chamada externa;
+-- depois do inicio, a operacao fica indeterminada e nao pode ser repetida.
+do $lease_tests$
+declare
+  v_aluno uuid := pg_catalog.gen_random_uuid();
+  v_curso uuid := pg_catalog.gen_random_uuid();
+  v_turma uuid := pg_catalog.gen_random_uuid();
+  v_produto uuid := pg_catalog.gen_random_uuid();
+  v_matricula uuid := pg_catalog.gen_random_uuid();
+  v_pagamento uuid := pg_catalog.gen_random_uuid();
+  v_worker_a uuid := pg_catalog.gen_random_uuid();
+  v_worker_b uuid := pg_catalog.gen_random_uuid();
+  v_worker_c uuid := pg_catalog.gen_random_uuid();
+  v_primeira record;
+  v_segunda record;
+  v_terceira record;
+  v_status text;
+  v_ok boolean;
+  v_count integer;
+begin
+  insert into public.alunos(id, nome, telefone)
+  values (v_aluno, 'TESTE LEASE CRIACAO', '81999990002');
+
+  insert into public.cursos(id, nome, formato)
+  values (v_curso, 'CURSO TESTE LEASE', 'turma');
+
+  insert into public.turmas(
+    id, curso_id, nome, data_inicio, data_fim, status, inicio_em, fuso_horario
+  ) values (
+    v_turma, v_curso, 'Turma teste lease',
+    current_date + 1, current_date + 31, 'planejada',
+    pg_catalog.now() + interval '1 day', 'America/Recife'
+  );
+
+  insert into public.produtos(
+    id, curso_id, turma_id, nome, tipo, preco, duracao_dias
+  ) values (
+    v_produto, v_curso, v_turma, 'Produto teste lease',
+    'matricula_turma', 10, 30
+  );
+
+  insert into public.matriculas(
+    id, aluno_id, curso_id, turma_id, produto_id, status
+  ) values (
+    v_matricula, v_aluno, v_curso, v_turma, v_produto, 'solicitada'
+  );
+
+  insert into public.pagamentos(
+    id, aluno_id, produto_id, matricula_id, valor, status, provedor,
+    duracao_dias_contratada
+  ) values (
+    v_pagamento, v_aluno, v_produto, v_matricula, 10, 'aprovado',
+    'manual', 30
+  );
+
+  select * into v_primeira
+  from public.reservar_criacao_grupo_whatsapp(v_turma, v_worker_a, 30);
+
+  if v_primeira.status <> 'reserva_adquirida' then
+    raise exception 'FALHA: primeira reserva do lease nao foi adquirida.';
+  end if;
+
+  update public.operacoes_criacao_grupo_whatsapp
+  set lease_expires_at = pg_catalog.now() - interval '1 second'
+  where id = v_primeira.operacao_id
+    and chamada_externa_iniciada_em is null;
+
+  select * into v_segunda
+  from public.reservar_criacao_grupo_whatsapp(v_turma, v_worker_b, 30);
+
+  if v_segunda.status <> 'reserva_adquirida'
+     or v_segunda.operacao_id = v_primeira.operacao_id then
+    raise exception 'FALHA: lease expirado antes da chamada externa nao permitiu nova reserva segura.';
+  end if;
+
+  select status into v_status
+  from public.operacoes_criacao_grupo_whatsapp
+  where id = v_primeira.operacao_id;
+
+  if v_status <> 'falha' then
+    raise exception 'FALHA: operacao antiga nao foi marcada como falha recuperavel.';
+  end if;
+
+  v_ok := public.marcar_inicio_criacao_grupo_whatsapp(
+    v_primeira.operacao_id, v_worker_a, v_primeira.lease_token
+  );
+  if v_ok then
+    raise exception 'FALHA: worker antigo conseguiu iniciar chamada com lease expirado.';
+  end if;
+
+  if not public.marcar_inicio_criacao_grupo_whatsapp(
+    v_segunda.operacao_id, v_worker_b, v_segunda.lease_token
+  ) then
+    raise exception 'FALHA: worker B nao conseguiu registrar inicio da chamada externa.';
+  end if;
+
+  update public.operacoes_criacao_grupo_whatsapp
+  set lease_expires_at = pg_catalog.now() - interval '1 second'
+  where id = v_segunda.operacao_id
+    and chamada_externa_iniciada_em is not null;
+
+  select * into v_terceira
+  from public.reservar_criacao_grupo_whatsapp(v_turma, v_worker_c, 30);
+
+  if v_terceira.status <> 'indeterminada'
+     or v_terceira.operacao_id <> v_segunda.operacao_id then
+    raise exception 'FALHA: lease expirado apos chamada externa nao ficou indeterminado.';
+  end if;
+
+  v_ok := public.registrar_grupo_criado_whatsapp(
+    v_segunda.operacao_id, v_worker_b, v_segunda.lease_token,
+    '120363099999999998@g.us'
+  );
+  if v_ok then
+    raise exception 'FALHA: worker antigo conseguiu registrar grupo apos lease expirar.';
+  end if;
+
+  select count(*) into v_count
+  from public.operacoes_criacao_grupo_whatsapp
+  where turma_id = v_turma;
+
+  if v_count <> 2 then
+    raise exception 'FALHA: expiracao criou operacoes adicionais ou duplicadas.';
+  end if;
+
+  raise notice 'APROVADO: lease de criacao expirado antes da chamada permite retry; apos inicio exige reconciliacao e rejeita worker antigo.';
+end;
+$lease_tests$;
+
 rollback;
