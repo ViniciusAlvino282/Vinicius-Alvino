@@ -484,14 +484,13 @@ begin
     raise exception 'FALHA: expiracao do lease nao marcou inclusao como indeterminada.';
   end if;
 
-  select * into v_confirmacao
-  from public.reconciliar_inclusao_grupo_whatsapp(
+  v_status := public.reconciliar_inclusao_grupo_whatsapp(
     v_operacao_id,
     false,
     '{"consulta_conclusiva":true,"membro_encontrado":false}'::jsonb,
     'Teste: consulta conclusiva confirmou ausencia apos lease expirado.'
   );
-  if v_confirmacao.status_final is distinct from 'pendente' then
+  if v_status is distinct from 'pendente' then
     raise exception 'FALHA: reconciliacao conclusiva de ausencia nao liberou retry seguro.';
   end if;
 
