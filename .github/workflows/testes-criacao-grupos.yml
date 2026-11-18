@@ -7,6 +7,7 @@ on:
       - codex/preparacao-migracao-concessoes
       - codex/revisao-seguranca-acl
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
       - codex/preparacao-migracao-concessoes
