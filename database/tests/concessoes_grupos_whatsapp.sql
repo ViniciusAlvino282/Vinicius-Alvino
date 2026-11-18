@@ -528,7 +528,8 @@ begin
     v_operacao_id, v_worker_novo, v_claim.lease_token, null,
     '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
   );
-  if v_confirmacao.status_final is distinct from 'concluida' then
+  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     is distinct from 'concluida' then
     raise exception 'FALHA: worker com lease novo nao conseguiu confirmar inclusao.';
   end if;
 
