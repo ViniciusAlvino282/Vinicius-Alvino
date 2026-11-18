@@ -61,7 +61,7 @@ begin
   cross join lateral aclexplode(d.defaclacl) a
   where d.defaclnamespace = 'public'::regnamespace
     and d.defaclrole = 'postgres'::regrole
-    and a.grantee in (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid);
+    and a.grantee in (0::oid, 'anon'::regrole::oid, 'authenticated'::regrole::oid);
 
   if v_violacoes is not null then
     raise exception 'Privilégios padrão excessivos permanecem:%', E'\n' || v_violacoes;
