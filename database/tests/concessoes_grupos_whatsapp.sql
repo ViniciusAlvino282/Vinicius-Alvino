@@ -64,6 +64,7 @@ declare
   v_periodo_expirado uuid  := pg_catalog.gen_random_uuid();
 
   v_worker uuid  := pg_catalog.gen_random_uuid();
+  v_worker_novo uuid := pg_catalog.gen_random_uuid();
   v_lease uuid;
   v_claim record;
   v_confirmacao record;
@@ -450,7 +451,8 @@ begin
     raise exception 'FALHA: remocao concorrente mudou de estado apesar do bloqueio.';
   end if;
 
-  -- 7. Timeout apos chamada externa: estado indeterminado, sem retry automatico.
+  -- 7. Lease expirado apos inicio da inclusao: indeterminada, reconciliacao
+  -- conclusiva de ausencia, nova reivindicacao com token novo e rejeicao do worker antigo.
   select * into v_claim
   from public.reivindicar_inclusao_especifica_grupo_whatsapp(
     v_worker,
@@ -459,52 +461,93 @@ begin
     240
   );
   if v_claim.operacao_id is null then
-    raise exception 'FALHA: operacao de timeout nao foi reivindicada para o teste.';
+    raise exception 'FALHA: operacao de lease expirado nao foi reivindicada.';
   end if;
 
   v_operacao_id := v_claim.operacao_id;
-  perform public.finalizar_operacao_grupo_whatsapp(
-    v_claim.operacao_id, v_worker, v_claim.lease_token,
-    'indeterminada',
-    'Teste: timeout depois de iniciar a chamada externa.',
-    '{"exige_reconciliacao":true,"chamada_externa_iniciada":true}'::jsonb,
-    300
-  );
+  v_lease := v_claim.lease_token;
 
-  if (select status from public.operacoes_grupo_whatsapp where id = v_claim.operacao_id) <> 'indeterminada' then
-    raise exception 'FALHA: timeout nao preservou o estado indeterminado.';
+  update public.operacoes_grupo_whatsapp
+  set lease_expires_at = pg_catalog.now() - interval '1 second'
+  where id = v_operacao_id and status = 'processando';
+
+  select * into v_confirmacao
+  from public.reivindicar_inclusao_especifica_grupo_whatsapp(
+    v_worker_novo, v_operacao_id, 240
+  );
+  if v_confirmacao.operacao_id is not null then
+    raise exception 'FALHA: lease expirado apos chamada potencialmente externa foi reivindicado sem reconciliacao.';
+  end if;
+
+  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     is distinct from 'indeterminada' then
+    raise exception 'FALHA: expiracao do lease nao marcou inclusao como indeterminada.';
+  end if;
+
+  select * into v_confirmacao
+  from public.reconciliar_inclusao_grupo_whatsapp(
+    v_operacao_id,
+    false,
+    '{"consulta_conclusiva":true,"membro_encontrado":false}'::jsonb,
+    'Teste: consulta conclusiva confirmou ausencia apos lease expirado.'
+  );
+  if v_confirmacao.status_final is distinct from 'pendente' then
+    raise exception 'FALHA: reconciliacao conclusiva de ausencia nao liberou retry seguro.';
   end if;
 
   select * into v_claim
   from public.reivindicar_inclusao_especifica_grupo_whatsapp(
-    v_worker,
-    (select id from public.operacoes_grupo_whatsapp
-      where pagamento_id = v_pagamento_timeout and grupo_id = v_grupo_timeout and acao = 'adicionar'),
-    240
+    v_worker_novo, v_operacao_id, 240
   );
-  if v_claim.operacao_id is not null then
-    raise exception 'FALHA: operacao indeterminada foi reivindicada novamente sem reconciliacao.';
+  if v_claim.operacao_id is distinct from v_operacao_id
+     or v_claim.lease_token is null
+     or v_claim.lease_token = v_lease then
+    raise exception 'FALHA: nova reivindicacao nao gerou lease distinto para a mesma operacao.';
   end if;
 
   v_raised := false;
   begin
-    perform public.reconciliar_inclusao_grupo_whatsapp(
-      (select id from public.operacoes_grupo_whatsapp
-        where pagamento_id = v_pagamento_timeout and grupo_id = v_grupo_timeout and acao = 'adicionar'),
-      true,
-      '{"consulta_conclusiva":false}'::jsonb,
-      'Teste de consulta inconclusiva.'
+    perform public.confirmar_inclusao_grupo_whatsapp(
+      v_operacao_id, v_worker, v_lease, null,
+      '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
     );
   exception when others then
     v_raised := true;
   end;
   if not v_raised then
-    raise exception 'FALHA: reconciliacao aceitou consulta inconclusiva.';
+    raise exception 'FALHA: worker antigo confirmou inclusao com lease/token vencido.';
   end if;
 
-  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
-     is distinct from 'indeterminada' then
-    raise exception 'FALHA: consulta inconclusiva alterou a operacao indeterminada.';
+  if (select lease_token from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     is distinct from v_claim.lease_token then
+    raise exception 'FALHA: tentativa do worker antigo alterou o lease do novo worker.';
+  end if;
+
+  select * into v_confirmacao
+  from public.confirmar_inclusao_grupo_whatsapp(
+    v_operacao_id, v_worker_novo, v_claim.lease_token, null,
+    '{"consulta_conclusiva":true,"consulta_whatsapp_confirmada":true,"membro_encontrado":true,"consulta_posterior_confirmada":true}'::jsonb
+  );
+  if v_confirmacao.status_final is distinct from 'concluida' then
+    raise exception 'FALHA: worker com lease novo nao conseguiu confirmar inclusao.';
+  end if;
+
+  select count(*) into v_count
+  from public.periodos_acesso
+  where pagamento_id = v_pagamento_timeout
+    and aluno_id = v_aluno
+    and grupo_id = v_grupo_timeout;
+
+  if v_count <> 1 then
+    raise exception 'FALHA: reconciliacao/retry duplicou o periodo de acesso.';
+  end if;
+
+  select * into v_claim
+  from public.reivindicar_inclusao_especifica_grupo_whatsapp(
+    v_worker, v_operacao_id, 240
+  );
+  if v_claim.operacao_id is not null then
+    raise exception 'FALHA: inclusao concluida foi reivindicada novamente.';
   end if;
 
   -- O mesmo comportamento de timeout deve valer para o worker de remocao.
