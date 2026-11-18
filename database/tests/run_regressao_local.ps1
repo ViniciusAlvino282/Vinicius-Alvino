@@ -100,8 +100,10 @@ Invoke-PsqlFile (Join-Path $testDir "seed_legacy_grupo.sql")
 Invoke-PsqlFile (Join-Path $migrationDir "20261117220000_criacao_grupo_whatsapp_por_turma.sql")
 Invoke-PsqlFile (Join-Path $testDir "assert_legacy_group_backfill.sql")
 Invoke-PsqlFile (Join-Path $migrationDir "20261117235959_concessoes_confirmacao_reconciliacao_v2.sql")
+Invoke-PsqlFile (Join-Path $migrationDir "20261118220000_restringe_privilegios_public.sql")
 
-# Testes funcionais.
+# Testes funcionais e de segurança.
+Invoke-PsqlFile (Join-Path $testDir "assert_privilegios_publicos_restritos.sql")
 Invoke-PsqlFile (Join-Path $testDir "criacao_grupo_whatsapp.sql")
 Invoke-PsqlFile (Join-Path $testDir "concessoes_grupos_whatsapp.sql")
 Invoke-PsqlFile (Join-Path $testDir "cleanup_legacy_grupo.sql")
