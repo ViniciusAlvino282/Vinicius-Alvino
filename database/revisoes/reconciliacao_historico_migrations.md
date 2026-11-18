@@ -1,12 +1,12 @@
 # Reconciliação do histórico de migrations
 
 **Projeto Supabase:** `zdxrznerbxxdxdhlhmle`  
-**Branch analisada:** `codex/auditoria-correcoes-iniciais`  
+**Branches analisadas:** `codex/preparacao-migracao-concessoes` e `codex/revisao-seguranca-acl`  
 **Data da auditoria:** 2026-11-17
 
 ## Resultado
 
-A tabela de histórico remoto registra as migrations até `20261117015053`. Os arquivos locais correspondentes usam prefixos de versão diferentes. O banco contém os principais objetos das migrations anteriores, mas não contém os objetos das migrations locais de criação automática e consolidação final.
+A consulta remota mais recente confirmou 29 migrations registradas, com última versão `20261117211011` (`indices_para_fks_sem_cobertura`). Os arquivos locais correspondentes usam prefixos de versão diferentes. O banco contém os principais objetos das migrations anteriores, mas não contém os objetos das migrations locais de criação automática e consolidação final.
 
 A auditoria foi somente de leitura. Nenhuma migration foi aplicada e nenhuma linha do histórico remoto foi alterada.
 
@@ -74,7 +74,7 @@ O repositório consultado contém os scripts em `database/migrations`, mas não 
 
 ### Comparação das sete migrations consideradas aplicadas
 
-A leitura do histórico remoto confirmou 27 registros de migrations, incluindo os sete nomes lógicos relacionados na tabela anterior. A ordem e os identificadores remotos são preservados; os prefixos dos arquivos locais não devem ser usados para inferir a versão remota.
+A leitura inicial confirmou 27 registros; a consulta posterior, em 17/11/2026, confirmou 29 registros, incluindo a migration `20261117211011` de índices para FKs. O histórico remoto foi preservado. A ordem e os identificadores remotos são preservados; os prefixos dos arquivos locais não devem ser usados para inferir a versão remota.
 
 Foram comparados os corpos das seguintes funções locais com suas definições atuais no PostgreSQL remoto, normalizando espaços e quebras de linha:
 
@@ -186,3 +186,22 @@ O teste de contrato das RPCs (`test/contratoRpcCriacaoGrupo.test.js`) também fo
 Essa aprovação é restrita à regressão local com o snapshot complementado pelo patch de índices. Não comprova equivalência integral com o banco remoto, não substitui testes concorrentes com duas conexões independentes e não significa que as migrations foram aplicadas no Supabase operacional.
 
 Nenhuma alteração foi aplicada ao Supabase remoto.
+
+
+## Complemento da revisão de segurança — branch `codex/revisao-seguranca-acl`
+
+A inspeção de ACLs confirmou:
+
+- 12 tabelas físicas no schema `public`, todas com RLS habilitado e sem policies.
+- Dez tabelas físicas concediam privilégios amplos a `anon` e `authenticated`, incluindo `TRUNCATE` e, no PostgreSQL 17, `MAINTAIN`.
+- Views também tinham concessões explícitas amplas para esses papéis.
+- As funções públicas operacionais examinadas não concediam `EXECUTE` a `anon` ou `authenticated`; as RPCs necessárias ao backend tinham concessões explícitas a `service_role`.
+- Foram encontrados privilégios padrão amplos para `anon` e `authenticated` em objetos criados pelo papel `postgres` e pelo papel gerenciado `supabase_admin`.
+
+A migration local `20261118220000_restringe_privilegios_public.sql` remove concessões de `PUBLIC`, `anon` e `authenticated` em tabelas, views, sequências e funções existentes, preservando concessões explícitas a `service_role`. Também corrige os privilégios padrão do papel `postgres` e reafirma a ACL de `ativar_matricula_apos_pagamento()`.
+
+O papel `supabase_admin` é gerenciado pelo Supabase, é superusuário e não é membro do papel `postgres`. Portanto, a migration da aplicação não tenta alterar seus privilégios padrão: isso exigiria execução como o próprio papel gerenciado e não deve ser contornado por concessão de membership. O hardening cobre o papel `postgres`, utilizado para as migrations e objetos de aplicação. A ACL padrão de `supabase_admin` permanece documentada como escopo administrado pela plataforma.
+
+O script `database/tests/assert_privilegios_publicos_restritos.sql` verifica os privilégios efetivos, os privilégios padrão de `postgres`, a preservação de EXECUTE para `service_role` e a permanência do RLS nas tabelas públicas.
+
+**Nenhuma alteração de permissão foi executada no Supabase remoto.** A migration e o teste estão apenas na branch de revisão e ainda precisam passar pela regressão local/CI.
