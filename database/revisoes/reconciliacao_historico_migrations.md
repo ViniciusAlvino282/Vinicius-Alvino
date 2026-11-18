@@ -205,3 +205,21 @@ O papel `supabase_admin` é gerenciado pelo Supabase, é superusuário e não é
 O script `database/tests/assert_privilegios_publicos_restritos.sql` verifica os privilégios efetivos, os privilégios padrão de `postgres`, a preservação de EXECUTE para `service_role` e a permanência do RLS nas tabelas públicas.
 
 **Nenhuma alteração de permissão foi executada no Supabase remoto.** A migration e o teste estão apenas na branch de revisão e ainda precisam passar pela regressão local/CI.
+
+
+### Resultado da CI da revisão — 2026-11-18
+
+O GitHub Actions **run #73** concluiu com sucesso na branch/PR de revisão:
+
+- `npm ci` e `npm test`: sucesso;
+- worker de criação em simulação isolada: sucesso;
+- inicialização de PostgreSQL 17: sucesso;
+- regressão das migrations funcionais e da migration de ACL: sucesso;
+- asserção de privilégios efetivos, default ACL de `postgres`, preservação de `service_role` e RLS: aprovada;
+- expiração de lease de criação antes/depois da chamada externa: aprovada;
+- expiração de lease de inclusão, reconciliação conclusiva, nova reivindicação e rejeição do token antigo: aprovada;
+- regressão SQL completa: sucesso.
+
+A primeira execução da CI encontrou um erro de contrato no teste de reconciliação (a RPC retorna `text`, não um registro). O teste foi corrigido e a execução seguinte passou. A falha inicial não foi ocultada; o run #73 é a execução aprovada após a correção.
+
+A validação ocorreu exclusivamente em PostgreSQL 17 isolado no GitHub Actions. Não houve conexão com o Supabase remoto nem chamada externa ao WhatsApp.
