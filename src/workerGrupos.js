@@ -1,5 +1,6 @@
 
 import { randomUUID } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { createWhatsApp } from './whatsapp.js'
 import { createBaileysGroupAdapter } from './baileysGrupos.js'
@@ -46,6 +47,18 @@ if (
   sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
 }
 
+if (mode === 'PRODUCAO') {
+  const authDir = (env.WA_AUTH_DIR || '').trim()
+
+  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
+    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+  }
+
+  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+  }
+}
+
 const supabaseUrl = env.SUPABASE_URL
 const supabaseKey = env.SUPABASE_SECRET_KEY
 
@@ -79,7 +92,7 @@ async function finalizarOperacao(
   resultado = {},
   reagendarSegundos = 300
 ) {
-  const data = await rpc('finalizar_remocao_grupo_whatsapp', {
+  const data = await rpc('finalizar_operacao_grupo_whatsapp', {
     p_operacao_id: op.operacao_id,
     p_worker_id: workerId,
     p_lease_token: op.lease_token,
@@ -140,9 +153,12 @@ async function validarBancoAntesDaRemocao(op) {
 
   const { data: participacao, error: erroParticipacao } = await supabase
     .from('participacoes_grupo')
-    .select('id, status')
+    .select('id, status, created_at')
     .eq('aluno_id', op.aluno_id)
     .eq('grupo_id', op.grupo_id)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
     .maybeSingle()
 
   if (erroParticipacao) throw erroParticipacao
@@ -169,6 +185,26 @@ async function validarBancoAntesDaRemocao(op) {
     return {
       valido: false,
       motivo: 'O aluno possui acesso vigente. Remoção bloqueada.'
+    }
+  }
+
+  // Uma nova concessão pendente, em execução ou indeterminada bloqueia
+  // a remoção até que a inclusão seja concluída ou reconciliada.
+  const { data: concessoes, error: erroConcessoes } = await supabase
+    .from('operacoes_grupo_whatsapp')
+    .select('id, status, tipo_concessao')
+    .eq('aluno_id', op.aluno_id)
+    .eq('grupo_id', op.grupo_id)
+    .eq('acao', 'adicionar')
+    .in('status', ['pendente', 'processando', 'falha', 'indeterminada'])
+    .limit(1)
+
+  if (erroConcessoes) throw erroConcessoes
+
+  if (concessoes?.length) {
+    return {
+      valido: false,
+      motivo: 'Existe uma concessão nova pendente, em processamento ou indeterminada. Remoção bloqueada até a reconciliação.'
     }
   }
 
@@ -213,6 +249,7 @@ async function simular() {
 
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
+  let evidenciaExternaConcluida = false
 
   const rotulo = `${op.operacao_id} | aluno ${op.aluno_id} | grupo ${op.grupo_id}`
 
@@ -274,10 +311,13 @@ async function processarOperacao(op) {
       estado.statusIdentificacao === 'ausente' &&
       estado.encontrados.length === 0
     ) {
+      evidenciaExternaConcluida = true
+
       await confirmarRemocao(op, {
+        consulta_conclusiva: true,
+        consulta_whatsapp_confirmada: true,
         membro_ausente_confirmado: true,
         ausente_antes_da_remocao: true,
-        consulta_whatsapp_confirmada: true,
         participantes_sem_telefone: estado.participantesSemTelefone
       })
 
@@ -371,7 +411,11 @@ async function processarOperacao(op) {
       )
     }
 
+    evidenciaExternaConcluida = true
+
     await confirmarRemocao(op, {
+      consulta_conclusiva: true,
+      consulta_whatsapp_confirmada: true,
       membro_ausente_confirmado: true,
       consulta_posterior_confirmada: true,
       bot_administrador: true,
@@ -384,7 +428,7 @@ async function processarOperacao(op) {
     console.error(`Erro na operação ${rotulo}:`, erro.message)
 
     try {
-      if (chamadaExternaIniciada) {
+      if (chamadaExternaIniciada || evidenciaExternaConcluida) {
         await finalizarOperacao(
           op,
           'indeterminada',

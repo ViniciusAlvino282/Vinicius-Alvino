@@ -1,7 +1,11 @@
 
 import { createWhatsApp } from './whatsapp.js'
 
-const GRUPO_ID = '120363431107099218@g.us'
+const GRUPO_ID = (process.env.WA_DIAGNOSTICO_GRUPO_ID || '').trim()
+
+if (!/^\d+@g\.us$/.test(GRUPO_ID)) {
+  throw new Error('Defina WA_DIAGNOSTICO_GRUPO_ID com o JID do grupo.')
+}
 
 function normalizarJid(valor) {
   if (typeof valor !== 'string' || !valor.includes('@')) {

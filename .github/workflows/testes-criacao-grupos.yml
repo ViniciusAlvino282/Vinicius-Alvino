@@ -1,0 +1,52 @@
+name: Testes - criacao de grupos
+
+on:
+  push:
+    branches:
+      - codex/auditoria-correcoes-iniciais
+      - codex/preparacao-migracao-concessoes
+      - codex/revisao-seguranca-acl
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - main
+      - codex/preparacao-migracao-concessoes
+      - codex/revisao-seguranca-acl
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Executar testes automatizados
+        run: npm test
+      - name: Executar worker em simulacao isolada
+        run: node src/workerCriacaoGrupos.js
+      - name: Iniciar PostgreSQL 17 isolado
+        run: |
+          docker run -d --name magika-postgres-auditoria \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=magika_auditoria \
+            -p 5432:5432 postgres:17
+          for i in {1..30}; do
+            if docker exec magika-postgres-auditoria pg_isready -U postgres -d magika_auditoria; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs magika-postgres-auditoria
+          exit 1
+      - name: Executar regressao SQL e auditoria de ACL
+        shell: pwsh
+        run: ./database/tests/run_regressao_local.ps1
+      - name: Remover PostgreSQL isolado
+        if: always()
+        run: docker rm -f magika-postgres-auditoria || true

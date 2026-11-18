@@ -9,8 +9,14 @@ const supabaseKey = env.SUPABASE_SECRET_KEY
 
 const argumentos = process.argv.slice(2)
 
-const nomeGrupo = argumentos[0] || 'Teste Bot'
-const telefoneAlvo = argumentos[1] || '5581997106755'
+const nomeGrupo = (argumentos[0] || '').trim()
+const telefoneAlvo = (argumentos[1] || '').trim()
+
+if (!nomeGrupo || !/^\d{10,15}$/.test(telefoneAlvo)) {
+  throw new Error(
+    'Uso: npm run auditar-participantes -- "Nome exato do grupo" DDI+DDD+telefone'
+  )
+}
 
 if (!supabaseUrl || !supabaseKey || supabaseKey === 'COLE_SUA_CHAVE_AQUI') {
   console.error('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env')
@@ -263,11 +269,11 @@ async function auditar() {
   }
 
   console.log('\n======================================')
-  console.log('RESULTADO ESPECIFICO - WALESKA')
+  console.log('RESULTADO DO TELEFONE INFORMADO')
   console.log('======================================')
 
   if (correspondenciasAlvo.length === 0) {
-    console.log('Telefone de Waleska nao encontrado entre os participantes.')
+    console.log('Telefone informado nao encontrado entre os participantes.')
   } else {
     console.log(
       `Correspondencias encontradas: ${correspondenciasAlvo.length}`
@@ -325,14 +331,14 @@ async function auditar() {
     )
   })
 
-  console.log('\n=== WALESKA NO GRUPO ===')
+  console.log('\n=== TELEFONE INFORMADO NO GRUPO ===')
 
   if (correspondenciasAlvo.length === 1) {
-    console.log('Uma correspondencia unica pelo telefone foi encontrada.')
+    console.log('Uma correspondencia unica pelo telefone informado foi encontrada.')
   } else if (correspondenciasAlvo.length > 1) {
     console.log('ATENCAO: mais de uma correspondencia pelo telefone.')
   } else {
-    console.log('Nao foi possivel confirmar a presenca pelo telefone.')
+    console.log('Nao foi possivel confirmar a presenca pelo telefone informado.')
   }
 
   console.log('\n=== RESUMO ===')
