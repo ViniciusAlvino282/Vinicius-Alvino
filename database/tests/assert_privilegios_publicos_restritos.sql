@@ -1,10 +1,11 @@
 -- Verifica que anon/authenticated não receberam privilégios diretos
--- ou herdados por PUBLIC em tabelas, views, sequências e funções de public.
--- Também verifica os privilégios padrão de postgres e supabase_admin.
+-- ou herdados por PUBLIC nos objetos do schema public.
+-- Também verifica privilégios padrão de postgres e supabase_admin (quando existe).
 
 do $$
 declare
   v_violacoes text;
+  v_role_supabase_admin oid := to_regrole('supabase_admin');
 begin
   select string_agg(format('%s: %s possui %s', c.relname, r.role_name, p.privilege), E'\n')
     into v_violacoes
@@ -60,7 +61,10 @@ begin
   from pg_default_acl d
   cross join lateral aclexplode(d.defaclacl) a
   where d.defaclnamespace = 'public'::regnamespace
-    and d.defaclrole in ('postgres'::regrole, 'supabase_admin'::regrole)
+    and (
+      d.defaclrole = 'postgres'::regrole
+      or (v_role_supabase_admin is not null and d.defaclrole = v_role_supabase_admin)
+    )
     and a.grantee in (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid);
 
   if v_violacoes is not null then
