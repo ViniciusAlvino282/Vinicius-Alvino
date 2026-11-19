@@ -400,10 +400,6 @@ begin
   end if;
 
   -- 6. Remocao concorrente: concessao pendente bloqueia reivindicacao e confirmacao.
-  -- Grupo auxiliar fora do vínculo ativo da turma: fixture isolada para concorrência de remoção.
-  insert into public.participacoes_grupo(aluno_id, grupo_id, status, entrou_em)
-  values (v_aluno, v_grupo_remocao, 'pendente', pg_catalog.now() - interval '2 days');
-
   update public.participacoes_grupo
   set status = 'remocao_pendente',
       entrou_em = pg_catalog.now() - interval '2 days',
