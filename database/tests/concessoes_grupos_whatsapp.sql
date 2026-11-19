@@ -24,11 +24,15 @@ declare
   v_turma_iniciada uuid  := pg_catalog.gen_random_uuid();
   v_turma_renovacao uuid  := pg_catalog.gen_random_uuid();
   v_turma_expirada uuid  := pg_catalog.gen_random_uuid();
+  v_turma_remocao uuid  := pg_catalog.gen_random_uuid();
+  v_turma_timeout uuid  := pg_catalog.gen_random_uuid();
 
   v_produto_futuro uuid  := pg_catalog.gen_random_uuid();
   v_produto_iniciado uuid  := pg_catalog.gen_random_uuid();
   v_produto_renovacao uuid  := pg_catalog.gen_random_uuid();
   v_produto_expirado uuid  := pg_catalog.gen_random_uuid();
+  v_produto_remocao uuid  := pg_catalog.gen_random_uuid();
+  v_produto_timeout uuid  := pg_catalog.gen_random_uuid();
 
   v_grupo_futuro uuid  := pg_catalog.gen_random_uuid();
   v_grupo_iniciado uuid  := pg_catalog.gen_random_uuid();
@@ -42,12 +46,16 @@ declare
   v_matricula_futura uuid  := pg_catalog.gen_random_uuid();
   v_matricula_iniciada uuid  := pg_catalog.gen_random_uuid();
   v_matricula_expirada uuid  := pg_catalog.gen_random_uuid();
+  v_matricula_remocao uuid  := pg_catalog.gen_random_uuid();
+  v_matricula_timeout uuid  := pg_catalog.gen_random_uuid();
 
   v_pagamento_futuro uuid  := pg_catalog.gen_random_uuid();
   v_pagamento_iniciado uuid  := pg_catalog.gen_random_uuid();
   v_pagamento_renovacao uuid;
   v_pagamento_renovacao_repetido uuid;
   v_pagamento_expirado uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_remocao uuid  := pg_catalog.gen_random_uuid();
+  v_pagamento_timeout uuid  := pg_catalog.gen_random_uuid();
 
   v_periodo_base uuid  := pg_catalog.gen_random_uuid();
   v_periodo_reinsercao uuid  := pg_catalog.gen_random_uuid();
@@ -86,14 +94,22 @@ begin
       pg_catalog.now() - interval '30 days', 'America/Recife'),
     (v_turma_expirada, v_curso, 'Turma expirada teste',
       current_date - 60, current_date - 30, 'concluida',
-      pg_catalog.now() - interval '60 days', 'America/Recife');
+      pg_catalog.now() - interval '60 days', 'America/Recife'),
+    (v_turma_remocao, v_curso, 'Turma remocao teste',
+      current_date + 2, current_date + 32, 'planejada',
+      pg_catalog.now() + interval '2 days', 'America/Recife'),
+    (v_turma_timeout, v_curso, 'Turma timeout teste',
+      current_date + 2, current_date + 32, 'planejada',
+      pg_catalog.now() + interval '2 days', 'America/Recife');
 
   insert into public.produtos(id, curso_id, turma_id, nome, tipo, preco, duracao_dias)
   values
     (v_produto_futuro, v_curso, v_turma_futura, 'Primeira concessao futura', 'matricula_turma', 10, 30),
     (v_produto_iniciado, v_curso, v_turma_iniciada, 'Primeira concessao iniciada', 'matricula_turma', 10, 30),
     (v_produto_renovacao, null, null, 'Renovacao grupo especifico', 'periodo_acesso', 10, 15),
-    (v_produto_expirado, v_curso, v_turma_expirada, 'Primeira concessao expirada', 'matricula_turma', 10, 30);
+    (v_produto_expirado, v_curso, v_turma_expirada, 'Primeira concessao expirada', 'matricula_turma', 10, 30),
+    (v_produto_remocao, v_curso, v_turma_remocao, 'Primeira concessao remocao', 'matricula_turma', 10, 30),
+    (v_produto_timeout, v_curso, v_turma_timeout, 'Primeira concessao timeout', 'matricula_turma', 10, 30);
 
   insert into public.grupos_whatsapp(
     id, turma_id, nome, whatsapp_group_id, ativo, autorizado,
@@ -102,8 +118,8 @@ begin
     (v_grupo_futuro, v_turma_futura, 'Grupo futuro teste', '120363000000000001@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_iniciado, v_turma_iniciada, 'Grupo iniciado teste', '120363000000000002@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_renovacao, v_turma_renovacao, 'Grupo renovacao teste', '120363000000000003@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_remocao, null, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_timeout, null, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_remocao, v_turma_remocao, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_timeout, v_turma_timeout, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_reinsercao, null, 'Grupo reinsercao teste', '120363000000000006@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_expirado, v_turma_expirada, 'Grupo expirado teste', '120363000000000007@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_timeout_remocao, null, 'Grupo timeout remocao teste', '120363000000000008@g.us', true, true, true, 'operacao_controlada');
@@ -112,13 +128,17 @@ begin
   values
     (v_turma_futura, v_grupo_futuro, true),
     (v_turma_iniciada, v_grupo_iniciado, true),
-    (v_turma_expirada, v_grupo_expirado, true);
+    (v_turma_expirada, v_grupo_expirado, true),
+    (v_turma_remocao, v_grupo_remocao, true),
+    (v_turma_timeout, v_grupo_timeout, true);
 
   insert into public.matriculas(id, aluno_id, curso_id, turma_id, produto_id, status)
   values
     (v_matricula_futura, v_aluno, v_curso, v_turma_futura, v_produto_futuro, 'solicitada'),
     (v_matricula_iniciada, v_aluno, v_curso, v_turma_iniciada, v_produto_iniciado, 'solicitada'),
-    (v_matricula_expirada, v_aluno, v_curso, v_turma_expirada, v_produto_expirado, 'solicitada');
+    (v_matricula_expirada, v_aluno, v_curso, v_turma_expirada, v_produto_expirado, 'solicitada'),
+    (v_matricula_remocao, v_aluno, v_curso, v_turma_remocao, v_produto_remocao, 'solicitada'),
+    (v_matricula_timeout, v_aluno, v_curso, v_turma_timeout, v_produto_timeout, 'solicitada');
 
   -- Cenários 1, 2 e fixtures de remoção/timeout: o Trigger só deve criar operações.
   insert into public.pagamentos(
@@ -139,11 +159,11 @@ begin
     v_pagamento_expirado, v_aluno, v_produto_expirado, v_matricula_expirada, 10, 'aprovado', 'manual', 30
   );
 
-  insert into public.operacoes_grupo_whatsapp(
-    pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
+  insert into public.pagamentos(
+    id, aluno_id, produto_id, matricula_id, valor, status, provedor, duracao_dias_contratada
   ) values
-    (v_pagamento_futuro, v_matricula_futura, v_aluno, v_grupo_remocao, 'adicionar', 'pendente', 'primeira_concessao'),
-    (v_pagamento_futuro, v_matricula_futura, v_aluno, v_grupo_timeout, 'adicionar', 'pendente', 'primeira_concessao');
+    (v_pagamento_remocao, v_aluno, v_produto_remocao, v_matricula_remocao, 10, 'aprovado', 'manual', 30),
+    (v_pagamento_timeout, v_aluno, v_produto_timeout, v_matricula_timeout, 10, 'aprovado', 'manual', 30);
 
   select count(*) into v_count
   from public.periodos_acesso
@@ -411,7 +431,7 @@ begin
   from public.reivindicar_inclusao_especifica_grupo_whatsapp(
     v_worker,
     (select id from public.operacoes_grupo_whatsapp
-      where pagamento_id = v_pagamento_futuro and grupo_id = v_grupo_remocao and acao = 'adicionar'),
+      where pagamento_id = v_pagamento_remocao and grupo_id = v_grupo_remocao and acao = 'adicionar'),
     240
   );
   if v_claim.operacao_id is not null then
@@ -439,7 +459,7 @@ begin
   from public.reivindicar_inclusao_especifica_grupo_whatsapp(
     v_worker,
     (select id from public.operacoes_grupo_whatsapp
-      where pagamento_id = v_pagamento_futuro and grupo_id = v_grupo_timeout and acao = 'adicionar'),
+      where pagamento_id = v_pagamento_timeout and grupo_id = v_grupo_timeout and acao = 'adicionar'),
     240
   );
   if v_claim.operacao_id is null then
