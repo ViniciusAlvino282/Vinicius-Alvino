@@ -68,12 +68,13 @@ const operacoes = await query(db.from('operacoes_grupo_whatsapp')
 exigir(operacoes.length === 1 && operacoes[0].status === 'pendente',
   'Esperada uma inclusao inicial pendente para o aluno de teste.')
 const primeira = operacoes[0]
+const alunoTeste = await query(db.from('alunos').select('telefone').eq('id', alunoId).single(), 'Aluno de teste')
 
 console.log('ETAPA 2: inclusao do primeiro aluno')
 worker('src/workerInclusaoGrupos.js', {
   WORKER_INCLUSAO_MODE: 'INTEGRACAO',
   WORKER_INCLUSAO_OPERACAO_ID: primeira.id,
-  WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS: ''
+  WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS: alunoTeste.telefone
 })
 const operacaoInicial = await operacaoPorPagamento(primeira.pagamento_id, grupoId)
 exigir(operacaoInicial.status === 'concluida', 'Inclusao inicial nao concluida.')
@@ -87,7 +88,7 @@ const retorno = await query(db.rpc('registrar_renovacao_acesso', {
   p_produto_id: produtoRenovacaoId,
   p_provedor: 'manual',
   p_referencia_externa: referencia,
-  p_status: 'aprovado'
+  p_status_pagamento: 'aprovado'
 }), 'Renovacao')
 const renovacao = Array.isArray(retorno) ? retorno[0] : retorno
 exigir(renovacao?.pagamento_id, 'Renovacao nao retornou pagamento.')
@@ -96,9 +97,7 @@ exigir(opRenovacao.status === 'pendente', 'Operacao de renovacao nao esta penden
 worker('src/workerInclusaoGrupos.js', {
   WORKER_INCLUSAO_MODE: 'INTEGRACAO',
   WORKER_INCLUSAO_OPERACAO_ID: opRenovacao.id,
-  WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS: grupo.whatsapp_group_id
-    ? (await query(db.from('alunos').select('telefone').eq('id', alunoId).single(), 'Aluno')).telefone
-    : ''
+  WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS: alunoTeste.telefone
 })
 const opFinal = await operacaoPorPagamento(renovacao.pagamento_id, grupoId)
 exigir(opFinal.status === 'concluida', 'Renovacao nao concluida.')
