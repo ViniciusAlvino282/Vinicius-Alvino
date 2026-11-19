@@ -479,7 +479,7 @@ begin
   from public.reivindicar_inclusao_especifica_grupo_whatsapp(
     v_worker,
     (select id from public.operacoes_grupo_whatsapp
-      where pagamento_id = v_pagamento_futuro and grupo_id = v_grupo_timeout and acao = 'adicionar'),
+      where pagamento_id = v_pagamento_timeout and grupo_id = v_grupo_timeout and acao = 'adicionar'),
     240
   );
   if v_claim.operacao_id is not null then
@@ -490,7 +490,7 @@ begin
   begin
     perform public.reconciliar_inclusao_grupo_whatsapp(
       (select id from public.operacoes_grupo_whatsapp
-        where pagamento_id = v_pagamento_futuro and grupo_id = v_grupo_timeout and acao = 'adicionar'),
+        where pagamento_id = v_pagamento_timeout and grupo_id = v_grupo_timeout and acao = 'adicionar'),
       true,
       '{"consulta_conclusiva":false}'::jsonb,
       'Teste de consulta inconclusiva.'
