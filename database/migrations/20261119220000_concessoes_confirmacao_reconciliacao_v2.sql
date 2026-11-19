@@ -52,6 +52,7 @@ returns table(
 language plpgsql
 set search_path to ''
 as $function$
+#variable_conflict use_column
 declare
   v_produto public.produtos%rowtype;
   v_grupo public.grupos_whatsapp%rowtype;
