@@ -2,8 +2,6 @@
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
-import { createBaileysGroupAdapter } from './baileysGrupos.js'
 
 const env = process.env
 
@@ -22,8 +20,8 @@ function sair(mensagem) {
   process.exit(1)
 }
 
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_GRUPOS_MODE deve ser SIMULACAO ou PRODUCAO.')
+if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(mode)) {
+  sair('WORKER_GRUPOS_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
 }
 
 if (!Number.isInteger(limit) || limit !== 1) {
@@ -31,7 +29,7 @@ if (!Number.isInteger(limit) || limit !== 1) {
 }
 
 if (
-  mode === 'PRODUCAO' &&
+  mode !== 'SIMULACAO' &&
   !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
 ) {
   sair('Informe um WORKER_GRUPOS_OPERACAO_ID válido para produção.')
@@ -57,6 +55,10 @@ if (mode === 'PRODUCAO') {
   if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
     sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
   }
+}
+
+if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE !== 'SIM') {
+  sair('Modo INTEGRACAO exige confirmar o uso exclusivo de dados de teste.')
 }
 
 const supabaseUrl = env.SUPABASE_URL
@@ -513,21 +515,31 @@ async function main() {
   console.log('Modo de execução: ciclo único.')
   console.log('Limite: uma operação.')
 
+  if (mode === 'INTEGRACAO') {
+    const { createSimulatedGroupAdapter } = await import('./adaptadorParticipantesSimulado.js')
+    const iniciais = (env.WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS || '')
+      .split(',').map(item => item.trim()).filter(Boolean)
+    adapter = createSimulatedGroupAdapter({ initialParticipants: iniciais })
+    wa = { isOpen: () => true, stop() {} }
+    console.log('INTEGRACAO: Supabase real; WhatsApp simulado.')
+    await cicloUnico()
+    return
+  }
+
+  const [{ createWhatsApp }, { createBaileysGroupAdapter }] = await Promise.all([
+    import('./whatsapp.js'),
+    import('./baileysGrupos.js')
+  ])
   wa = createWhatsApp({
     onLoggedOut: () => {
       console.error('Sessão encerrada. Reautentique o WhatsApp.')
       process.exit(1)
     }
   })
-
   adapter = createBaileysGroupAdapter(wa)
-
   try {
     wa.start()
     await wa.waitOpen(120000)
-
-    console.log('WhatsApp conectado.')
-
     await cicloUnico()
   } finally {
     wa.stop()
