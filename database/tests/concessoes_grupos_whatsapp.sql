@@ -102,8 +102,8 @@ begin
     (v_grupo_futuro, v_turma_futura, 'Grupo futuro teste', '120363000000000001@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_iniciado, v_turma_iniciada, 'Grupo iniciado teste', '120363000000000002@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_renovacao, v_turma_renovacao, 'Grupo renovacao teste', '120363000000000003@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_remocao, v_turma_futura, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_timeout, v_turma_futura, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_remocao, null, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_timeout, null, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_reinsercao, null, 'Grupo reinsercao teste', '120363000000000006@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_expirado, v_turma_expirada, 'Grupo expirado teste', '120363000000000007@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_timeout_remocao, null, 'Grupo timeout remocao teste', '120363000000000008@g.us', true, true, true, 'operacao_controlada');
@@ -111,8 +111,6 @@ begin
   insert into public.turmas_grupos_whatsapp(turma_id, grupo_whatsapp_id, ativo)
   values
     (v_turma_futura, v_grupo_futuro, true),
-    (v_turma_futura, v_grupo_remocao, true),
-    (v_turma_futura, v_grupo_timeout, true),
     (v_turma_iniciada, v_grupo_iniciado, true),
     (v_turma_expirada, v_grupo_expirado, true);
 
@@ -140,6 +138,12 @@ begin
   ) values (
     v_pagamento_expirado, v_aluno, v_produto_expirado, v_matricula_expirada, 10, 'aprovado', 'manual', 30
   );
+
+  insert into public.operacoes_grupo_whatsapp(
+    pagamento_id, matricula_id, aluno_id, grupo_id, acao, status, tipo_concessao
+  ) values
+    (v_pagamento_futuro, v_matricula_futura, v_aluno, v_grupo_remocao, 'adicionar', 'pendente', 'primeira_concessao'),
+    (v_pagamento_futuro, v_matricula_futura, v_aluno, v_grupo_timeout, 'adicionar', 'pendente', 'primeira_concessao');
 
   select count(*) into v_count
   from public.periodos_acesso
@@ -376,6 +380,10 @@ begin
   end if;
 
   -- 6. Remocao concorrente: concessao pendente bloqueia reivindicacao e confirmacao.
+  -- Grupo auxiliar fora do vínculo ativo da turma: fixture isolada para concorrência de remoção.
+  insert into public.participacoes_grupo(aluno_id, grupo_id, status, entrou_em)
+  values (v_aluno, v_grupo_remocao, 'pendente', pg_catalog.now() - interval '2 days');
+
   update public.participacoes_grupo
   set status = 'remocao_pendente',
       entrou_em = pg_catalog.now() - interval '2 days',
