@@ -2,7 +2,7 @@
 
 **Projeto Supabase:** `zdxrznerbxxdxdhlhmle`  
 **Branch analisada:** `codex/auditoria-correcoes-iniciais`  
-**Data da auditoria:** 2026-11-17
+**Data da atualização:** 2026-11-19
 
 ## Resultado
 
@@ -43,10 +43,40 @@ A correspondência acima é baseada no nome lógico e na presença dos objetos e
 
 A RPC remota `reconciliar_operacao_grupo_whatsapp` existe, mas sua definição ainda é a versão anterior à consolidação local. A migration final também endurece a evidência exigida pela confirmação e reconciliação.
 
-## Migrations locais ainda pendentes no banco
+## Migrations aplicadas nesta atualização
 
-- `20261119210000_criacao_grupo_whatsapp_por_turma.sql`
-- `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql`
+- `20261119210000_criacao_grupo_whatsapp_por_turma.sql` — aplicada no Supabase remoto.
+- `20261119220000_concessoes_confirmacao_reconciliacao_v2.sql` — aplicada no Supabase remoto.
+- `20261119230000_corrige_ambiguidade_registro_renovacao.sql` — aplicada como correção incremental da RPC de renovação.
+
+Versões registradas pelo Supabase:
+- `20261119224344` — `criacao_grupo_whatsapp_por_turma`
+- `20261119224350` — `concessoes_confirmacao_reconciliacao_v2`
+- `20261119224550` — `corrige_ambiguidade_registro_renovacao`
+
+As três migrations foram aplicadas após uma execução transacional de validação com ROLLBACK. O histórico remoto anterior foi preservado.
+
+## Validação funcional executada
+
+- `database/tests/criacao_grupo_whatsapp.sql` — executado com sucesso; fixtures revertidas por ROLLBACK.
+- `database/tests/concessoes_grupos_whatsapp.sql` — executado com sucesso após alinhar as fixtures à regra de um vínculo ativo por turma; fixtures revertidas por ROLLBACK.
+- Os testes exercitam concessão inicial, renovação, reinserção, concorrência entre inclusão e remoção, timeout e reconciliação.
+- Nenhuma chamada real ao WhatsApp foi realizada.
+
+## Correções encontradas durante os testes
+
+- Corrigido o delimitador dollar-quote do bloco DO na migration de consolidação.
+- Corrigido o terminador ; ausente após a função ativar_matricula_apos_pagamento.
+- Corrigida a resolução ambígua de pagamento_id na RPC registrar_renovacao_acesso, preservando o nome da coluna de retorno.
+- Ajustadas as fixtures de regressão para representar turmas distintas, respeitando o índice de um único grupo ativo por turma.
+
+## Estado atual
+
+- operacoes_criacao_grupo_whatsapp e as RPCs de criação estão presentes no banco remoto.
+- RPCs de concessão, renovação, inclusão e reconciliação estão presentes.
+- Histórico de migrations remoto contém 31 registros.
+- O workflow do GitHub Actions executa npm test e a simulação isolada do worker; a execução do commit mais recente ainda está em andamento no momento desta atualização.
+- A branch codex/auditoria-correcoes-iniciais continua 122 commits à frente de main; não foi feito merge.
 
 Os objetos centrais dessas migrations estão ausentes no schema remoto. Elas não devem ser consideradas aplicadas.
 
