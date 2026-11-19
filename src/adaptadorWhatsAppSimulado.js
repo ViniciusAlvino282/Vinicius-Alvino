@@ -9,7 +9,7 @@ export function createSimulatedGroupCreationAdapter() {
       if (grupoAtual) throw new Error('Grupo já criado nesta execução.')
       if (!Array.isArray(participantes) || participantes.length !== 1) throw new Error('É exigido exatamente um participante inicial.')
       grupoAtual = {
-        id: '120363' + randomUUID().replaceAll('-', '').slice(0, 18) + '@g.us',
+        id: '120363' + Array.from(randomUUID().replaceAll('-', '').slice(0, 18), caractere => (parseInt(caractere, 16) % 10).toString()).join('') + '@g.us',
         subject,
         participants: participantes.map(id => ({ id }))
       }
