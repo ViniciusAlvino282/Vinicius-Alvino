@@ -3,12 +3,12 @@
  * A presenca simulada vive apenas nesta execucao; nunca consulta WhatsApp.
  */
 export function createSimulatedGroupAdapter({ initialParticipants = [] } = {}) {
-  const presentes = new Set(initialParticipants)
   const jid = valor => {
     const telefone = String(valor || '').split('@')[0].replace(/\D/g, '')
     if (!telefone || telefone.length < 10 || telefone.length > 15) throw new Error('Telefone de teste invalido.')
     return (telefone.length <= 11 ? '55' + telefone : telefone) + '@s.whatsapp.net'
   }
+  const presentes = new Set(initialParticipants.map(jid))
   return {
     async consultarGrupo(groupJid, telefone) {
       if (!groupJid?.endsWith('@g.us')) throw new Error('Grupo de teste invalido.')
