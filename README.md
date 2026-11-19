@@ -56,6 +56,17 @@ npm run worker-criacao-grupos
 
 O modo padrão desse worker é `SIMULACAO`: usa mocks e não inicia Baileys nem conecta ao Supabase remoto.
 
+Executar o worker contra o Supabase real, simulando exclusivamente o WhatsApp:
+
+```bash
+WORKER_CRIACAO_MODE=INTEGRACAO
+WORKER_CRIACAO_TURMA_ID=<UUID_DA_TURMA_DE_TESTE>
+WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE=SIM
+npm run worker-criacao-grupos-integracao
+```
+
+O modo `INTEGRACAO` usa `SUPABASE_URL` e `SUPABASE_SECRET_KEY`, executa as RPCs reais e não inicia Baileys. A turma precisa ser exclusiva para testes e possuir primeiro aluno elegível. A criação simulada será persistida no banco e não é removida automaticamente, preservando o histórico para inspeção.
+
 Outros scripts disponíveis podem ser consultados em `package.json`.
 
 ## Banco de dados
