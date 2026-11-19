@@ -11,7 +11,7 @@ begin;
 alter table public.pagamentos
   add column if not exists grupo_id uuid;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -24,7 +24,7 @@ begin
       on delete restrict;
   end if;
 end;
-$;
+$$;
 
 create index if not exists pagamentos_grupo_id_idx
   on public.pagamentos(grupo_id)
