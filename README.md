@@ -88,3 +88,16 @@ A documentação da reconciliação está em [database/revisoes/reconciliacao_hi
 ## Configuração local
 
 Copie `.env.example` para `.env` e preencha as variáveis necessárias para o fluxo que deseja experimentar. Não versione credenciais, tokens ou arquivos de sessão do WhatsApp.
+
+
+## Preparacao dos testes funcionais
+
+Os tres workers de grupo agora aceitam `INTEGRACAO`: criacao, inclusao e remocao. Nesse modo usam as RPCs do Supabase remoto, mas nenhum deles inicia Baileys. O adaptador simulado de participantes aceita `WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS` para representar quem ja esta no grupo. A simulacao existe apenas na memoria de cada processo; nao e uma consulta real ao WhatsApp.
+
+O roteiro `npm run test:integracao-supabase` percorre criacao, inclusao do primeiro aluno, registro de renovacao, segunda inclusao e verificacao dos periodos. Ele requer uma turma de teste com um unico primeiro aluno elegivel, pagamento aprovado e matricula ativa, alem de produto de renovacao ativo do tipo `periodo_acesso` vinculado ao contexto correto. Configure os IDs e a confirmacao na `.env` conforme `.env.example`. O roteiro usa `registrar_renovacao_acesso` com referencia externa unica e **altera o Supabase remoto**. As fixtures nao sao apagadas automaticamente; remova-as depois de conferir as evidencias.
+
+Para testar inclusao ou remocao isoladamente, use `WORKER_INCLUSAO_MODE=INTEGRACAO` ou `WORKER_GRUPOS_MODE=INTEGRACAO`, com o respectivo `*_OPERACAO_ID`, `WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE=SIM` e participantes iniciais simulados. Cada worker reivindica apenas a operacao informada.
+
+**Estado de validacao:** o codigo e os testes automatizados foram adicionados a branch, mas ainda falta executar o roteiro Node contra o Supabase real e verificar os resultados. Os testes SQL transacionais existentes continuam cobrindo os contratos do banco. O modo INTEGRACAO nao substitui a futura homologacao real com WhatsApp, especialmente identidade PN/LID, permissoes de administrador e resultados externos.
+
+Checklist da proxima rodada: executar `npm test`; preparar fixtures isoladas; executar `npm run test:integracao-supabase`; inspecionar grupo, participacoes, pagamentos e periodos; executar inclusao/remocao isoladas; revisar notificacoes e reconciliacoes; limpar as fixtures; somente depois homologar as chamadas WhatsApp reais.
