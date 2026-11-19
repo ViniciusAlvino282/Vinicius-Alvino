@@ -75,8 +75,8 @@ As três migrations foram aplicadas após uma execução transacional de valida�
 - operacoes_criacao_grupo_whatsapp e as RPCs de criação estão presentes no banco remoto.
 - RPCs de concessão, renovação, inclusão e reconciliação estão presentes.
 - Histórico de migrations remoto contém 31 registros.
-- O workflow do GitHub Actions executa npm test e a simulação isolada do worker; a execução do commit mais recente ainda está em andamento no momento desta atualização.
-- A branch codex/auditoria-correcoes-iniciais continua 122 commits à frente de main; não foi feito merge.
+- O workflow do GitHub Actions executa npm test e a simulação isolada do worker; a execução do commit 04808fcfbf87e5ee24406039154d02eb250557af foi concluída com sucesso (GitHub Actions run 97).
+- A branch codex/auditoria-correcoes-iniciais continua 130 commits à frente de main; não foi feito merge.
 
 Os objetos centrais dessas migrations estão ausentes no schema remoto. Elas não devem ser consideradas aplicadas.
 
