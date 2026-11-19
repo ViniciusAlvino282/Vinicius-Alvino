@@ -91,6 +91,29 @@ async function executarSimulacao() {
   }
 }
 
+async function executarIntegracao() {
+  exigirUuid(turmaId, 'WORKER_CRIACAO_TURMA_ID')
+  if (process.env.WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE !== 'SIM') {
+    throw new Error('Confirme que a turma informada é exclusiva para testes.')
+  }
+  const supabaseUrl = process.env.SUPABASE_URL
+  const supabaseKey = process.env.SUPABASE_SECRET_KEY
+  if (!supabaseUrl || !supabaseKey) throw new Error('Configure SUPABASE_URL e SUPABASE_SECRET_KEY.')
+  const [{ createClient }, { createSupabaseGroupCreationRepository }, { createSimulatedGroupCreationAdapter }] = await Promise.all([
+    import('@supabase/supabase-js'),
+    import('./repositorioCriacaoGrupo.js'),
+    import('./adaptadorWhatsAppSimulado.js')
+  ])
+  const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  const repositorio = createSupabaseGroupCreationRepository({ supabase, workerId })
+  const adapter = createSimulatedGroupCreationAdapter()
+  console.log('INTEGRACAO: Supabase e RPCs reais; WhatsApp simulado.')
+  const resultado = await executarCriacaoGrupo({ turmaId, nomeGrupo: process.env.WORKER_CRIACAO_NOME_GRUPO || undefined, adapter, repositorio })
+  console.log('Resultado:', JSON.stringify(resultado, null, 2))
+  if (resultado.status === 'indeterminada') process.exitCode = 2
+  else if (!['confirmado', 'grupo_existente', 'aguardando_aluno'].includes(resultado.status)) process.exitCode = 1
+}
+
 async function executarProducao() {
   exigirUuid(turmaId, 'WORKER_CRIACAO_TURMA_ID')
 
@@ -159,14 +182,19 @@ async function executarProducao() {
 }
 
 async function main() {
-  if (!['SIMULACAO', 'PRODUCAO'].includes(modo)) {
-    throw new Error('WORKER_CRIACAO_MODE deve ser SIMULACAO ou PRODUCAO.')
+  if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(modo)) {
+    throw new Error('WORKER_CRIACAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
   }
 
   console.log('Worker ID:', workerId)
 
   if (modo === 'SIMULACAO') {
     await executarSimulacao()
+    return
+  }
+
+  if (modo === 'INTEGRACAO') {
+    await executarIntegracao()
     return
   }
 
