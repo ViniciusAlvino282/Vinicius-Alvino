@@ -463,7 +463,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 -- Reivindicação: valida também o grupo de destino registrado no pagamento de renovação.
