@@ -117,3 +117,5 @@ Para preparar os registros, execute `database/tests/fixture_integracao_persisten
 
 
 Execucao controlada da fixture de integracao: a branch de auditoria utiliza um marcador de commit unico para disparar o roteiro com WhatsApp simulado. Apos a rodada, o marcador sera retirado do workflow; a fixture persistente sera revisada antes de limpeza.
+
+Rodada de integracao com fixture 7190c298: disparo unico controlado na branch de auditoria.
