@@ -789,7 +789,15 @@ async function processarOperacao(op) {
       validacao.grupoJid,
       participanteJid,
       {
-        onMutationStart: () => {
+        onMutationStart: async () => {
+          const autorizado = await rpc('iniciar_chamada_externa_grupo_whatsapp', {
+            p_operacao_id: op.operacao_id,
+            p_worker_id: workerId,
+            p_lease_token: op.lease_token
+          })
+          if (autorizado !== true) {
+            throw new Error('Lease invalido ou expirado: chamada externa bloqueada.')
+          }
           chamadaExternaIniciada = true
         }
       }
