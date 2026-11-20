@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       executar_integracao:
-        description: 'Executar fluxo que grava dados no Supabase de homologacao?'
+        description: 'Executar fluxo que grava dados no Supabase atual do projeto (somente fixtures isoladas)?'
         required: true
         type: boolean
         default: false
@@ -59,7 +59,7 @@ jobs:
         run: npm test
 
   integracao:
-    name: Supabase homologacao - execucao manual
+    name: Supabase atual - fixtures isoladas (manual)
     needs: unitarios
     if: >-
       github.event_name == 'workflow_dispatch' &&
@@ -67,10 +67,9 @@ jobs:
       github.ref == 'refs/heads/codex/auditoria-correcoes-iniciais'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: homologacao-magika
     env:
-      SUPABASE_URL: ${{ secrets.MAGIKA_TEST_SUPABASE_URL }}
-      SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_TEST_SUPABASE_SECRET_KEY }}
+      SUPABASE_URL: ${{ secrets.MAGIKA_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_SUPABASE_SECRET_KEY }}
       WORKER_CRIACAO_TURMA_ID: ${{ inputs.turma_id }}
       WORKER_INTEGRACAO_ALUNO_ID: ${{ inputs.aluno_id }}
       WORKER_INTEGRACAO_PRODUTO_RENOVACAO_ID: ${{ inputs.produto_renovacao_id }}
@@ -84,7 +83,7 @@ jobs:
           CONFIRMACAO: ${{ inputs.confirmar_fixture }}
         run: |
           test "$CONFIRMACAO" = "TESTE_ISOLADO" || { echo "::error::Confirmacao TESTE_ISOLADO obrigatoria"; exit 1; }
-          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || { echo "::error::Configure secrets no environment homologacao-magika"; exit 1; }
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || { echo "::error::Configure os repository secrets MAGIKA_SUPABASE_URL e MAGIKA_SUPABASE_SECRET_KEY"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
