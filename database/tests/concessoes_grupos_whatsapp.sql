@@ -560,6 +560,33 @@ begin
     raise exception 'FALHA: reconciliacao inconclusiva alterou remocao indeterminada.';
   end if;
 
+  -- 8. Crash antes/depois da mutacao de remocao (lease expirado).
+  update public.operacoes_grupo_whatsapp
+  set status = 'processando', worker_id = v_worker,
+      lease_token = pg_catalog.gen_random_uuid(),
+      lease_expires_at = pg_catalog.now() - interval '1 second',
+      chamada_externa_iniciada_em = null
+  where id = v_operacao_id;
+  select * into v_claim
+  from public.reivindicar_remocao_especifica_grupo_whatsapp(v_worker, v_operacao_id, 180);
+  if (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+     not in ('pendente', 'processando') then
+    raise exception 'FALHA: lease de remocao antes da chamada nao recuperou.';
+  end if;
+  update public.operacoes_grupo_whatsapp
+  set status = 'processando', worker_id = v_worker,
+      lease_token = pg_catalog.gen_random_uuid(),
+      lease_expires_at = pg_catalog.now() - interval '1 second',
+      chamada_externa_iniciada_em = pg_catalog.now()
+  where id = v_operacao_id;
+  select * into v_claim
+  from public.reivindicar_remocao_especifica_grupo_whatsapp(v_worker, v_operacao_id, 180);
+  if v_claim.operacao_id is not null or
+     (select status from public.operacoes_grupo_whatsapp where id = v_operacao_id)
+       is distinct from 'indeterminada' then
+    raise exception 'FALHA: lease de remocao apos chamada nao foi indeterminado.';
+  end if;
+
   raise notice 'APROVADO: concessao futura/iniciada/expirada, renovacao, reinsercao valida/vencida, concorrencia de remocao e timeout de inclusao/remocao.';
 end;
 $tests$;
