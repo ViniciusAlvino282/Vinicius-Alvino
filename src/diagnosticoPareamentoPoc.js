@@ -93,25 +93,28 @@ function interrupt() {
 
 process.on('SIGINT', interrupt)
 
-function waitForSaves() {
+function waitForSaves(onDrained) {
   const queued = pendingSave
   return queued.then(() => {
-    if (queued !== pendingSave) return waitForSaves()
-    return queued
+    if (queued !== pendingSave) return waitForSaves(onDrained)
+    onDrained?.()
   })
 }
 
 function stop(connection) {
+  if (!connection || connection.stopped) return
+
+  connection.stopped = true
+  const { socket, onConnectionUpdate } = connection
+  socket.ev.off('connection.update', onConnectionUpdate)
+  socket.end(undefined)
+}
+
+function detachCredentials(connection) {
   if (!connection) return
 
-  const { socket, onConnectionUpdate, onCredsUpdate } = connection
-  socket.ev.off('connection.update', onConnectionUpdate)
-
-  try {
-    socket.end(undefined)
-  } finally {
-    socket.ev.off('creds.update', onCredsUpdate)
-  }
+  connection.socket.ev.off('creds.update', connection.onCredsUpdate)
+  activeConnection = null
 }
 
 async function finish(code, message) {
@@ -127,11 +130,10 @@ async function finish(code, message) {
     console.log('Falha ao encerrar o socket.')
     if (code === 0) code = 1
   }
-  activeConnection = null
-
   try {
-    await waitForSaves()
+    await waitForSaves(() => detachCredentials(activeConnection))
   } catch {
+    detachCredentials(activeConnection)
     console.log('Falha ao salvar credenciais de autenticacao.')
     if (code !== 130) code = 1
   } finally {
@@ -193,7 +195,7 @@ function connect() {
     syncFullHistory: false
   })
 
-  const current = { socket, restarting: false, onCredsUpdate, onConnectionUpdate }
+  const current = { socket, restarting: false, stopped: false, onCredsUpdate, onConnectionUpdate }
   activeConnection = current
   socket.ev.on('creds.update', onCredsUpdate)
   socket.ev.on('connection.update', onConnectionUpdate)
@@ -251,10 +253,11 @@ function connect() {
       if (finished || activeConnection !== current) return
 
       stop(current)
-      activeConnection = null
 
-      // O encerramento pode emitir uma ultima atualizacao de credenciais.
-      await waitForSaves()
+      // Aceita atualizacoes do socket antigo enquanto a fila e drenada.
+      await waitForSaves(() => {
+        if (!finished) detachCredentials(current)
+      })
       if (finished) return
 
       console.log('Credenciais persistidas. Iniciando nova conexao.')
