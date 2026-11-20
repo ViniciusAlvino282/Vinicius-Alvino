@@ -481,7 +481,7 @@ async function cicloUnico() {
     {
       p_worker_id: workerId,
       p_operacao_id: operacaoId,
-      p_lease_segundos: 180
+      p_lease_segundos: mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH ? 30 : 180
     }
   )
 
