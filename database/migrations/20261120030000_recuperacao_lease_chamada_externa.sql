@@ -5,7 +5,7 @@ alter table public.operacoes_grupo_whatsapp add column if not exists chamada_ext
 
 create or replace function public.iniciar_chamada_externa_grupo_whatsapp(p_operacao_id uuid,p_worker_id uuid,p_lease_token uuid)
 returns boolean language plpgsql security definer set search_path to '' as $fn$
-declare v_ok boolean;
+declare v_rows integer;
 begin
   update public.operacoes_grupo_whatsapp o
   set chamada_externa_iniciada_em = pg_catalog.now(), updated_at = pg_catalog.now()
@@ -13,8 +13,8 @@ begin
     and o.lease_token = p_lease_token and o.status = 'processando'
     and o.lease_expires_at > pg_catalog.now()
     and o.chamada_externa_iniciada_em is null;
-  get diagnostics v_ok = row_count;
-  return v_ok;
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
 end;
 $fn$;
 revoke all on function public.iniciar_chamada_externa_grupo_whatsapp(uuid,uuid,uuid) from public,anon,authenticated;
