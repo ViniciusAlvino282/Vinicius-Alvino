@@ -55,6 +55,7 @@ if (resolve(authDir) === resolve('auth_info_baileys')) {
 
 const MAX_RESTARTS = 3
 const TIMEOUT_MS = 120000
+const IDENTITY_QUERY_TIMEOUT_MS = 5000
 
 /* -------------------------
    2. AUTENTICACAO
@@ -105,6 +106,7 @@ function stop(connection) {
   if (!connection || connection.stopped) return
 
   connection.stopped = true
+  connection.identityQuery.abort()
   const { socket, onConnectionUpdate } = connection
   socket.ev.off('connection.update', onConnectionUpdate)
   socket.end(undefined)
@@ -150,23 +152,106 @@ async function finish(code, message) {
    4. IDENTIDADE
 ------------------------- */
 
-function verificarIdentidade(socket) {
-  const user = socket.user
-  const numbers = new Set()
+function classificarIdentificador(id) {
+  if (id == null || id === '') return { tipo: 'ausente' }
+  if (typeof id !== 'string') return { tipo: 'invalido' }
 
-  for (const id of [user?.id, user?.jid]) {
-    const match = /^(\d{11,15})(?::\d+)?@s\.whatsapp\.net$/.exec(id || '')
-    if (match) numbers.add(match[1])
+  const pn = /^(\d{11,15})(?::\d+)?@s\.whatsapp\.net$/.exec(id)
+  if (pn) return { tipo: 'PN', valor: pn[1] }
+
+  const lid = /^(\d+)(?::\d+)?@lid$/.exec(id)
+  if (lid) return { tipo: 'LID', valor: lid[1] }
+
+  if (id.endsWith('@s.whatsapp.net')) return { tipo: 'PN invalido' }
+  if (id.endsWith('@lid')) return { tipo: 'LID invalido' }
+  return { tipo: 'dominio nao reconhecido' }
+}
+
+function compararIdentificadores(valores) {
+  if (valores.length < 2) return 'sem par comparavel'
+  return new Set(valores).size === 1 ? 'coincidem' : 'divergem'
+}
+
+const dddsBrasileiros = new Set([
+  '11', '12', '13', '14', '15', '16', '17', '18', '19',
+  '21', '22', '24', '27', '28',
+  '31', '32', '33', '34', '35', '37', '38',
+  '41', '42', '43', '44', '45', '46', '47', '48', '49',
+  '51', '53', '54', '55',
+  '61', '62', '63', '64', '65', '66', '67', '68', '69',
+  '71', '73', '74', '75', '77', '79',
+  '81', '82', '83', '84', '85', '86', '87', '88', '89',
+  '91', '92', '93', '94', '95', '96', '97', '98', '99'
+])
+
+function temPadraoNonoDigito(pnSessao, autorizado) {
+  if (typeof pnSessao !== 'string' || pnSessao.length !== 12) return false
+  const partes = /^55(\d{2})(\d{8})$/.exec(pnSessao)
+  if (!partes) return false
+
+  const [, ddd, numeroLocal] = partes
+  return dddsBrasileiros.has(ddd) && autorizado === `55${ddd}9${numeroLocal}`
+}
+
+function classificarRespostaIdentidade(response, lidSessao) {
+  if (response == null || (Array.isArray(response) && response.length === 0)) {
+    return ['inconclusivo', 'resposta_vazia']
   }
+  if (!Array.isArray(response)) return ['inconclusivo', 'resposta_invalida']
+  if (response.length !== 1) return ['inconclusivo', 'respostas_multiplas']
 
-  const digits = numbers.size === 1 ? numbers.values().next().value : ''
-  const masked = digits
-    ? digits.slice(0, 4) + '*'.repeat(digits.length - 6) + digits.slice(-2)
-    : '[indisponivel]'
+  const [result] = response
+  const pn = classificarIdentificador(result?.jid)
+  const lid = classificarIdentificador(result?.lid)
+  if (result?.exists !== true || pn.tipo !== 'PN' || lid.tipo !== 'LID') {
+    return ['inconclusivo', 'resposta_incompleta']
+  }
+  if (pn.valor !== expected) return ['inconclusivo', 'pn_retornado_diferente']
+  return lid.valor === lidSessao
+    ? ['correspondente', 'lid_coincide']
+    : ['divergente', 'lid_diferente']
+}
 
-  console.log('Numero da sessao (mascarado):', masked)
+async function consultarIdentidade(socket, lidSessao, signal) {
+  let timer
+  let cancelar
+  const limite = new Promise(resolve => {
+    cancelar = () => resolve(['inconclusivo', 'consulta_interrompida'])
+    signal.addEventListener('abort', cancelar, { once: true })
+    timer = setTimeout(() => resolve(['inconclusivo', 'tempo_limite']), IDENTITY_QUERY_TIMEOUT_MS)
+  })
 
-  if (digits === expected) {
+  try {
+    return await Promise.race([
+      limite,
+      Promise.resolve(socket.onWhatsApp(expected)).then(
+        response => classificarRespostaIdentidade(response, lidSessao)
+      )
+    ])
+  } catch {
+    return ['inconclusivo', 'erro_consulta']
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', cancelar)
+  }
+}
+
+async function verificarIdentidade(current) {
+  const { socket, identityQuery } = current
+  const user = socket.user
+  const id = classificarIdentificador(user?.id)
+  const jid = classificarIdentificador(user?.jid)
+  const lid = classificarIdentificador(user?.lid)
+  const pns = [id, jid].filter(campo => campo.tipo === 'PN').map(campo => campo.valor)
+  const lids = [id, jid, lid].filter(campo => campo.tipo === 'LID').map(campo => campo.valor)
+  const distinctPns = new Set(pns)
+
+  console.log(`Identificadores da sessao (tipos): id=${id.tipo}; jid=${jid.tipo}; lid=${lid.tipo}.`)
+  console.log(`Consistencia dos identificadores: PN=${compararIdentificadores(pns)}; LID=${compararIdentificadores(lids)}.`)
+  const padraoNonoDigito = distinctPns.size === 1 && temPadraoNonoDigito(pns[0], expected)
+  console.log(`padrao_nono_digito=${padraoNonoDigito ? 'sim' : 'nao'}`)
+
+  if (distinctPns.size === 1 && distinctPns.has(expected)) {
     return finish(
       0,
       'Identidade correspondente ao numero autorizado. ' +
@@ -174,12 +259,26 @@ function verificarIdentidade(socket) {
     )
   }
 
-  return finish(
-    2,
-    'Nao foi possivel confirmar a identidade pelo ' +
-    'identificador da sessao. Nao autorize workers. ' +
-    'Pode ser necessario verificar mapeamento LID/PN.'
-  )
+  let motivo
+  if (distinctPns.size === 0) {
+    motivo = 'nenhum PN valido em id ou jid'
+  } else if (distinctPns.size > 1) {
+    motivo = 'PNs da sessao divergentes'
+  } else {
+    motivo = 'PN da sessao diferente do numero autorizado ' +
+      `(digitos: sessao=${pns[0].length}; autorizado=${expected.length})`
+  }
+
+  if (padraoNonoDigito && process.env.WA_POC_AUTORIZO_CONSULTA_IDENTIDADE === 'SIM') {
+    if (finished || current.restarting || activeConnection !== current) return
+    const [resultado, motivoConsulta] = lid.tipo !== 'LID' || new Set(lids).size !== 1
+      ? ['inconclusivo', 'lid_sessao_ausente_ou_conflitante']
+      : await consultarIdentidade(socket, lid.valor, identityQuery.signal)
+    if (finished || current.restarting || activeConnection !== current) return
+    console.log(`consulta_identidade=${resultado} motivo=${motivoConsulta}`)
+  }
+
+  return finish(2, `Identidade nao confirmada: ${motivo}. Nao autorize workers.`)
 }
 
 /* -------------------------
@@ -195,7 +294,15 @@ function connect() {
     syncFullHistory: false
   })
 
-  const current = { socket, restarting: false, stopped: false, onCredsUpdate, onConnectionUpdate }
+  const current = {
+    socket,
+    restarting: false,
+    stopped: false,
+    identityStarted: false,
+    identityQuery: new AbortController(),
+    onCredsUpdate,
+    onConnectionUpdate
+  }
   activeConnection = current
   socket.ev.on('creds.update', onCredsUpdate)
   socket.ev.on('connection.update', onConnectionUpdate)
@@ -277,9 +384,10 @@ function connect() {
 
     if (connection === 'open') {
       await waitForSaves()
-      if (finished || activeConnection !== current || current.restarting) return
+      if (finished || activeConnection !== current || current.restarting || current.identityStarted) return
 
-      return verificarIdentidade(socket)
+      current.identityStarted = true
+      return verificarIdentidade(current)
     }
   }
 }

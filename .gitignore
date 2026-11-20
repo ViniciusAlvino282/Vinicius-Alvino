@@ -8,3 +8,5 @@ saida/
 npm-debug.log*
 
 .wa-poc-session/
+
+/.wa-poc-homologacao-02/
