@@ -114,3 +114,6 @@ Configure em **GitHub > Settings > Secrets and variables > Actions > Repository 
 Para preparar os registros, execute `database/tests/fixture_integracao_persistente.sql` no SQL Editor **do Supabase atual** e guarde `turma_id`, `aluno_id` e `produto_renovacao_id` retornados. A fixture e persistente e exclusiva de uma rodada: apos uma execucao, nao reutilize a mesma turma. O roteiro nao faz limpeza automatica; o descarte da fixture deve ser feito no Supabase atual apos inspecao dos resultados, respeitando os relacionamentos do banco.
 
 **Limitacao GitHub:** workflows novos com `workflow_dispatch` so ficam disponiveis para acionamento manual quando o arquivo do workflow tambem existir na branch padrao do repositorio. Como estamos preservando a `main`, o disparo manual pode nao aparecer ainda. Os testes por `push` na branch de auditoria podem rodar sem esse requisito; a habilitacao do disparo manual exige promover o workflow revisado para a branch padrao em uma etapa posterior. Nao habilite a integracao via `push` com credenciais para contornar isso.
+
+
+Execucao controlada da fixture de integracao: a branch de auditoria utiliza um marcador de commit unico para disparar o roteiro com WhatsApp simulado. Apos a rodada, o marcador sera retirado do workflow; a fixture persistente sera revisada antes de limpeza.
