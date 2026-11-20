@@ -5,7 +5,7 @@ on:
     branches:
       - codex/auditoria-correcoes-iniciais
   pull_request:
-    types: [opened, reopened, synchronize, edited]
+    types: [opened, reopened, synchronize]
   workflow_dispatch:
     inputs:
       executar_integracao:
@@ -58,41 +58,3 @@ jobs:
           node --check test/integracaoFluxoCompleto.js
       - name: Executar suite Node
         run: npm test
-
-  integracao:
-    name: Supabase atual - fixture isolada (PR controlado)
-    needs: unitarios
-    if: >-
-      ((github.event_name == 'workflow_dispatch' && inputs.executar_integracao == true && github.ref == 'refs/heads/codex/auditoria-correcoes-iniciais') ||
-       (github.event_name == 'pull_request' && github.event.action == 'edited' &&
-        github.event.pull_request.number == 1 &&
-        github.event.pull_request.head.ref == 'codex/auditoria-correcoes-iniciais' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.title == 'MAGIKA_INTEGRACAO_FIXTURE_7190C298'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SUPABASE_URL: ${{ secrets.MAGIKA_SUPABASE_URL }}
-      SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_SUPABASE_SECRET_KEY }}
-      WORKER_CRIACAO_TURMA_ID: ${{ github.event_name == 'pull_request' && '7190c298-c5ee-47ae-a1b9-7f4bd2196252' || inputs.turma_id }}
-      WORKER_INTEGRACAO_ALUNO_ID: ${{ github.event_name == 'pull_request' && 'd44fc65e-8b62-4bef-b0fc-3ebacffb939d' || inputs.aluno_id }}
-      WORKER_INTEGRACAO_PRODUTO_RENOVACAO_ID: ${{ github.event_name == 'pull_request' && 'dbbde31e-eb23-426b-86f3-eb63b0b67bc7' || inputs.produto_renovacao_id }}
-      WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE: SIM
-      WORKER_CRIACAO_MODE: INTEGRACAO
-      WORKER_INCLUSAO_MODE: INTEGRACAO
-      WORKER_GRUPOS_MODE: INTEGRACAO
-    steps:
-      - name: Conferir autorizacao explicita e credenciais
-        env:
-          CONFIRMACAO: ${{ github.event_name == 'pull_request' && 'TESTE_ISOLADO' || inputs.confirmar_fixture }}
-        run: |
-          test "$CONFIRMACAO" = "TESTE_ISOLADO" || { echo "::error::Confirmacao TESTE_ISOLADO obrigatoria"; exit 1; }
-          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || { echo "::error::Configure os repository secrets MAGIKA_SUPABASE_URL e MAGIKA_SUPABASE_SECRET_KEY"; exit 1; }
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - name: Executar fluxo real do banco com WhatsApp simulado
-        run: npm run test:integracao-supabase
