@@ -29,14 +29,14 @@ export function createSimulatedGroupAdapter({ initialParticipants = [] } = {}) {
     async adicionarParticipante(groupJid, participantId, { onMutationStart } = {}) {
       if (!groupJid?.endsWith('@g.us')) throw new Error('Grupo de teste invalido.')
       const alvo = jid(participantId)
-      onMutationStart?.()
+      await onMutationStart?.()
       presentes.add(alvo)
       return [{ jid: alvo, status: 200 }]
     },
     async removerParticipante(groupJid, participantId, { onMutationStart } = {}) {
       if (!groupJid?.endsWith('@g.us')) throw new Error('Grupo de teste invalido.')
       const alvo = jid(participantId)
-      onMutationStart?.()
+      await onMutationStart?.()
       presentes.delete(alvo)
       return [{ jid: alvo, status: 200 }]
     }
