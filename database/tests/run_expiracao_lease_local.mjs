@@ -15,8 +15,10 @@ const files = [
   '../migrations/20261117200000_seguranca_remocao_reconciliacao.sql',
   '../migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql',
   '../migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql',
+  '../migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql',
   './fixtures_concorrencia_local.sql',
-  './expiracao_lease_local.sql'
+  './expiracao_lease_local.sql',
+  './reentrada_token_criacao_grupo_local.sql'
 ]
 
 try {
