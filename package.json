@@ -15,7 +15,7 @@
     "consultar-configuracao-grupo": "node --env-file=.env src/consultarConfiguracaoGrupo.js",
     "diagnostico-lid": "node --env-file=.env src/diagnosticoResolucaoLid.js",
     "validar-leitura-grupo": "node --env-file=.env src/validarLeituraGrupo.js",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
     "test:criacao-grupo": "node --test test/fluxoCriacaoGrupo.test.js",
     "worker-criacao-grupos": "node --env-file-if-exists=.env src/workerCriacaoGrupos.js",
     "test:contrato-criacao-grupo": "node --test test/repositorioCriacaoGrupo.test.js test/contratoRpcCriacaoGrupo.test.js",
