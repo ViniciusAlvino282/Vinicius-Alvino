@@ -59,20 +59,20 @@ jobs:
         run: npm test
 
   integracao:
-    name: Supabase atual - fixture isolada (execucao controlada)
+    name: Supabase atual - fixtures isoladas (manual)
     needs: unitarios
     if: >-
-      ( (github.event_name == 'workflow_dispatch' && inputs.executar_integracao == true) ||
-        (github.event_name == 'push' && github.event.head_commit.message == 'MAGIKA_EXECUTAR_FIXTURE_7190c298_UNICA') ) &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.executar_integracao == true &&
       github.ref == 'refs/heads/codex/auditoria-correcoes-iniciais'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       SUPABASE_URL: ${{ secrets.MAGIKA_SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_SUPABASE_SECRET_KEY }}
-      WORKER_CRIACAO_TURMA_ID: ${{ github.event_name == 'push' && '7190c298-c5ee-47ae-a1b9-7f4bd2196252' || inputs.turma_id }}
-      WORKER_INTEGRACAO_ALUNO_ID: ${{ github.event_name == 'push' && 'd44fc65e-8b62-4bef-b0fc-3ebacffb939d' || inputs.aluno_id }}
-      WORKER_INTEGRACAO_PRODUTO_RENOVACAO_ID: ${{ github.event_name == 'push' && 'dbbde31e-eb23-426b-86f3-eb63b0b67bc7' || inputs.produto_renovacao_id }}
+      WORKER_CRIACAO_TURMA_ID: ${{ inputs.turma_id }}
+      WORKER_INTEGRACAO_ALUNO_ID: ${{ inputs.aluno_id }}
+      WORKER_INTEGRACAO_PRODUTO_RENOVACAO_ID: ${{ inputs.produto_renovacao_id }}
       WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE: SIM
       WORKER_CRIACAO_MODE: INTEGRACAO
       WORKER_INCLUSAO_MODE: INTEGRACAO
@@ -80,7 +80,7 @@ jobs:
     steps:
       - name: Conferir autorizacao explicita e credenciais
         env:
-          CONFIRMACAO: ${{ github.event_name == 'push' && 'TESTE_ISOLADO' || inputs.confirmar_fixture }}
+          CONFIRMACAO: ${{ inputs.confirmar_fixture }}
         run: |
           test "$CONFIRMACAO" = "TESTE_ISOLADO" || { echo "::error::Confirmacao TESTE_ISOLADO obrigatoria"; exit 1; }
           test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || { echo "::error::Configure os repository secrets MAGIKA_SUPABASE_URL e MAGIKA_SUPABASE_SECRET_KEY"; exit 1; }
