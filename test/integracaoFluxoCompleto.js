@@ -51,6 +51,38 @@ async function periodoPorPagamento(pagamentoId) {
 }
 function exigir(condicao, mensagem) { if (!condicao) throw new Error(mensagem) }
 
+
+// Preflight obrigatorio: a primeira mutacao so ocorre apos verificar a fixture.
+const turma = await query(db.from('turmas').select('id, nome, curso_id').eq('id', turmaId).single(), 'Turma')
+const alunoFixture = await query(db.from('alunos').select('id, nome, telefone').eq('id', alunoId).single(), 'Aluno')
+const produtoFixture = await query(db.from('produtos')
+  .select('id, nome, tipo, ativo, curso_id, turma_id')
+  .eq('id', produtoRenovacaoId).single(), 'Produto')
+const prefixoFixture = /^TESTE[ _-]|^INTEGRACAO[ _-]/i
+exigir(prefixoFixture.test(turma.nome) && prefixoFixture.test(alunoFixture.nome) &&
+  prefixoFixture.test(produtoFixture.nome),
+  'Todos os registros precisam ter nomes iniciados por TESTE ou INTEGRACAO.')
+exigir(produtoFixture.tipo === 'periodo_acesso' && produtoFixture.ativo === true,
+  'Produto de renovacao nao esta ativo ou possui tipo incorreto.')
+exigir((!produtoFixture.turma_id || produtoFixture.turma_id === turmaId) &&
+  (!produtoFixture.curso_id || produtoFixture.curso_id === turma.curso_id),
+  'Produto de renovacao nao corresponde a turma/curso de teste.')
+const gruposExistentes = await query(db.from('turmas_grupos_whatsapp')
+  .select('id').eq('turma_id', turmaId).eq('ativo', true).limit(1), 'Grupos existentes')
+exigir(gruposExistentes.length === 0, 'A fixture ja possui grupo ativo; nao reutilizar.')
+const matriculasFixture = await query(db.from('matriculas')
+  .select('id, status').eq('turma_id', turmaId).eq('aluno_id', alunoId), 'Matriculas da fixture')
+exigir(matriculasFixture.length === 1 && matriculasFixture[0].status === 'ativa',
+  'Esperada uma unica matricula ativa para o primeiro aluno.')
+const pagamentosFixture = await query(db.from('pagamentos')
+  .select('id, status').eq('matricula_id', matriculasFixture[0].id)
+  .eq('status', 'aprovado'), 'Pagamento inicial')
+exigir(pagamentosFixture.length === 1, 'Esperado um unico pagamento inicial aprovado.')
+const outrasMatriculas = await query(db.from('matriculas')
+  .select('id').eq('turma_id', turmaId).neq('aluno_id', alunoId).limit(1), 'Outras matriculas')
+exigir(outrasMatriculas.length === 0, 'Fixture deve ter apenas um aluno matriculado.')
+console.log('Preflight aprovado: fixture exclusiva, sem grupo, aluno e pagamento elegiveis.')
+
 console.log('ETAPA 1: criacao de grupo (Supabase real, WhatsApp simulado)')
 worker('src/workerCriacaoGrupos.js', { WORKER_CRIACAO_MODE: 'INTEGRACAO' })
 const vinculos = await query(db.from('turmas_grupos_whatsapp')
