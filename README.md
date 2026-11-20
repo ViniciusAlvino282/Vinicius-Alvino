@@ -101,3 +101,16 @@ Para testar inclusao ou remocao isoladamente, use `WORKER_INCLUSAO_MODE=INTEGRAC
 **Estado de validacao:** o codigo e os testes automatizados foram adicionados a branch, mas ainda falta executar o roteiro Node contra o Supabase real e verificar os resultados. Os testes SQL transacionais existentes continuam cobrindo os contratos do banco. O modo INTEGRACAO nao substitui a futura homologacao real com WhatsApp, especialmente identidade PN/LID, permissoes de administrador e resultados externos.
 
 Checklist da proxima rodada: executar `npm test`; preparar fixtures isoladas; executar `npm run test:integracao-supabase`; inspecionar grupo, participacoes, pagamentos e periodos; executar inclusao/remocao isoladas; revisar notificacoes e reconciliacoes; limpar as fixtures; somente depois homologar as chamadas WhatsApp reais.
+
+
+### GitHub Actions: testes automatizados e homologacao
+
+O workflow `.github/workflows/magika-testes.yml` executa `npm ci`, verificacao de sintaxe e `npm test` automaticamente em push para `codex/auditoria-correcoes-iniciais` e em pull requests, **sem secrets**. O arquivo `package-lock.json` ja esta versionado.
+
+A integracao que grava no Supabase e separada: requer acionamento manual (`workflow_dispatch`), selecao da branch de auditoria, `executar_integracao=true`, confirmacao literal `TESTE_ISOLADO` e tres UUIDs de fixture. Antes da primeira mutacao o roteiro confere nomes de teste, matricula ativa, pagamento aprovado, produto compativel e ausencia de grupo ativo. **Nao execute com registros reais do negocio.**
+
+Configure no GitHub em **Settings > Environments** um environment chamado `homologacao-magika`, com os secrets `MAGIKA_TEST_SUPABASE_URL` e `MAGIKA_TEST_SUPABASE_SECRET_KEY` de um **projeto de homologacao separado**. Configure revisores obrigatorios no environment, se o plano do repositorio permitir. Nunca copie esses valores para o codigo ou logs.
+
+Para preparar os registros, execute `database/tests/fixture_integracao_persistente.sql` no SQL Editor **do projeto de homologacao** e guarde `turma_id`, `aluno_id` e `produto_renovacao_id` retornados. A fixture e persistente e exclusiva de uma rodada: apos uma execucao, nao reutilize a mesma turma. O roteiro nao faz limpeza automatica; o descarte da fixture deve ser feito no projeto de homologacao apos inspecao dos resultados, respeitando os relacionamentos do banco.
+
+**Limitacao GitHub:** workflows novos com `workflow_dispatch` so ficam disponiveis para acionamento manual quando o arquivo do workflow tambem existir na branch padrao do repositorio. Como estamos preservando a `main`, o disparo manual pode nao aparecer ainda. Os testes por `push` na branch de auditoria podem rodar sem esse requisito; a habilitacao do disparo manual exige promover o workflow revisado para a branch padrao em uma etapa posterior. Nao habilite a integracao via `push` com credenciais para contornar isso.
