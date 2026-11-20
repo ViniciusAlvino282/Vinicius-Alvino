@@ -13,7 +13,8 @@ async function rpc(params){
  const {data,error}=await db.rpc('reconciliar_remocao_grupo_whatsapp',params)
  return {data,error}
 }
-assert.equal((await operation()).status,'indeterminada')
+const antes=await operation()
+assert.equal(antes.status,'indeterminada')
 const inconclusiva=await rpc({p_operacao_id:opId,p_membro_encontrado:true,p_resultado_consulta:{consulta_conclusiva:false},p_observacao:'Consulta simulada inconclusiva'})
 assert.ok(inconclusiva.error,'Consulta inconclusiva deve ser rejeitada')
 assert.equal((await operation()).status,'indeterminada')
@@ -26,5 +27,5 @@ if(proc.status!==0)console.error((proc.stdout||'')+'\n'+(proc.stderr||''))
 assert.equal(proc.status,0)
 const final=await operation()
 assert.equal(final.status,'concluida')
-assert.equal(final.tentativas,2)
+assert.equal(final.tentativas,antes.tentativas+1)
 console.log('APROVADO: reconciliacao inconclusiva bloqueada, conclusiva reabre, worker remove e conclui.')
