@@ -1,0 +1,34 @@
+name: Magika - homologacao reconciliacao remocao
+on:
+  push:
+    branches: [codex/auditoria-correcoes-iniciais]
+    paths: ['.github/magika-integracao/autorizar-reconciliacao.txt']
+permissions:
+  contents: read
+concurrency:
+  group: magika-homologacao-reconciliacao-isolada
+  cancel-in-progress: false
+jobs:
+  reconciliacao:
+    if: >-
+      github.event_name == 'push' &&
+      github.event.head_commit.message == 'MAGIKA_AUTORIZAR_RECONCILIACAO_REMOCAO'
+    environment: homologacao-magika
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ secrets.MAGIKA_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_SUPABASE_SECRET_KEY }}
+      WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE: SIM
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Reconciliar e executar remocao simulada
+        run: |
+          test "$(cat .github/magika-integracao/autorizar-reconciliacao.txt)" = 'AUTORIZADO:RECONCILIACAO:6ed0a05a' || exit 1
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || exit 1
+          node test/homologacaoReconciliacaoRemocao.js
