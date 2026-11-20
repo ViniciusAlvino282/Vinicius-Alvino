@@ -17,8 +17,10 @@ import makeWASocket, {
 
 import qrcode from 'qrcode-terminal'
 import pino from 'pino'
-import { resolve, isAbsolute } from 'node:path'
-import { mkdir } from 'node:fs/promises'
+import { dirname, resolve, isAbsolute } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { lstat, mkdir, readdir, realpath } from 'node:fs/promises'
+import { avaliarIdentidade, temPadraoNonoDigito } from './avaliadorIdentidade.js'
 
 /* -------------------------
    1. CONFIGURACAO
@@ -40,8 +42,41 @@ if (process.env.WA_POC_AUTORIZO_VINCULO !== 'SIM') {
   )
 }
 
-const authDir =
-  process.env.WA_AUTH_DIR || resolve('.wa-poc-session')
+const modoHomologacao = process.env.WA_POC_MODO_HOMOLOGACAO === 'SIM'
+const consultaAutorizada = process.env.WA_POC_AUTORIZO_CONSULTA_IDENTIDADE === 'SIM'
+
+if (consultaAutorizada && !modoHomologacao) {
+  throw new Error('A consulta de identidade exige WA_POC_MODO_HOMOLOGACAO=SIM.')
+}
+
+async function validarSessaoHomologacao(diretorio) {
+  const projeto = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const pastaAutorizada = resolve(await realpath(projeto), '.wa-poc-homologacao-02')
+  if (diretorio !== pastaAutorizada) {
+    throw new Error('WA_AUTH_DIR deve apontar para o caminho absoluto canonico da sessao de homologacao.')
+  }
+
+  const info = await lstat(pastaAutorizada).catch(() => null)
+  if (!info?.isDirectory() || info.isSymbolicLink() ||
+      await realpath(pastaAutorizada).catch(() => null) !== pastaAutorizada) {
+    throw new Error('A sessao de homologacao deve ser um diretorio existente, sem redirecionamento.')
+  }
+
+  const arquivos = await readdir(pastaAutorizada).catch(() => null)
+  if (!arquivos) throw new Error('Nao foi possivel validar os arquivos da sessao de homologacao.')
+  for (const nome of arquivos) {
+    const arquivo = await lstat(resolve(pastaAutorizada, nome)).catch(() => null)
+    if (!arquivo?.isFile() || arquivo.nlink !== 1) {
+      throw new Error('A sessao de homologacao deve conter somente arquivos regulares sem vinculos.')
+    }
+  }
+
+  return pastaAutorizada
+}
+
+const authDir = modoHomologacao
+  ? await validarSessaoHomologacao(process.env.WA_AUTH_DIR)
+  : process.env.WA_AUTH_DIR || resolve('.wa-poc-session')
 
 if (!isAbsolute(authDir)) {
   throw new Error('WA_AUTH_DIR deve ser absoluto.')
@@ -61,10 +96,14 @@ const IDENTITY_QUERY_TIMEOUT_MS = 5000
    2. AUTENTICACAO
 ------------------------- */
 
-await mkdir(authDir, { recursive: true })
+if (!modoHomologacao) await mkdir(authDir, { recursive: true })
 
 const { state, saveCreds } =
   await useMultiFileAuthState(authDir)
+
+if (modoHomologacao && !state.creds.me?.id) {
+  throw new Error('A sessao de homologacao nao possui estado de login reutilizavel.')
+}
 
 let version
 
@@ -172,27 +211,6 @@ function compararIdentificadores(valores) {
   return new Set(valores).size === 1 ? 'coincidem' : 'divergem'
 }
 
-const dddsBrasileiros = new Set([
-  '11', '12', '13', '14', '15', '16', '17', '18', '19',
-  '21', '22', '24', '27', '28',
-  '31', '32', '33', '34', '35', '37', '38',
-  '41', '42', '43', '44', '45', '46', '47', '48', '49',
-  '51', '53', '54', '55',
-  '61', '62', '63', '64', '65', '66', '67', '68', '69',
-  '71', '73', '74', '75', '77', '79',
-  '81', '82', '83', '84', '85', '86', '87', '88', '89',
-  '91', '92', '93', '94', '95', '96', '97', '98', '99'
-])
-
-function temPadraoNonoDigito(pnSessao, autorizado) {
-  if (typeof pnSessao !== 'string' || pnSessao.length !== 12) return false
-  const partes = /^55(\d{2})(\d{8})$/.exec(pnSessao)
-  if (!partes) return false
-
-  const [, ddd, numeroLocal] = partes
-  return dddsBrasileiros.has(ddd) && autorizado === `55${ddd}9${numeroLocal}`
-}
-
 function classificarRespostaIdentidade(response, lidSessao) {
   if (response == null || (Array.isArray(response) && response.length === 0)) {
     return ['inconclusivo', 'resposta_vazia']
@@ -201,15 +219,35 @@ function classificarRespostaIdentidade(response, lidSessao) {
   if (response.length !== 1) return ['inconclusivo', 'respostas_multiplas']
 
   const [result] = response
+  if (result?.exists !== true) return ['inconclusivo', 'resposta_incompleta']
+
   const pn = classificarIdentificador(result?.jid)
   const lid = classificarIdentificador(result?.lid)
-  if (result?.exists !== true || pn.tipo !== 'PN' || lid.tipo !== 'LID') {
-    return ['inconclusivo', 'resposta_incompleta']
+  const evidencia = {
+    status: 'positiva_unica',
+    pnRetornado: pn.tipo === 'PN' ? pn.valor : undefined,
+    lidRetornado: lid.tipo === 'LID' ? lid.valor : undefined
   }
-  if (pn.valor !== expected) return ['inconclusivo', 'pn_retornado_diferente']
-  return lid.valor === lidSessao
-    ? ['correspondente', 'lid_coincide']
-    : ['divergente', 'lid_diferente']
+  let pnRetornado = 'invalido'
+  if (pn.tipo === 'PN') {
+    if (pn.valor === expected) pnRetornado = 'exato'
+    else if (temPadraoNonoDigito(pn.valor, expected)) pnRetornado = 'nono_digito'
+    else pnRetornado = 'divergente'
+  }
+  let lidRetornado = 'inconclusivo'
+  if (lid.tipo === 'LID' && lidSessao) {
+    lidRetornado = lid.valor === lidSessao ? 'coincidente' : 'divergente'
+  }
+
+  if (pnRetornado === 'invalido' || lidRetornado === 'inconclusivo') {
+    return ['inconclusivo', 'resposta_incompleta', pnRetornado, lidRetornado, evidencia]
+  }
+  if (pnRetornado !== 'exato') {
+    return ['inconclusivo', 'pn_retornado_diferente', pnRetornado, lidRetornado, evidencia]
+  }
+  return lidRetornado === 'coincidente'
+    ? ['correspondente', 'lid_coincide', pnRetornado, lidRetornado, evidencia]
+    : ['divergente', 'lid_diferente', pnRetornado, lidRetornado, evidencia]
 }
 
 async function consultarIdentidade(socket, lidSessao, signal) {
@@ -218,7 +256,9 @@ async function consultarIdentidade(socket, lidSessao, signal) {
   const limite = new Promise(resolve => {
     cancelar = () => resolve(['inconclusivo', 'consulta_interrompida'])
     signal.addEventListener('abort', cancelar, { once: true })
-    timer = setTimeout(() => resolve(['inconclusivo', 'tempo_limite']), IDENTITY_QUERY_TIMEOUT_MS)
+    timer = setTimeout(() => {
+      resolve(['inconclusivo', 'tempo_limite', undefined, undefined, { status: 'timeout' }])
+    }, IDENTITY_QUERY_TIMEOUT_MS)
   })
 
   try {
@@ -248,10 +288,18 @@ async function verificarIdentidade(current) {
 
   console.log(`Identificadores da sessao (tipos): id=${id.tipo}; jid=${jid.tipo}; lid=${lid.tipo}.`)
   console.log(`Consistencia dos identificadores: PN=${compararIdentificadores(pns)}; LID=${compararIdentificadores(lids)}.`)
-  const padraoNonoDigito = distinctPns.size === 1 && temPadraoNonoDigito(pns[0], expected)
+  const pnSessao = distinctPns.size === 1 ? pns[0] : undefined
+  const lidSessao = lid.tipo === 'LID' && new Set(lids).size === 1 ? lid.valor : undefined
+  const padraoNonoDigito = temPadraoNonoDigito(pnSessao, expected)
   console.log(`padrao_nono_digito=${padraoNonoDigito ? 'sim' : 'nao'}`)
 
+  function registrarAvaliacao(consulta) {
+    const { estado, motivo } = avaliarIdentidade({ pnAutorizado: expected, pnSessao, lidSessao, consulta })
+    console.log(`avaliacao_identidade=${estado} motivo=${motivo}`)
+  }
+
   if (distinctPns.size === 1 && distinctPns.has(expected)) {
+    registrarAvaliacao()
     return finish(
       0,
       'Identidade correspondente ao numero autorizado. ' +
@@ -269,15 +317,20 @@ async function verificarIdentidade(current) {
       `(digitos: sessao=${pns[0].length}; autorizado=${expected.length})`
   }
 
-  if (padraoNonoDigito && process.env.WA_POC_AUTORIZO_CONSULTA_IDENTIDADE === 'SIM') {
+  let consulta
+  if (padraoNonoDigito && consultaAutorizada) {
     if (finished || current.restarting || activeConnection !== current) return
-    const [resultado, motivoConsulta] = lid.tipo !== 'LID' || new Set(lids).size !== 1
-      ? ['inconclusivo', 'lid_sessao_ausente_ou_conflitante']
-      : await consultarIdentidade(socket, lid.valor, identityQuery.signal)
+    const [resultado, motivoConsulta, pnRetornado = 'invalido', lidRetornado = 'inconclusivo', evidencia] =
+      !lidSessao
+        ? ['inconclusivo', 'lid_sessao_ausente_ou_conflitante']
+        : await consultarIdentidade(socket, lidSessao, identityQuery.signal)
     if (finished || current.restarting || activeConnection !== current) return
+    consulta = evidencia
     console.log(`consulta_identidade=${resultado} motivo=${motivoConsulta}`)
+    console.log(`pn_retornado=${pnRetornado} lid_retornado=${lidRetornado}`)
   }
 
+  registrarAvaliacao(consulta)
   return finish(2, `Identidade nao confirmada: ${motivo}. Nao autorize workers.`)
 }
 
@@ -288,6 +341,7 @@ async function verificarIdentidade(current) {
 function connect() {
   const socket = makeWASocket({
     ...(version && { version }),
+    ...(modoHomologacao && { defaultQueryTimeoutMs: IDENTITY_QUERY_TIMEOUT_MS }),
     auth: state,
     logger: pino({ level: 'silent' }),
     markOnlineOnConnect: false,
@@ -375,6 +429,10 @@ function connect() {
     if (current.restarting) return
 
     if (qr) {
+      if (modoHomologacao) {
+        return finish(1, 'A sessao de homologacao solicitou novo vinculo. Reutilizacao interrompida.')
+      }
+
       console.log(
         'No celular: WhatsApp > Aparelhos conectados > ' +
         'Vincular aparelho. Leia o QR abaixo.'

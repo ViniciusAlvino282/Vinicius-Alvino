@@ -2,13 +2,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { readFile } from 'node:fs/promises'
-import { resolve, isAbsolute } from 'node:path'
+import { dirname, resolve, isAbsolute } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { avaliarIdentidade, temPadraoNonoDigito } from '../src/avaliadorIdentidade.js'
 
 const { createContext, SourceTextModule, SyntheticModule } = vm
 const source = await readFile(new URL('../src/diagnosticoPareamentoPoc.js', import.meta.url), 'utf8')
+const scriptUrl = new URL('../src/diagnosticoPareamentoPoc.js', import.meta.url)
+const homologacao = fileURLToPath(new URL('../.wa-poc-homologacao-02', scriptUrl))
 const number = '5511999999999'
 const tick = () => new Promise(setImmediate)
 const close = statusCode => ({ connection: 'close', lastDisconnect: { error: { output: { statusCode } } } })
@@ -18,28 +21,40 @@ function deferred() {
   return { promise, release }
 }
 
-async function setup(save = () => {}, factoryHook = () => {}, authorized = number, queryConsent) {
+async function setup(save = () => {}, factoryHook = () => {}, authorized = number, queryConsent, options = {}) {
   const sockets = []
   const logs = []
   const timers = []
+  const activeTimers = new Set()
+  const qrCodes = []
   const proc = Object.assign(new EventEmitter(), {
     env: {
       WA_POC_NUMERO_AUTORIZADO: authorized,
       WA_POC_AUTORIZO_VINCULO: 'SIM',
-      ...(queryConsent && { WA_POC_AUTORIZO_CONSULTA_IDENTIDADE: queryConsent })
+      ...(queryConsent && { WA_POC_AUTORIZO_CONSULTA_IDENTIDADE: queryConsent }),
+      ...(queryConsent === 'SIM' && { WA_POC_MODO_HOMOLOGACAO: 'SIM', WA_AUTH_DIR: homologacao }),
+      ...options.env
     }
   })
   const context = createContext({
     process: proc,
     AbortController,
     console: { log: (...args) => logs.push(args.join(' ')) },
-    setTimeout: fn => timers.push(fn),
-    clearTimeout: () => {}
+    setTimeout(fn) {
+      const timer = () => {
+        if (activeTimers.delete(timer)) fn()
+      }
+      timers.push(timer)
+      activeTimers.add(timer)
+      return timer
+    },
+    clearTimeout: timer => activeTimers.delete(timer)
   })
   const deps = {
+    './avaliadorIdentidade.js': { avaliarIdentidade, temPadraoNonoDigito },
     '@whiskeysockets/baileys': {
-      default: () => {
-        factoryHook(sockets.length)
+      default: config => {
+        factoryHook(sockets.length, config)
         const ev = new EventEmitter()
         const socket = {
           ev, ends: 0, user: { id: number + ':9@s.whatsapp.net' },
@@ -52,16 +67,28 @@ async function setup(save = () => {}, factoryHook = () => {}, authorized = numbe
         sockets.push(socket)
         return socket
       },
-      useMultiFileAuthState: async () => ({ state: {}, saveCreds: save }),
+      useMultiFileAuthState: async directory => {
+        options.onAuth?.(directory)
+        return { state: { creds: { me: options.me === false ? undefined : { id: number + '@s.whatsapp.net' } } }, saveCreds: save }
+      },
       fetchLatestBaileysVersion: async () => ({ version: [1, 2, 3] }),
       DisconnectReason: { restartRequired: 515, loggedOut: 401 }
     },
-    'qrcode-terminal': { default: { generate() {} } },
+    'qrcode-terminal': { default: { generate: qr => qrCodes.push(qr) } },
     pino: { default: () => ({}) },
-    'node:path': { resolve, isAbsolute },
-    'node:fs/promises': { mkdir: async () => {} }
+    'node:path': { dirname, resolve, isAbsolute },
+    'node:url': { fileURLToPath },
+    'node:fs/promises': {
+      mkdir: async directory => options.onMkdir?.(directory),
+      lstat: options.lstat ?? (async () => ({ isDirectory: () => true, isSymbolicLink: () => false })),
+      readdir: options.readdir ?? (async () => []),
+      realpath: options.realpath ?? (async directory => directory)
+    }
   }
-  const mod = new SourceTextModule(source, { context })
+  const mod = new SourceTextModule(source, {
+    context,
+    initializeImportMeta: meta => { meta.url = scriptUrl.href }
+  })
   await mod.link(name => {
     const entries = Object.entries(deps[name])
     return new SyntheticModule(entries.map(([key]) => key), function () {
@@ -69,7 +96,7 @@ async function setup(save = () => {}, factoryHook = () => {}, authorized = numbe
     }, { context })
   })
   await mod.evaluate()
-  return { proc, sockets, logs, timeout: timers[0], timers }
+  return { proc, sockets, logs, timeout: timers[0], timers, activeTimers, qrCodes }
 }
 
 const update = (socket, event) => socket.ev.emit('connection.update', event)
@@ -349,18 +376,25 @@ for (const [label, user, expectedNumber, pattern, exitCode = 2] of [
 const queryUser = { id: pnJid(pn), lid: firstLid + '@lid' }
 const match = { exists: true, jid: pnJid(authorized), lid: firstLid + ':4@lid' }
 
-for (const [label, response, classification, reason] of [
-  ['same LID', [match], 'correspondente', 'lid_coincide'],
-  ['different LID', [{ ...match, lid: otherLid + '@lid' }], 'divergente', 'lid_diferente'],
+for (const [label, response, classification, reason, returnedPn = 'invalido', returnedLid = 'inconclusivo'] of [
+  ['same LID', [match], 'correspondente', 'lid_coincide', 'exato', 'coincidente'],
+  ['different LID', [{ ...match, lid: otherLid + '@lid' }], 'divergente', 'lid_diferente', 'exato', 'divergente'],
   ['empty', [], 'inconclusivo', 'resposta_vazia'],
   ['undefined', undefined, 'inconclusivo', 'resposta_vazia'],
-  ['missing LID', [{ ...match, lid: undefined }], 'inconclusivo', 'resposta_incompleta'],
-  ['bare LID', [{ ...match, lid: firstLid }], 'inconclusivo', 'resposta_incompleta'],
+  ['missing LID', [{ ...match, lid: undefined }], 'inconclusivo', 'resposta_incompleta', 'exato'],
+  ['bare LID', [{ ...match, lid: firstLid }], 'inconclusivo', 'resposta_incompleta', 'exato'],
+  ['missing PN', [{ ...match, jid: undefined }], 'inconclusivo', 'resposta_incompleta', 'invalido', 'coincidente'],
+  ['invalid PN', [{ ...match, jid: 'token-sintetico@s.whatsapp.net' }], 'inconclusivo', 'resposta_incompleta', 'invalido', 'coincidente'],
   ['nonboolean exists', [{ ...match, exists: 'true' }], 'inconclusivo', 'resposta_incompleta'],
   ['negative exists', [{ ...match, exists: false }], 'inconclusivo', 'resposta_incompleta'],
-  ['different returned PN', [{ ...match, jid: pnJid(pn) }], 'inconclusivo', 'pn_retornado_diferente'],
+  ['ninth digit and matching LID', [{ ...match, jid: pnJid(pn) }], 'inconclusivo', 'pn_retornado_diferente', 'nono_digito', 'coincidente'],
+  ['ninth digit and different LID', [{ ...match, jid: pnJid(pn), lid: otherLid + '@lid' }], 'inconclusivo', 'pn_retornado_diferente', 'nono_digito', 'divergente'],
+  ['different DDI', [{ ...match, jid: pnJid('568187654321') }], 'inconclusivo', 'pn_retornado_diferente', 'divergente', 'coincidente'],
+  ['different DDD', [{ ...match, jid: pnJid('558287654321') }], 'inconclusivo', 'pn_retornado_diferente', 'divergente', 'coincidente'],
+  ['different subscriber digits', [{ ...match, jid: pnJid('558187654322') }], 'inconclusivo', 'pn_retornado_diferente', 'divergente', 'coincidente'],
   ['multiple identical', [match, match], 'inconclusivo', 'respostas_multiplas'],
-  ['multiple contradictory', [match, { ...match, lid: otherLid + '@lid' }], 'inconclusivo', 'respostas_multiplas']
+  ['multiple contradictory', [match, { ...match, lid: otherLid + '@lid' }], 'inconclusivo', 'respostas_multiplas'],
+  ['nonarray response', match, 'inconclusivo', 'resposta_invalida']
 ]) {
   offlineTest('consulta: ' + label, async () => {
     const { sockets, proc, logs } = await setup(undefined, undefined, authorized, 'SIM')
@@ -381,7 +415,21 @@ for (const [label, response, classification, reason] of [
     assert.deepEqual(logs.filter(line => line.startsWith('consulta_identidade=')), [
       'consulta_identidade=' + classification + ' motivo=' + reason
     ])
-    for (const secret of [pn, authorized, firstLid, otherLid]) {
+    assert.deepEqual(logs.filter(line => line.startsWith('pn_retornado=')), [
+      'pn_retornado=' + returnedPn + ' lid_retornado=' + returnedLid
+    ])
+    let estado = 'inconclusiva'
+    if (returnedLid === 'divergente' && returnedPn !== 'invalido') estado = 'divergente'
+    if (returnedLid === 'coincidente' && ['exato', 'nono_digito'].includes(returnedPn)) {
+      estado = 'consistente_nao_autorizada'
+    }
+    assert.equal(logs.filter(line => line.startsWith('avaliacao_identidade=')).length, 1)
+    assert.ok(logs.some(line => line.startsWith('avaliacao_identidade=' + estado + ' motivo=')))
+    const returnedIds = (Array.isArray(response) ? response : [response])
+      .flatMap(entry => [entry?.jid, entry?.lid])
+      .filter(Boolean)
+      .map(value => value.split(/[:@]/)[0])
+    for (const secret of [pn, authorized, firstLid, otherLid, ...returnedIds]) {
       assert.ok(logs.every(line => !line.includes(secret)))
     }
   })
@@ -437,5 +485,126 @@ for (const scenario of ['erro', 'tempo_limite', 'SIGINT', 'restart']) {
     assert.equal(proc.exitCode, scenario === 'restart' ? undefined : scenario === 'SIGINT' ? 130 : 2)
     assert.equal(sockets.length, scenario === 'restart' ? 2 : 1)
     assert.equal(socket.ends, 1)
+  })
+}
+
+const projeto = dirname(homologacao)
+const operacional = resolve(projeto, 'auth_info_baileys')
+const redirecionar = async directory => directory === homologacao ? operacional : directory
+
+for (const [label, directory, overrides = {}, mode = 'SIM'] of [
+  ['ausente', undefined],
+  ['relativo', '.wa-poc-homologacao-02'],
+  ['inexistente', homologacao, { lstat: async () => { throw Error('ENOENT') } }],
+  ['outra POC', resolve(projeto, '.wa-poc-session')],
+  ['operacional', operacional],
+  ['alias', homologacao + '/.'],
+  ['link simbolico ou junction', homologacao, {
+    lstat: async () => ({ isDirectory: () => true, isSymbolicLink: () => true }),
+    realpath: redirecionar
+  }],
+  ['redirecionamento canonico', homologacao, { realpath: redirecionar }],
+  ['arquivo de autenticacao vinculado', homologacao, {
+    readdir: async () => ['creds.json'],
+    lstat: async directory => directory === homologacao
+      ? { isDirectory: () => true, isSymbolicLink: () => false }
+      : { isFile: () => true, nlink: 2 }
+  }],
+  ['consentimento sem modo explicito', homologacao, {}, 'NAO']
+]) {
+  offlineTest('homologacao rejeita caminho ' + label, async () => {
+    let authCalls = 0
+    let mkdirCalls = 0
+    let connections = 0
+    await assert.rejects(setup(undefined, () => { connections++ }, authorized, 'SIM', {
+      ...overrides,
+      env: { WA_POC_MODO_HOMOLOGACAO: mode, WA_AUTH_DIR: directory },
+      onAuth: () => { authCalls++ },
+      onMkdir: () => { mkdirCalls++ }
+    }), /homologacao|WA_AUTH_DIR/i)
+    assert.deepEqual({ authCalls, mkdirCalls, connections }, { authCalls: 0, mkdirCalls: 0, connections: 0 })
+  })
+}
+
+offlineTest('homologacao usa apenas sessao existente e limita a espera interna', async () => {
+  const authPaths = []
+  let mkdirCalls = 0
+  let socketConfig
+  const { proc, sockets, qrCodes, activeTimers } = await setup(undefined, (_, config) => {
+    socketConfig = config
+  }, authorized, 'SIM', {
+    onAuth: directory => authPaths.push(directory),
+    onMkdir: () => { mkdirCalls++ }
+  })
+  assert.deepEqual(authPaths, [homologacao])
+  assert.equal(mkdirCalls, 0)
+  assert.equal(socketConfig.defaultQueryTimeoutMs, 5000)
+
+  update(sockets[0], { qr: 'qr-sintetico' })
+  await tick()
+  assert.deepEqual(qrCodes, [])
+  assert.equal(proc.exitCode, 1)
+  assert.equal(sockets[0].ends, 1)
+  assert.equal(activeTimers.size, 0)
+})
+
+offlineTest('homologacao sem estado de login falha antes do socket', async () => {
+  let connections = 0
+  await assert.rejects(setup(undefined, () => { connections++ }, authorized, 'SIM', {
+    me: false
+  }), /homologacao/i)
+  assert.equal(connections, 0)
+})
+
+for (const [scenario, exitCode, replacement] of [
+  ['global', 1, false],
+  ['local', 2, false],
+  ['515', undefined, true]
+]) {
+  offlineTest('resposta bem-sucedida tardia apos ' + scenario, async () => {
+    const { sockets, proc, logs, timers, activeTimers } = await setup(undefined, undefined, authorized, 'SIM')
+    const response = deferred()
+    sockets[0].user = queryUser
+    sockets[0].onWhatsApp = () => response.promise
+    update(sockets[0], { connection: 'open' })
+    await tick()
+
+    if (scenario === '515') update(sockets[0], close(515))
+    else timers[scenario === 'global' ? 0 : 1]()
+    await tick()
+    assert.equal(proc.exitCode, exitCode)
+    assert.equal(sockets.length, replacement ? 2 : 1)
+    assert.equal(sockets[0].ends, 1)
+    assert.equal(activeTimers.size, replacement ? 1 : 0)
+    const previousLogs = [...logs]
+    response.release([match])
+    await tick()
+    assert.deepEqual(logs, previousLogs)
+    assert.equal(proc.exitCode, exitCode)
+
+    if (replacement) {
+      proc.emit('SIGINT')
+      await tick()
+      assert.equal(activeTimers.size, 0)
+    }
+  })
+}
+
+for (const [label, user] of [
+  ['coincidente', { id: pnJid(authorized), jid: firstLid + ':4@lid', lid: firstLid + '@lid' }],
+  ['ausente', { id: pnJid(authorized) }],
+  ['conflitante', { id: pnJid(authorized), jid: firstLid + '@lid', lid: otherLid + '@lid' }]
+]) {
+  offlineTest('PN exato com LID ' + label + ' autoriza sem consulta', async () => {
+    const { proc, sockets, activeTimers, logs } = await setup(undefined, undefined, authorized, 'SIM')
+    let queries = 0
+    sockets[0].user = user
+    sockets[0].onWhatsApp = () => { queries++ }
+    update(sockets[0], { connection: 'open' })
+    await tick()
+    assert.equal(proc.exitCode, 0)
+    assert.equal(queries, 0)
+    assert.equal(activeTimers.size, 0)
+    assert.ok(logs.includes('avaliacao_identidade=confirmada motivo=pn_sessao_exato'))
   })
 }

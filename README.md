@@ -119,3 +119,22 @@ Para preparar os registros, execute `database/tests/fixture_integracao_persisten
 Execucao controlada da fixture de integracao: a branch de auditoria utiliza um marcador de commit unico para disparar o roteiro com WhatsApp simulado. Apos a rodada, o marcador sera retirado do workflow; a fixture persistente sera revisada antes de limpeza.
 
 Rodada de integracao com fixture 7190c298: disparo unico controlado na branch de auditoria.
+
+## Diagnostico de identidade PN/LID
+
+`src/avaliadorIdentidade.js` recebe PNs e LIDs normalizados pelo diagnostico e usa a mesma regra de nono digito brasileiro que o adaptador. O log `avaliacao_identidade` registra apenas o estado e um motivo categorico:
+
+- `confirmada` indica PN exato da sessao.
+- `consistente_nao_autorizada` indica evidencias coerentes de nono digito e LID.
+- `inconclusiva` indica evidencia insuficiente.
+- `divergente` indica incompatibilidade entre os identificadores avaliados.
+
+Todos os estados retornam `autorizaWorkers: false`. A decisao do diagnostico continua separada: apenas o PN exato da sessao produz codigo `0`, e um PN divergente continua produzindo codigo `2`, mesmo com evidencias compostas coerentes.
+
+A consulta complementar exige `WA_POC_MODO_HOMOLOGACAO=SIM`, `WA_POC_AUTORIZO_CONSULTA_IDENTIDADE=SIM` e `WA_AUTH_DIR` com o caminho absoluto canonico da sessao existente `.wa-poc-homologacao-02`. O modo interrompe a execucao se receber um QR. A sessao deve ter uso exclusivo durante a execucao, pois a verificacao do caminho nao impede substituicoes posteriores por outro processo.
+
+Para validar o avaliador e a integracao com mocks, sem iniciar workers:
+
+```sh
+node --experimental-vm-modules --unhandled-rejections=strict --test test/avaliadorIdentidade.test.js test/diagnosticoPareamentoPoc.test.js
+```
