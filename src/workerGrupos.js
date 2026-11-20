@@ -399,6 +399,10 @@ async function processarOperacao(op) {
             throw new Error('Lease invalido ou expirado: chamada externa bloqueada.')
           }
           chamadaExternaIniciada = true
+          if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH === 'APOS_MARCADOR') {
+            console.log('TESTE: processo encerrado apos persistir inicio externo.')
+            process.kill(process.pid, 'SIGKILL')
+          }
         }
       }
     )
@@ -497,6 +501,10 @@ async function cicloUnico() {
     throw new Error('A operação retornada não corresponde ao ID autorizado.')
   }
 
+  if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH === 'ANTES_MARCADOR') {
+    console.log('TESTE: processo encerrado apos reivindicacao, antes da chamada externa.')
+    process.kill(process.pid, 'SIGKILL')
+  }
   await processarOperacao(op)
 }
 
