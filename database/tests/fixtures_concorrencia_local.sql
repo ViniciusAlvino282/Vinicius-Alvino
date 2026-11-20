@@ -1,0 +1,126 @@
+BEGIN;
+
+INSERT INTO public.alunos (id, nome, telefone)
+VALUES
+('11111111-1111-4111-8111-111111111101', 'TESTE CONCORRENCIA CRIACAO', '81999990101'),
+('11111111-1111-4111-8111-111111111102', 'TESTE CONCORRENCIA INCLUSAO', '81999990102');
+
+INSERT INTO public.cursos (id, nome, formato)
+VALUES (
+  '22222222-2222-4222-8222-222222222201',
+  'CURSO TESTE CONCORRENCIA',
+  'turma'
+);
+
+INSERT INTO public.turmas (
+  id, curso_id, nome, data_inicio, data_fim,
+  status, inicio_em, fuso_horario
+)
+VALUES
+(
+  '33333333-3333-4333-8333-333333333301',
+  '22222222-2222-4222-8222-222222222201',
+  'TURMA TESTE RESERVA',
+  CURRENT_DATE + 1,
+  CURRENT_DATE + 31,
+  'planejada',
+  now() + interval '1 day',
+  'America/Recife'
+),
+(
+  '33333333-3333-4333-8333-333333333302',
+  '22222222-2222-4222-8222-222222222201',
+  'TURMA TESTE INCLUSAO',
+  CURRENT_DATE - 1,
+  CURRENT_DATE + 29,
+  'ativa',
+  now() - interval '1 day',
+  'America/Recife'
+);
+
+INSERT INTO public.produtos (
+  id, curso_id, turma_id, nome, tipo, preco, duracao_dias
+)
+VALUES
+(
+  '44444444-4444-4444-8444-444444444401',
+  '22222222-2222-4222-8222-222222222201',
+  '33333333-3333-4333-8333-333333333301',
+  'PRODUTO TESTE RESERVA',
+  'matricula_turma',
+  10,
+  30
+),
+(
+  '44444444-4444-4444-8444-444444444402',
+  '22222222-2222-4222-8222-222222222201',
+  '33333333-3333-4333-8333-333333333302',
+  'PRODUTO TESTE INCLUSAO',
+  'matricula_turma',
+  10,
+  30
+);
+
+INSERT INTO public.matriculas (
+  id, aluno_id, curso_id, turma_id, produto_id, status
+)
+VALUES
+(
+  '55555555-5555-4555-8555-555555555501',
+  '11111111-1111-4111-8111-111111111101',
+  '22222222-2222-4222-8222-222222222201',
+  '33333333-3333-4333-8333-333333333301',
+  '44444444-4444-4444-8444-444444444401',
+  'solicitada'
+),
+(
+  '55555555-5555-4555-8555-555555555502',
+  '11111111-1111-4111-8111-111111111102',
+  '22222222-2222-4222-8222-222222222201',
+  '33333333-3333-4333-8333-333333333302',
+  '44444444-4444-4444-8444-444444444402',
+  'solicitada'
+);
+
+INSERT INTO public.pagamentos (
+  id, aluno_id, produto_id, matricula_id,
+  valor, status, provedor, duracao_dias_contratada
+)
+VALUES
+(
+  '66666666-6666-4666-8666-666666666601',
+  '11111111-1111-4111-8111-111111111101',
+  '44444444-4444-4444-8444-444444444401',
+  '55555555-5555-4555-8555-555555555501',
+  10, 'aprovado', 'manual', 30
+),
+(
+  '66666666-6666-4666-8666-666666666602',
+  '11111111-1111-4111-8111-111111111102',
+  '44444444-4444-4444-8444-444444444402',
+  '55555555-5555-4555-8555-555555555502',
+  10, 'aprovado', 'manual', 30
+);
+
+INSERT INTO public.grupos_whatsapp (
+  id, turma_id, nome, whatsapp_group_id,
+  ativo, autorizado, disponivel_no_whatsapp, modo_operacao
+)
+VALUES (
+  '77777777-7777-4777-8777-777777777701',
+  '33333333-3333-4333-8333-333333333302',
+  'GRUPO TESTE CONCORRENCIA',
+  '120363000009999999@g.us',
+  true, true, true, 'operacao_controlada'
+);
+
+INSERT INTO public.turmas_grupos_whatsapp (
+  turma_id, grupo_whatsapp_id, ativo
+)
+VALUES (
+  '33333333-3333-4333-8333-333333333302',
+  '77777777-7777-4777-8777-777777777701',
+  true
+);
+
+COMMIT;
