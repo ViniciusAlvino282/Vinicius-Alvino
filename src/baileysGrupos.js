@@ -686,7 +686,7 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    onMutationStart?.()
+    await onMutationStart?.()
 
     return sock.groupParticipantsUpdate(
       grupoNormalizado,
@@ -786,7 +786,7 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    onMutationStart?.()
+    await onMutationStart?.()
 
     return sock.groupParticipantsUpdate(
       grupoNormalizado,
