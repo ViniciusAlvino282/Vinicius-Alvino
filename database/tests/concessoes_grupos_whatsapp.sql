@@ -128,6 +128,7 @@ begin
   values
     (v_turma_futura, v_grupo_futuro, true),
     (v_turma_iniciada, v_grupo_iniciado, true),
+    (v_turma_renovacao, v_grupo_renovacao, true),
     (v_turma_expirada, v_grupo_expirado, true),
     (v_turma_remocao, v_grupo_remocao, true),
     (v_turma_timeout, v_grupo_timeout, true);
