@@ -1,4 +1,5 @@
--- Executar SOMENTE em projeto Supabase de homologacao, nunca em producao.
+-- Executar SOMENTE no Supabase atual do Magika-CRM com autorizacao para fixtures ficticias.
+-- Nunca utilizar registros reais de alunos ou operacoes.
 -- Cria fixture persistente e isolada para o roteiro Node de integracao.
 -- O script NAO apaga dados. Guarde os UUIDs do SELECT final.
 begin;
