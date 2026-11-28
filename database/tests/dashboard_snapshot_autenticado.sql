@@ -35,10 +35,14 @@ BEGIN
      OR oper_data->'accessUpcoming'<>admin_data->'accessUpcoming' THEN
     RAISE EXCEPTION 'Operador sem leitura operacional de alunos/grupos/acessos';
   END IF;
-  IF jsonb_array_length(oper_data->'payments')<>0
-     OR jsonb_array_length(oper_data->'operations')<>0
-     OR jsonb_array_length(oper_data->'notifications')<>0 THEN
-    RAISE EXCEPTION 'Dados financeiros e de operacoes sensiveis expostos ao operador';
+  IF oper_data->'payments'<>admin_data->'payments'
+     OR oper_data->'notifications'<>admin_data->'notifications'
+     OR oper_data->'operations'<>admin_data->'operations' THEN
+    RAISE EXCEPTION 'Operador sem acesso de leitura as pendencias';
+  END IF;
+  IF jsonb_array_length(oper_data->'notifications')=0
+     OR jsonb_array_length(oper_data->'operations')=0 THEN
+    RAISE EXCEPTION 'Fixture sem notificacoes ou remocoes para testar';
   END IF;
   IF (admin_data->'dashboard'->0->>'alunos')::int <> (oper_data->'dashboard'->0->>'alunos')::int THEN
     RAISE EXCEPTION 'Contagens diferentes por perfil';
