@@ -22,7 +22,7 @@ begin
   end if;
 
   for v_variavel in
-    select regexp_matches(v_mensagem, '\\{([^{}]+)\\}', 'g')
+    select regexp_matches(v_mensagem, '[{]([^{}]+)[}]', 'g')
   loop
     if v_variavel[1] not in ('nome_aluno', 'nome_curso', 'data_vencimento',
                               'nome_grupo', 'nome_turma') then
@@ -31,7 +31,7 @@ begin
     end if;
   end loop;
 
-  v_residual := regexp_replace(v_mensagem, '\\{(nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)\\}', '', 'g');
+  v_residual := regexp_replace(v_mensagem, '[{](nome_aluno|nome_curso|data_vencimento|nome_grupo|nome_turma)[}]', '', 'g');
   if pg_catalog.strpos(v_residual, '{') > 0 or pg_catalog.strpos(v_residual, '}') > 0 then
     raise exception 'Marcador de variável inválido ou incompleto'
       using errcode = '22023';
