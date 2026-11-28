@@ -188,7 +188,7 @@ create or replace function magika_private.crm_alterar_modelo_ativo(
 language plpgsql
 security definer
 set search_path=''
-as $
+as $active_body$
 declare v_result jsonb;
 begin
  if auth.uid() is null or coalesce(magika_private.perfil(),'') <> 'administrador' then
@@ -205,14 +205,14 @@ begin
  if v_result is null then raise exception 'Modelo não encontrado' using errcode='P0002'; end if;
  return v_result;
 end;
-$;
+$active_body$;
 
 create or replace function public.crm_alterar_modelo_ativo(
  p_configuracao_id uuid,p_ativo boolean
 ) returns jsonb
 language sql
 set search_path=''
-as $ select magika_private.crm_alterar_modelo_ativo(p_configuracao_id,p_ativo); $;
+as $active_sql$ select magika_private.crm_alterar_modelo_ativo(p_configuracao_id,p_ativo); $active_sql$;
 
 revoke all on function public.crm_alterar_modelo_ativo(uuid,boolean) from public,anon;
 grant execute on function public.crm_alterar_modelo_ativo(uuid,boolean) to authenticated;
