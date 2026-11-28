@@ -28,14 +28,17 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub',opr::text,true);
   oper_data := public.crm_dashboard_snapshot();
   IF oper_data->>'perfil'<>'operador'
-     OR jsonb_array_length(oper_data->'students')<>0
-     OR jsonb_array_length(oper_data->'payments')<>0
-     OR jsonb_array_length(oper_data->'groups')<>0
+     OR jsonb_array_length(oper_data->'students')=0
+     OR oper_data->'students'<>admin_data->'students'
+     OR oper_data->'groups'<>admin_data->'groups'
+     OR oper_data->'access'<>admin_data->'access'
+     OR oper_data->'accessUpcoming'<>admin_data->'accessUpcoming' THEN
+    RAISE EXCEPTION 'Operador sem leitura operacional de alunos/grupos/acessos';
+  END IF;
+  IF jsonb_array_length(oper_data->'payments')<>0
      OR jsonb_array_length(oper_data->'operations')<>0
-     OR jsonb_array_length(oper_data->'access')<>0
-     OR jsonb_array_length(oper_data->'accessUpcoming')<>0
      OR jsonb_array_length(oper_data->'notifications')<>0 THEN
-    RAISE EXCEPTION 'Dados privados expostos ao operador';
+    RAISE EXCEPTION 'Dados financeiros e de operacoes sensiveis expostos ao operador';
   END IF;
   IF (admin_data->'dashboard'->0->>'alunos')::int <> (oper_data->'dashboard'->0->>'alunos')::int THEN
     RAISE EXCEPTION 'Contagens diferentes por perfil';
