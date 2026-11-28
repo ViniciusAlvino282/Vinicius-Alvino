@@ -54,7 +54,7 @@ declare
   v_mensagem text;
 begin
   if auth.uid() is null
-     or pg_catalog.coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
+     or coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
     raise exception 'Acesso negado' using errcode = '42501';
   end if;
   if p_bot_id is null or pg_catalog.btrim(p_tipo) = ''
@@ -93,7 +93,7 @@ declare
   v_chave text;
 begin
   if auth.uid() is null
-     or pg_catalog.coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
+     or coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
     raise exception 'Acesso negado' using errcode = '42501';
   end if;
   if pg_catalog.jsonb_typeof(p_variaveis) <> 'object' then
@@ -105,7 +105,7 @@ begin
   ])
   loop
     v_resultado := pg_catalog.replace(v_resultado, '{' || v_chave || '}',
-      pg_catalog.left(pg_catalog.coalesce(p_variaveis ->> v_chave,
+      pg_catalog.left(coalesce(p_variaveis ->> v_chave,
         case v_chave
           when 'nome_aluno' then 'Aluno de exemplo'
           when 'nome_curso' then 'Curso de exemplo'
@@ -137,13 +137,13 @@ as $$
 declare v_resultado jsonb;
 begin
   if auth.uid() is null
-     or pg_catalog.coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
+     or coalesce(magika_private.perfil(), '') not in ('administrador','operador') then
     raise exception 'Acesso negado' using errcode = '42501';
   end if;
   if p_configuracao_id is null or p_limite is null or p_limite < 1 or p_limite > 100 then
     raise exception 'Parâmetros inválidos' using errcode = '22023';
   end if;
-  select pg_catalog.coalesce(pg_catalog.jsonb_agg(
+  select coalesce(pg_catalog.jsonb_agg(
     pg_catalog.jsonb_build_object(
       'data', x.created_at,
       'usuario_id', x.usuario_id,
