@@ -180,6 +180,50 @@ revoke all on function public.crm_historico_modelo_mensagem(uuid,integer) from p
 grant execute on function public.crm_previsualizar_modelo_mensagem(text,jsonb) to authenticated;
 grant execute on function public.crm_historico_modelo_mensagem(uuid,integer) to authenticated;
 
+
+-- Ativação separada: somente administrador. Editar texto/prazo não ativa o modelo.
+create or replace function magika_private.crm_alterar_modelo_ativo(
+ p_configuracao_id uuid,p_ativo boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $
+declare v_result jsonb;
+begin
+ if auth.uid() is null or coalesce(magika_private.perfil(),'') <> 'administrador' then
+   raise exception 'Acesso negado' using errcode='42501';
+ end if;
+ if p_configuracao_id is null or p_ativo is null then
+   raise exception 'Parâmetros inválidos' using errcode='22023';
+ end if;
+ update public.configuracoes_notificacoes
+ set ativo=p_ativo
+ where id=p_configuracao_id and ativo is distinct from p_ativo;
+ select pg_catalog.to_jsonb(c) into v_result from public.configuracoes_notificacoes c
+ where c.id=p_configuracao_id;
+ if v_result is null then raise exception 'Modelo não encontrado' using errcode='P0002'; end if;
+ return v_result;
+end;
+$;
+
+create or replace function public.crm_alterar_modelo_ativo(
+ p_configuracao_id uuid,p_ativo boolean
+) returns jsonb
+language sql
+set search_path=''
+as $ select magika_private.crm_alterar_modelo_ativo(p_configuracao_id,p_ativo); $;
+
+revoke all on function public.crm_alterar_modelo_ativo(uuid,boolean) from public,anon;
+grant execute on function public.crm_alterar_modelo_ativo(uuid,boolean) to authenticated;
+
+-- A RPC preexistente passa a editar templates e prazos para admin/operador,
+-- mas não concede permissão de habilitar modelos ou automações globais.
+revoke all on function public.crm_salvar_configuracao_notificacao(uuid,text,text,integer)
+  from public,anon;
+grant execute on function public.crm_salvar_configuracao_notificacao(uuid,text,text,integer)
+  to authenticated;
+
 -- Execução pendente: testes positivos e negativos com auth.uid() real,
 -- operador/admin, anon, placeholders inválidos, versionamento e duplicatas.
 -- Não modificar public.gerar_notificacoes_automaticas() nem linhas em
