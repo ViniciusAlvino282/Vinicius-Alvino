@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { executarCriacaoIntegracao, recuperarCriacaoIntegracao } from '../../src/workerCriacaoGrupos.js'
+import { executarInclusaoIntegracao } from '../../src/workerInclusaoGrupos.js'
+import { executarRemocaoIntegracao } from '../../src/workerGrupos.js'
+import { executarNotificacoesIntegracao } from '../../src/worker.js'
+import { comClienteIntegracao, executarControleIntegracao } from '../../src/controleIntegracao.js'
+import { criarTransporteWhatsAppSimulado } from '../../src/transporteWhatsAppSimulado.js'
+import { confirmarWorkerIntegracao } from '../../src/workersIntegracao.js'
+
+const tabelas = new Set([
+  'reservar_criacao_grupo_whatsapp_integracao','validar_primeiro_aluno_criacao_grupo_whatsapp_integracao',
+  'reivindicar_inclusao_integracao','reivindicar_remocao_integracao','reivindicar_notificacoes_integracao',
+  'processar_acessos_vencidos_integracao'
+])
+const escalares = new Set([
+  'verificar_execucao_integracao','criar_execucao_integracao','autorizar_executor_integracao',
+  'provisionar_fixture_integracao','previsualizar_limpeza_integracao','solicitar_encerramento_integracao','limpar_fixture_integracao',
+  'reservar_criacao_grupo_whatsapp_multipla_integracao','preparar_correlacao_criacao_whatsapp_integracao',
+  'marcar_inicio_criacao_grupo_whatsapp_integracao','marcar_falha_criacao_grupo_whatsapp_integracao',
+  'marcar_indeterminada_criacao_integracao','registrar_grupo_criado_integracao','localizar_efeito_criacao_integracao',
+  'recuperar_jid_criacao_integracao','reconciliar_criacao_integracao','reconciliar_inclusao_integracao',
+  'reconciliar_remocao_integracao','transicionar_inclusao_integracao','transicionar_remocao_integracao',
+  'transicionar_notificacao_integracao','finalizar_inclusao_integracao','finalizar_remocao_integracao',
+  'proxima_compensacao_integracao'
+])
+
+const literal = valor => {
+  if (valor === null) return 'null'
+  if (typeof valor === 'number' && Number.isSafeInteger(valor)) return String(valor)
+  assert.equal(typeof valor,'string')
+  return "'" + valor.replaceAll("'","''") + "'"
+}
+const ambiente = email => ({
+  SUPABASE_URL:'http://127.0.0.1:54321', INTEGRACAO_ORIGEM_AUTORIZADA:'http://127.0.0.1:54321', SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
+  INTEGRACAO_AUTH_EMAIL:email, INTEGRACAO_AUTH_PASSWORD:'fixture-local', INTEGRACAO_CONFIRMADA:'SIM'
+})
+
+export async function validarComposicaoWorkers({ consulta, administrador, titular, diretorio, iniciar, encerrar }) {
+  const admin = ambiente('admin@fixture.invalid')
+  const executor = ambiente('executor@fixture.invalid')
+  let aposMarcadorRemocao
+  // Ponte exclusiva deste ensaio. O SQL continua aplicando as ACLs e a identidade do papel dedicado.
+  const carregar = async () => (_url,_key,opcoes) => {
+    assert.equal(opcoes.auth.persistSession,false)
+    let ator
+    return {
+      auth: {
+        async signInWithPassword({ email }) {
+          ator = email === admin.INTEGRACAO_AUTH_EMAIL ? administrador : titular
+          return { data: { session: {}, user: { id: ator } } }
+        },
+        async signOut() { ator = null }
+      },
+      async rpc(nome,parametros) {
+        assert.ok(ator && (tabelas.has(nome) || escalares.has(nome)), 'RPC fora do contrato de teste.')
+        const argumentos = Object.entries(parametros).map(([chave,valor]) => {
+          assert.match(chave,/^p_[a-z_]+$/)
+          return chave+' => '+literal(valor)
+        }).join(',')
+        const chamada = `public.${nome}(${argumentos})`
+        const expressao = tabelas.has(nome) ? `select coalesce(json_agg(x),'[]') from ${chamada} x;`
+          : `select coalesce(to_jsonb(${chamada}),'null'::jsonb);`
+        try {
+          const data = JSON.parse(consulta(`set role magika_integracao;
+            set request.jwt.claims = ${literal(JSON.stringify({ sub:ator,role:'magika_integracao' }))};
+            ${expressao}`))
+          if (nome === 'transicionar_remocao_integracao' && parametros.p_fase === 'iniciar' && data === true) {
+            aposMarcadorRemocao?.()
+          }
+          return { data }
+        } catch {
+          return { error: { message:'RPC recusada na ponte local.' } }
+        }
+      }
+    }
+  }
+  const namespaceId = consulta('select id from integracao_privada.namespace_simulacao;')
+  const controle = (acao,execucaoId,...args) => executarControleIntegracao([acao,execucaoId,...args],admin,carregar)
+  const confirmar = (tipo,execucaoId,r) => confirmarWorkerIntegracao(tipo,{
+    ambiente:admin,execucaoId,operacaoId:r.operacaoId,observacaoId:r.observacaoId
+  },carregar)
+  const processarVencidos = execucaoId => comClienteIntegracao(executor, async cliente => {
+    const r = await cliente.rpc('processar_acessos_vencidos_integracao',{ p_execucao_id:execucaoId })
+    assert.equal(r.error,undefined)
+    return r.data
+  },carregar)
+
+  for (const maxParticipantes of [1,2]) {
+    const execucaoId = randomUUID()
+    await controle('criar',execucaoId,'Fixture composição de workers')
+    const recibo = await controle('provisionar',execucaoId)
+    assert.equal(recibo.status,'provisionada')
+    await assert.rejects(executarInclusaoIntegracao({ ambiente:executor,execucaoId,operacaoId:randomUUID(),
+      transporte:{ porta:1,token:randomBytes(32).toString('hex') } },carregar),/RPC restrita recusada/)
+    await controle('autorizar',execucaoId,titular,new Date(Date.now()+900_000).toISOString())
+    const adicionarAluno = () => JSON.parse(consulta(`
+      with aluno as (
+        insert into public.alunos(nome,telefone,execucao_integracao_id)
+          values ('Aluno worker adicional','+558191006660','${execucaoId}') returning id
+      ), matricula as (
+        insert into public.matriculas(aluno_id,curso_id,turma_id,produto_id,status,execucao_integracao_id)
+          select aluno.id,'${recibo.curso_id}','${recibo.turma_id}','${recibo.produto_id}','solicitada','${execucaoId}' from aluno
+          returning id,aluno_id
+      ), pagamento as (
+        insert into public.pagamentos(aluno_id,matricula_id,produto_id,valor,status,execucao_integracao_id)
+          select aluno_id,id,'${recibo.produto_id}',1,'aprovado','${execucaoId}' from matricula
+          returning id,aluno_id
+      ) select to_jsonb(pagamento) from pagamento;
+    `))
+    if (maxParticipantes===2) adicionarAluno()
+    const transporte = await iniciar(execucaoId)
+    try {
+      const trabalho = { ambiente:executor,execucaoId,transporte }
+      await assert.rejects(executarInclusaoIntegracao({ ...trabalho,ambiente:admin,operacaoId:randomUUID() },
+        carregar),/RPC restrita recusada/)
+      const journal = { diretorio,namespaceId,chave:randomBytes(32).toString('hex'),conta:'491760000000@s.whatsapp.net' }
+      const r = await executarCriacaoIntegracao({
+        ...trabalho,turmaId:recibo.turma_id,maxParticipantes,journal
+      },carregar)
+      assert.equal(r.status,'indeterminada')
+      const recuperado = await recuperarCriacaoIntegracao({...trabalho,operacaoId:r.operacaoId,journal},carregar)
+      assert.equal(recuperado.efeito.eventoId,r.eventoId)
+      assert.equal(await confirmar('criacao',execucaoId,r),'confirmado')
+      assert.equal(await confirmar('criacao',execucaoId,r),'confirmado')
+      if (maxParticipantes===1) {
+        const opPagamento = pagamento => consulta(`select id from public.operacoes_grupo_whatsapp
+          where execucao_integracao_id='${execucaoId}' and pagamento_id='${pagamento}' and acao='adicionar';`)
+        const incluir = async parametros => {
+          const mutacao = await executarInclusaoIntegracao({...trabalho,...parametros},carregar)
+          assert.equal(mutacao.status,'indeterminada')
+          assert.equal(await confirmar('inclusao',execucaoId,mutacao),'concluida')
+          return mutacao
+        }
+        await incluir({ operacaoId: opPagamento(recibo.pagamento_id) })
+        const inclusaoPosterior = opPagamento(adicionarAluno().id)
+        let falhaProxy
+        const proxy = createServer(async (req,res) => {
+          try {
+            const retorno = await fetch(`http://127.0.0.1:${transporte.porta}${req.url}`, {
+              method:'POST',headers:{ authorization:req.headers.authorization }, signal:AbortSignal.timeout(7000)
+            })
+            const dados = Buffer.from(await retorno.arrayBuffer())
+            if (req.url.endsWith('/adicionar')) {
+              assert.equal(retorno.status,200)
+              res.destroy()
+            } else {
+              res.writeHead(retorno.status,{ 'content-type':'application/json' })
+              res.end(dados)
+            }
+          } catch (erro) {
+            falhaProxy = erro
+            res.destroy()
+          }
+        })
+        proxy.listen(0,'127.0.0.1')
+        await once(proxy,'listening')
+        try {
+          const interrompida = await executarInclusaoIntegracao({ ...trabalho,operacaoId:inclusaoPosterior,
+            transporte:{ ...transporte,porta:proxy.address().port } },carregar)
+          if (falhaProxy) throw falhaProxy
+          assert.equal(interrompida.status,'indeterminada')
+          assert.equal(consulta(`select count(*) from integracao_privada.efeitos_mudanca_simulada
+            where operacao_id='${inclusaoPosterior}';`),'1')
+          const prova = await criarTransporteWhatsAppSimulado(transporte).observar(execucaoId,inclusaoPosterior)
+          assert.equal(await confirmar('inclusao',execucaoId,{ ...interrompida,observacaoId:prova.observacaoId }),'concluida')
+          console.log('Worker preservou o efeito e a operação indeterminada após perda da resposta da inclusão.')
+        } finally {
+          proxy.closeAllConnections()
+          await new Promise(resolve=>proxy.close(resolve))
+        }
+        const grupo = consulta(`select id from public.grupos_whatsapp where whatsapp_group_id='${r.grupoJid}';`)
+        const produto = consulta(`insert into public.produtos(curso_id,turma_id,nome,tipo,duracao_dias,execucao_integracao_id)
+          values ('${recibo.curso_id}','${recibo.turma_id}','Renovação worker','periodo_acesso',3,'${execucaoId}') returning id;`)
+        const aprovar = () => consulta(`insert into public.pagamentos(aluno_id,grupo_id,produto_id,valor,status,execucao_integracao_id)
+          values ('${recibo.aluno_id}','${grupo}','${produto}',1,'aprovado','${execucaoId}') returning id;`)
+        const renovacao = aprovar()
+        assert.equal(consulta(`select periodo_base_id is not null from public.operacoes_grupo_whatsapp where pagamento_id='${renovacao}';`),'t')
+        await incluir({ operacaoId: opPagamento(renovacao) })
+        consulta(`update public.periodos_acesso set inicio_em=inicio_em-interval '120 days',termina_em=termina_em-interval '120 days'
+          where execucao_integracao_id='${execucaoId}' and aluno_id='${recibo.aluno_id}';`)
+        await processarVencidos(execucaoId)
+        const remover = consulta(`select id from public.operacoes_grupo_whatsapp where execucao_integracao_id='${execucaoId}'
+          and aluno_id='${recibo.aluno_id}' and acao='remover' and status='pendente';`)
+        let pagamentoNovo
+        aposMarcadorRemocao = () => { pagamentoNovo = aprovar() }
+        const removida = await executarRemocaoIntegracao({...trabalho,operacaoId:remover},carregar)
+        aposMarcadorRemocao = undefined
+        assert.equal(removida.status,'indeterminada')
+        assert.ok(pagamentoNovo)
+        assert.equal(await confirmar('remocao',execucaoId,removida),'concluida')
+        await incluir({ compensacao:true })
+        assert.equal(consulta(`select count(*) from public.periodos_acesso where pagamento_id='${pagamentoNovo}';`),'1')
+        consulta(`insert into public.notificacoes(aluno_id,tipo,canal,status,chave_evento,mensagem,execucao_integracao_id)
+          values ('${recibo.aluno_id}','mensagem_manual','whatsapp','pendente',gen_random_uuid()::text,'Fixture','${execucaoId}');`)
+        const notificacoes = await executarNotificacoesIntegracao({ ambiente:executor,execucaoId,limite:50 },carregar)
+        assert.ok(notificacoes.enviadas>=1)
+      } else {
+        const periodo = JSON.parse(consulta(`select to_jsonb(p) from public.periodos_acesso p
+          where execucao_integracao_id='${execucaoId}' and aluno_id='${recibo.aluno_id}';`))
+        consulta(`update public.periodos_acesso set inicio_em=inicio_em-interval '120 days',
+          termina_em=termina_em-interval '120 days' where id='${periodo.id}';`)
+        await processarVencidos(execucaoId)
+        const operacaoId = consulta(`select id from public.operacoes_grupo_whatsapp where execucao_integracao_id='${execucaoId}'
+          and aluno_id='${recibo.aluno_id}' and acao='remover' and status='pendente';`)
+        // Estado controlado já aprovado. A fixture restaura a vigência depois do marcador.
+        aposMarcadorRemocao = () => consulta(`update public.periodos_acesso set status='ativo',
+          inicio_em=${literal(periodo.inicio_em)},termina_em=${literal(periodo.termina_em)} where id='${periodo.id}';`)
+        const removida = await executarRemocaoIntegracao({...trabalho,operacaoId},carregar)
+        aposMarcadorRemocao = undefined
+        assert.equal(await confirmar('remocao',execucaoId,removida),'concluida')
+        const reposicao = await executarInclusaoIntegracao({...trabalho,compensacao:true},carregar)
+        assert.equal(await confirmar('inclusao',execucaoId,reposicao),'concluida')
+        assert.equal(consulta(`select count(*) from public.periodos_acesso where aluno_id='${recibo.aluno_id}'
+          and execucao_integracao_id='${execucaoId}';`),'1')
+        assert.equal(consulta(`select p.termina_em=${literal(periodo.termina_em)} from public.periodos_acesso p
+          where p.id='${periodo.id}';`),'t')
+        console.log('Reinserção compensatória pelos workers preservou período e vencimento em estado controlado.')
+      }
+      assert.equal(await controle('encerrar',execucaoId),true)
+      assert.equal((await controle('previsualizar-limpeza',execucaoId)).permitida,true)
+      assert.equal((await controle('limpar-fixture',execucaoId)).status,'encerrada')
+    } finally {
+      await encerrar()
+    }
+  }
+  console.log('Composição dos entrypoints validada com Auth em ponte de testes, transporte persistente e SQL restrito.')
+}

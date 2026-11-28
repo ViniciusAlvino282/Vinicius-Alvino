@@ -120,6 +120,74 @@ begin
   raise notice 'B aprovado: nenhuma chamada repetida; nova reserva apenas apos reconciliacao conclusiva';
 end $$;
 
+savepoint antes_filtro_inclusao;
+do $$
+declare
+  grupo constant uuid := '77777777-7777-4777-8777-777777777701';
+  worker_a uuid := gen_random_uuid();
+  worker_b uuid := gen_random_uuid();
+  alvo uuid;
+  outra uuid;
+  reserva record;
+  token uuid;
+begin
+  insert into public.turmas_grupos_whatsapp (turma_id, grupo_whatsapp_id, ativo)
+  values ('33333333-3333-4333-8333-333333333301', grupo, true);
+
+  insert into public.operacoes_grupo_whatsapp (grupo_id, aluno_id, pagamento_id, matricula_id)
+  values (grupo, '11111111-1111-4111-8111-111111111101',
+    '66666666-6666-4666-8666-666666666601', '55555555-5555-4555-8555-555555555501')
+  on conflict (pagamento_id, grupo_id, acao) do update set agendada_para = now()
+  returning id into alvo;
+
+  insert into public.operacoes_grupo_whatsapp (grupo_id, aluno_id, pagamento_id, matricula_id)
+  values (grupo, '11111111-1111-4111-8111-111111111102',
+    '66666666-6666-4666-8666-666666666602', '55555555-5555-4555-8555-555555555502')
+  on conflict (pagamento_id, grupo_id, acao) do update set agendada_para = now()
+  returning id into outra;
+
+  begin
+    perform public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_a, gen_random_uuid(), 240);
+    raise exception 'UUID inexistente deveria falhar';
+  exception when raise_exception then
+    if sqlerrm not like '%inclus%o n%o encontrada%' then raise; end if;
+  end;
+
+  update public.operacoes_grupo_whatsapp
+  set status = 'indeterminada' where id = alvo;
+  if exists (select 1 from public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_a, alvo, 240)) then
+    raise exception 'Alvo indeterminado nao pode ser reivindicado';
+  end if;
+
+  -- Fixture local: restaura o alvo para provar a selecao entre dois itens elegiveis.
+  update public.operacoes_grupo_whatsapp set status = 'pendente' where id = alvo;
+  select * into strict reserva from public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_a, alvo, 240);
+  token := reserva.lease_token;
+  if reserva.operacao_id is distinct from alvo or token is null or reserva.lease_expires_at <= now() then
+    raise exception 'Reserva nao corresponde ao alvo ou lease invalido';
+  end if;
+
+  if exists (select 1 from public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_b, alvo, 240))
+     or not exists (
+       select 1 from public.operacoes_grupo_whatsapp
+       where id = alvo and status = 'processando' and worker_id = worker_a and lease_token = token
+     )
+     or not exists (
+       select 1 from public.operacoes_grupo_whatsapp
+       where id = outra and status = 'pendente' and worker_id is null and lease_token is null and tentativas = 0
+     ) then
+    raise exception 'Outro dono obteve o lease ou o item nao solicitado foi alterado';
+  end if;
+
+  -- Demonstra que o outro item permaneceu elegivel e tinha de ser pedido pelo proprio UUID.
+  select * into strict reserva from public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_b, outra, 240);
+  if reserva.operacao_id is distinct from outra or reserva.lease_token is null then
+    raise exception 'O outro item deveria ser elegivel com seu proprio UUID';
+  end if;
+  raise notice 'Inclusao aprovada: filtro exclusivo entre dois itens elegiveis e lease ativo preservado';
+end $$;
+rollback to savepoint antes_filtro_inclusao;
+
 -- Inclusao e remocao nao persistem um marcador de inicio externo neste contrato.
 -- A mesma protecao conservadora deve valer com lease vencido nas duas filas.
 do $$

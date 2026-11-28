@@ -1,8 +1,15 @@
 node_modules/
 .env
 auth_info_baileys/
+auth_info_baileys[-_.]*
 saida/
 .env.*
 !.env.example
 *.log
 npm-debug.log*
+
+.magika-criacao-journal/
+
+*.bak
+/supabase/.branches/
+/supabase/.temp/

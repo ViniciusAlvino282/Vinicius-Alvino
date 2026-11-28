@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { executarCriacaoGrupo } from './fluxoCriacaoGrupo.js'
+import { pathToFileURL } from 'node:url'
+export { executarCriacaoIntegracao, recuperarCriacaoIntegracao } from './workersIntegracao.js'
+
+const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
 
 const modo = (process.env.WORKER_CRIACAO_MODE || 'SIMULACAO')
   .trim()
@@ -9,13 +13,25 @@ const modo = (process.env.WORKER_CRIACAO_MODE || 'SIMULACAO')
 const turmaId = (process.env.WORKER_CRIACAO_TURMA_ID || '').trim()
 const workerId = randomUUID()
 
+function lerMaxParticipantes() {
+  const max = Number(process.env.WORKER_CRIACAO_MAX_PARTICIPANTES ?? '1')
+  if (!Number.isInteger(max) || max < 1 || max > 5) {
+    throw new Error('WORKER_CRIACAO_MAX_PARTICIPANTES deve ser um inteiro de 1 a 5.')
+  }
+  return max
+}
+
 function exigirUuid(valor, campo) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor || '')) {
     throw new Error(`${campo} precisa ser um UUID valido.`)
   }
 }
 
-function criarRepositorioSimulado() {
+function criarRepositorioSimulado(maxParticipantes) {
+  const participantes = Array.from({ length: maxParticipantes }, (_, i) => ({
+    aluno_id: `00000000-0000-4000-8000-00000000000${i + 3}`,
+    jid: `558199999000${i}@s.whatsapp.net`
+  }))
   const participanteJid = '5581999990000@s.whatsapp.net'
   return {
     async buscarGrupoDaTurma() {
@@ -28,6 +44,7 @@ function criarRepositorioSimulado() {
         leaseToken: '00000000-0000-4000-8000-000000000002',
         primeiroAlunoId: '00000000-0000-4000-8000-000000000003',
         primeiroParticipanteJid: participanteJid,
+        participantes,
         nomeGrupo: 'Curso demonstrativo - Turma simulada'
       }
     },
@@ -40,7 +57,7 @@ function criarRepositorioSimulado() {
     },
     async marcarInicio() { return true },
     async registrarGrupoCriado() { return true },
-    async confirmarCriacao() { return true },
+    async confirmarCriacao({ multipla }) { return multipla ? 'confirmado' : true },
     async marcarFalha() { return true },
     async marcarIndeterminada() { return true }
   }
@@ -48,13 +65,18 @@ function criarRepositorioSimulado() {
 
 function criarAdapterSimulado() {
   const grupoJid = '120363000000000001@g.us'
-  const participanteJid = '5581999990000@s.whatsapp.net'
+  let participantesIniciais = []
+  let nomeGrupo
 
   return {
+    identificarAdministrador() { return { jid: '5581999999999@s.whatsapp.net', papel: 'admin' } },
+    async resolverParticipantesIniciais(participantes) { return participantes },
     async validarDisponibilidade() {
       return true
     },
     async criarGrupo(subject, participantes) {
+      nomeGrupo = subject
+      participantesIniciais = participantes
       console.log('[MOCK] groupCreate chamado:', {
         subject,
         quantidadeParticipantesIniciais: participantes.length
@@ -62,17 +84,19 @@ function criarAdapterSimulado() {
       return { id: grupoJid, subject }
     },
     async consultarGrupo(id) {
-      console.log('[MOCK] groupMetadata consultado:', id)
+      console.log('[MOCK] groupMetadata consultado')
       return {
         id,
-        subject: 'Curso demonstrativo - Turma simulada',
-        participants: [{ id: participanteJid }]
+        subject: nomeGrupo,
+        addressingMode: 'pn',
+        size: participantesIniciais.length,
+        participants: participantesIniciais.map(id => ({ id }))
       }
     }
   }
 }
 
-async function executarSimulacao() {
+async function executarSimulacao(maxParticipantes) {
   console.log('WORKER DE CRIACAO DE GRUPOS - SIMULACAO')
   console.log('Supabase remoto: nao utilizado')
   console.log('WhatsApp/Baileys: nao iniciado')
@@ -81,8 +105,9 @@ async function executarSimulacao() {
   const resultado = await executarCriacaoGrupo({
     turmaId: turmaId || '00000000-0000-4000-8000-000000000010',
     nomeGrupo: 'Curso demonstrativo - Turma simulada',
+    maxParticipantes,
     adapter: criarAdapterSimulado(),
-    repositorio: criarRepositorioSimulado()
+    repositorio: criarRepositorioSimulado(maxParticipantes)
   })
 
   console.log('Resultado simulado:', JSON.stringify(resultado, null, 2))
@@ -91,23 +116,26 @@ async function executarSimulacao() {
   }
 }
 
-async function executarProducao() {
+async function executarProducao(maxParticipantes) {
   exigirUuid(turmaId, 'WORKER_CRIACAO_TURMA_ID')
 
   if (
     process.env.WORKER_CRIACAO_CONFIRMA_WHATSAPP !== 'SIM' ||
     process.env.WORKER_CONFIRMA_PRODUCAO !== 'SIM' ||
-    process.env.WA_DEDICADO_CONFIRMADO !== 'SIM'
+    !(
+    process.env.WA_DEDICADO_CONFIRMADO === 'SIM' ||
+    process.env.WA_PESSOAL_AUTORIZADO === 'SIM'
+  )
   ) {
     throw new Error(
-      'Execucao bloqueada. Exija confirmacao explicita e uma sessao WhatsApp dedicada.'
+      'Execucao bloqueada. Exija confirmacao explicita e uma sessao WhatsApp autorizada.'
     )
   }
 
   const authDir = (process.env.WA_AUTH_DIR || '').trim()
   if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
     throw new Error(
-      'WA_AUTH_DIR deve apontar para uma pasta absoluta de uma sessao dedicada.'
+      'WA_AUTH_DIR deve apontar para uma pasta absoluta da sessao autorizada.'
     )
   }
 
@@ -132,6 +160,11 @@ async function executarProducao() {
   const repositorio = createSupabaseGroupCreationRepository({ supabase, workerId })
   const wa = createWhatsApp()
   const adapter = createBaileysGroupCreationAdapter(wa)
+  const { criarCorrelacaoOperacional } = await import('./correlacaoCriacaoGrupo.js')
+  const correlacao = criarCorrelacaoOperacional({ supabase, workerId, ambiente: 'PRODUCAO', adapter })
+  const encerrar = () => wa.stop().catch(() => { process.exitCode = 1 })
+  process.once('SIGINT', encerrar)
+  process.once('SIGTERM', encerrar)
 
   console.log('WORKER DE CRIACAO DE GRUPOS - PRODUCAO')
   console.log('Turma:', turmaId)
@@ -144,7 +177,9 @@ async function executarProducao() {
     const resultado = await executarCriacaoGrupo({
       turmaId,
       nomeGrupo: process.env.WORKER_CRIACAO_NOME_GRUPO || undefined,
+      maxParticipantes,
       adapter,
+      correlacao,
       repositorio
     })
 
@@ -154,26 +189,34 @@ async function executarProducao() {
       process.exitCode = 1
     }
   } finally {
-    wa.stop()
+    process.off('SIGINT', encerrar)
+    process.off('SIGTERM', encerrar)
+    await wa.stop()
   }
 }
 
 async function main() {
-  if (!['SIMULACAO', 'PRODUCAO'].includes(modo)) {
-    throw new Error('WORKER_CRIACAO_MODE deve ser SIMULACAO ou PRODUCAO.')
+  if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(modo)) {
+    throw new Error('WORKER_CRIACAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
+  }
+
+  if (modo === 'INTEGRACAO') {
+    throw new Error('INTEGRACAO bloqueada ate existir autorizacao de banco restrita por execucao.')
   }
 
   console.log('Worker ID:', workerId)
 
   if (modo === 'SIMULACAO') {
-    await executarSimulacao()
+    await executarSimulacao(lerMaxParticipantes())
     return
   }
 
-  await executarProducao()
+  await executarProducao(lerMaxParticipantes())
 }
 
-main().catch(erro => {
-  console.error('Erro no worker de criacao de grupos:', erro.message)
-  process.exitCode = 1
-})
+if (entradaDireta) {
+  main().catch(erro => {
+    console.error('Erro no worker de criacao de grupos:', erro.message)
+    process.exitCode = 1
+  })
+}

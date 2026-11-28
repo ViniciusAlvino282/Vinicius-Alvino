@@ -1,5 +1,11 @@
+export class ErroResolucaoIdentidade extends Error {
+  constructor(codigo, mensagem) {
+    super(mensagem)
+    this.codigo = codigo
+  }
+}
 
-function normalizarJid(valor) {
+export function normalizarJid(valor) {
   if (typeof valor !== 'string') {
     return null
   }
@@ -30,100 +36,28 @@ function normalizarJid(valor) {
 
   const usuario = usuarioOriginal.replace(/:\d+$/, '')
 
-  if (!usuario || !/^[a-zA-Z0-9._-]+$/.test(usuario)) {
+  if (!(servidor === 'g.us' ? /^\d+(?:-\d+)?$/ : servidor === 'lid' ? /^\d+$/ : /^[1-9]\d{7,14}$/).test(usuario)) {
     return null
   }
 
   return `${usuario}@${servidor}`
 }
 
-function normalizarTelefone(valor) {
-  if (typeof valor !== 'string' && typeof valor !== 'number') {
-    return null
-  }
-
-  const texto = String(valor).trim()
-
-  if (!texto || /@lid/i.test(texto)) {
-    return null
-  }
-
-  let valorTelefone = texto
-
+export function normalizarTelefone(valor) {
+  if (typeof valor !== 'string') return null
+  const texto = valor.trim()
   if (texto.includes('@')) {
     const jid = normalizarJid(texto)
-
-    if (!jid || !jid.endsWith('@s.whatsapp.net')) {
-      return null
-    }
-
-    valorTelefone = jid.split('@')[0]
+    return jid?.endsWith('@s.whatsapp.net') ? jid.split('@')[0] : null
   }
-
-  // Aceita somente números e formatação telefônica convencional.
-  // Rejeita letras, asteriscos e outros caracteres suspeitos.
-  if (!/^\+?[\d\s().-]+$/.test(valorTelefone)) {
-    return null
-  }
-
-  const digitos = valorTelefone.replace(/\D/g, '')
-
-  if (!digitos) {
-    return null
-  }
-
-  let telefone = digitos
-
-  if (telefone.length === 10 || telefone.length === 11) {
-    telefone = `55${telefone}`
-  }
-
-  // Somente números brasileiros com DDI, DDD e número local.
-  if (
-    !telefone.startsWith('55') ||
-    ![12, 13].includes(telefone.length)
-  ) {
-    return null
-  }
-
-  const ddd = Number(telefone.slice(2, 4))
-
-  if (ddd < 11 || ddd > 99) {
-    return null
-  }
-
-  return telefone
+  if (!/^\+?[\d\s().-]+$/.test(texto)) return null
+  const digitos = texto.replace(/\D/g, '')
+  return /^[1-9]\d{7,14}$/.test(digitos) ? digitos : null
 }
 
 function telefonesEquivalentes(valor) {
   const telefone = normalizarTelefone(valor)
-
-  if (!telefone) return []
-
-  const formatos = new Set([telefone])
-
-  // Brasil: 55 + DDD + número móvel com nono dígito.
-  if (
-    telefone.length === 13 &&
-    telefone.startsWith('55') &&
-    telefone[4] === '9'
-  ) {
-    formatos.add(
-      telefone.slice(0, 4) + telefone.slice(5)
-    )
-  }
-
-  // Brasil: 55 + DDD + número sem nono dígito.
-  if (
-    telefone.length === 12 &&
-    telefone.startsWith('55')
-  ) {
-    formatos.add(
-      telefone.slice(0, 4) + '9' + telefone.slice(4)
-    )
-  }
-
-  return [...formatos]
+  return telefone ? [telefone] : []
 }
 
 function telefonesDoParticipante(participante) {
@@ -239,7 +173,7 @@ export function createBaileysGroupAdapter(wa) {
   function validarJidGrupo(groupJid) {
     const jid = normalizarJid(groupJid)
 
-    if (!jid || !jid.endsWith('@g.us')) {
+    if (!jid || !jid.endsWith('@g.us') || /^mg-int-/i.test(jid)) {
       throw new Error('Identificador do grupo inválido.')
     }
 
@@ -310,7 +244,8 @@ export function createBaileysGroupAdapter(wa) {
 
     // Consulta o vínculo PN/LID usando a API do próprio Baileys.
     if (typeof sock.onWhatsApp !== 'function') {
-      throw new Error(
+      throw new ErroResolucaoIdentidade(
+        'api_resolucao_indisponivel',
         'A versão do Baileys não disponibiliza onWhatsApp().'
       )
     }
@@ -320,7 +255,8 @@ export function createBaileysGroupAdapter(wa) {
     const contatos = await sock.onWhatsApp(telefoneConsulta)
 
     if (!Array.isArray(contatos)) {
-      throw new Error(
+      throw new ErroResolucaoIdentidade(
+        'resposta_resolucao_invalida',
         'O WhatsApp não retornou dados para o telefone consultado.'
       )
     }
@@ -352,7 +288,10 @@ export function createBaileysGroupAdapter(wa) {
     })
 
     if (contatosCorrespondentes.length !== 1) {
-      throw new Error(
+      throw new ErroResolucaoIdentidade(
+        contatosCorrespondentes.length > 1
+          ? 'multiplos_contatos_correspondentes'
+          : contatos.length === 0 ? 'nenhum_contato_retornado' : 'nenhum_pn_correspondente',
         'Não foi possível confirmar um vínculo único entre o telefone e o contato WhatsApp.'
       )
     }
@@ -362,7 +301,8 @@ export function createBaileysGroupAdapter(wa) {
     const lid = normalizarJid(contato.lid)
 
     if (!participantPn) {
-      throw new Error(
+      throw new ErroResolucaoIdentidade(
+        'pn_invalido',
         'O WhatsApp não retornou um identificador PN válido.'
       )
     }
@@ -373,14 +313,16 @@ export function createBaileysGroupAdapter(wa) {
         telefoneConsulta
       )
     ) {
-      throw new Error(
+      throw new ErroResolucaoIdentidade(
+        'pn_nao_correspondente',
         'O identificador PN retornado não corresponde ao telefone consultado.'
       )
     }
 
     if (metadata.addressingMode === 'lid') {
       if (!lid || !lid.endsWith('@lid')) {
-        throw new Error(
+        throw new ErroResolucaoIdentidade(
+          'lid_ausente_ou_invalido',
           'O grupo utiliza addressingMode LID, mas o WhatsApp não retornou um LID válido para o participante.'
         )
       }
@@ -409,10 +351,11 @@ export function createBaileysGroupAdapter(wa) {
   async function consultarGrupo(
     groupJid,
     telefone,
-    participanteId = null
+    participanteId = null,
+    { aoComparar } = {}
   ) {
-    const sock = socket()
     const grupoNormalizado = validarJidGrupo(groupJid)
+    const sock = socket()
 
     const metadata = await sock.groupMetadata(grupoNormalizado)
 
@@ -429,6 +372,7 @@ export function createBaileysGroupAdapter(wa) {
       metadata
     )
 
+    aoComparar?.()
     const formatosAlvo = new Set(
       telefonesEquivalentes(resolucao.participantPn)
     )
@@ -548,7 +492,7 @@ export function createBaileysGroupAdapter(wa) {
         .filter(Boolean)
     )
 
-    const bot = participantes.find(participante =>
+    const bots = participantes.filter(participante =>
       identificadoresDoParticipante(participante)
         .some(id => idsBot.has(id))
     )
@@ -559,6 +503,12 @@ export function createBaileysGroupAdapter(wa) {
         identificadoresDoParticipante(participante)
           .some(id => id.endsWith('@lid'))
     ).length
+
+    const formatoId = resolucao.addressingMode === 'lid' ? /^\d+@lid$/ : /^\d+@s\.whatsapp\.net$/
+    const idsNoModo = participantes.map(participante => {
+      const ids = new Set(identificadoresDoParticipante(participante).filter(id => formatoId.test(id)))
+      return ids.size === 1 ? ids.values().next().value : null
+    })
 
     return {
       quantidade: participantes.length,
@@ -574,7 +524,7 @@ export function createBaileysGroupAdapter(wa) {
       identificacaoAmbigua,
       conflitoIdentificacao,
       participantesSemTelefone,
-      botAdministrador: Boolean(bot?.admin),
+      botAdministrador: bots.length === 1 && ['admin', 'superadmin'].includes(bots[0].admin),
       participanteIdentificado,
 
       // PN telefônico associado ao contato.
@@ -587,7 +537,14 @@ export function createBaileysGroupAdapter(wa) {
         ? resolucao.participantId
         : null,
 
-      addressingMode: resolucao.addressingMode
+      addressingMode: resolucao.addressingMode,
+      alvoConfirmadoNoModo: Boolean(participanteIdentificado &&
+        identificadoresDoParticipante(participanteIdentificado).includes(resolucao.participantId)),
+      listaComparavelNoModo: Number.isInteger(metadata.size) &&
+        metadata.size === participantes.length &&
+        participantes.length > 0 &&
+        idsNoModo.every(Boolean) &&
+        new Set(idsNoModo).size === participantes.length
     }
   }
 
@@ -596,8 +553,8 @@ export function createBaileysGroupAdapter(wa) {
     participantId,
     { onMutationStart } = {}
   ) {
-    const sock = socket()
     const grupoNormalizado = validarJidGrupo(groupJid)
+    const sock = socket()
 
     const jidTelefone = normalizarJid(participantId)
 
@@ -686,7 +643,7 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    onMutationStart?.()
+    await onMutationStart?.()
 
     return sock.groupParticipantsUpdate(
       grupoNormalizado,
@@ -707,8 +664,8 @@ export function createBaileysGroupAdapter(wa) {
     participantId,
     { onMutationStart } = {}
   ) {
-    const sock = socket()
     const grupoNormalizado = validarJidGrupo(groupJid)
+    const sock = socket()
 
     const jidTelefone = normalizarJid(participantId)
 
@@ -786,7 +743,7 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    onMutationStart?.()
+    await onMutationStart?.({ addressingMode: resolucao.addressingMode })
 
     return sock.groupParticipantsUpdate(
       grupoNormalizado,

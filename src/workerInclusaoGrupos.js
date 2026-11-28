@@ -1,9 +1,15 @@
 
 import { randomUUID } from 'node:crypto'
+import { simularMutacaoGrupo } from './simulacaoMutacaoGrupo.js'
 import { isAbsolute } from 'node:path'
-import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
-import { createBaileysGroupAdapter } from './baileysGrupos.js'
+import { transicionarMutacao } from './mutacaoWhatsApp.js'
+import { createBaileysGroupAdapter, normalizarTelefone } from './baileysGrupos.js'
+import { identificarResultadoBaileys, resumirErroInclusao, resumirRetornoBaileys } from './diagnosticoInclusaoBaileys.js'
+import { pathToFileURL } from 'node:url'
+import { executarMutacaoIntegracao } from './workersIntegracao.js'
+export const executarInclusaoIntegracao = (opcoes, carregarCliente) => executarMutacaoIntegracao('inclusao',opcoes,carregarCliente)
+
+const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
 
 const env = process.env
 
@@ -12,33 +18,13 @@ const mode = (env.WORKER_INCLUSAO_MODE || 'SIMULACAO')
   .toUpperCase()
 
 const limit = Number.parseInt(env.WORKER_INCLUSAO_LIMIT || '1', 10)
-const operacaoId = (env.WORKER_INCLUSAO_OPERACAO_ID || '').trim()
+let operacaoId = (env.WORKER_INCLUSAO_OPERACAO_ID || '').trim().toLowerCase()
+const consumirCompensacoes = env.WORKER_INCLUSAO_COMPENSACOES === 'SIM'
 const workerId = randomUUID()
 
 function sair(mensagem) {
   console.error(mensagem)
   process.exit(1)
-}
-
-function normalizarTelefone(valor) {
-  if (!valor) return null
-
-  const digitos = String(valor)
-    .split('@')[0]
-    .split(':')[0]
-    .replace(/\D/g, '')
-
-  if (!digitos) return null
-
-  if (digitos.length === 10 || digitos.length === 11) {
-    return `55${digitos}`
-  }
-
-  if (digitos.length < 10 || digitos.length > 15) {
-    return null
-  }
-
-  return digitos
 }
 
 function criarJidTelefone(valor) {
@@ -91,229 +77,46 @@ function mascararIdentificador(valor) {
 // Converte o retorno do Baileys para um formato seguro de registro.
 // Limita profundidade, quantidade de campos e tamanho das strings.
 // Preserva attrs.error e mascara identificadores pessoais.
-function resumirValorSeguro(
-  valor,
-  profundidade = 0,
-  vistos = new WeakSet(),
-  chaveAtual = ''
-) {
-  if (valor === null || valor === undefined) return null
-
-  const camposSensíveis =
-    /authorization|token|secret|password|credential|private.?key|session|cookie|qr/i
-
-  const camposIdentificadores =
-    /(^jid$|remote.?jid|participant.*(jid|pn|lid)|sender.*(jid|pn|lid)|phone|telefone|^lid$)/i
-
-  if (camposSensíveis.test(chaveAtual)) {
-    return '[REDACTED]'
+if (entradaDireta) {
+  if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
+    sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO ou PRODUCAO.')
   }
 
-  if (typeof valor === 'string') {
-    if (
-      camposIdentificadores.test(chaveAtual) ||
-      /@s\.whatsapp\.net$|@lid$/i.test(valor)
-    ) {
-      return mascararIdentificador(valor)
-    }
-
-    return valor.slice(0, 1000)
+  if (!Number.isInteger(limit) || limit !== 1) {
+    sair('WORKER_INCLUSAO_LIMIT deve ser exatamente 1.')
   }
 
   if (
-    typeof valor === 'number' ||
-    typeof valor === 'boolean'
+    mode === 'PRODUCAO' && !(consumirCompensacoes && !operacaoId) &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
   ) {
-    return valor
+    sair('Informe um WORKER_INCLUSAO_OPERACAO_ID válido.')
   }
 
-  if (typeof valor === 'bigint') {
-    return valor.toString()
+  if (
+    mode === 'PRODUCAO' &&
+    (
+      env.WORKER_INCLUSAO_CONFIRMA_ADICAO !== 'SIM' ||
+      env.WORKER_CONFIRMA_PRODUCAO !== 'SIM'
+    )
+  ) {
+    sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
   }
 
-  if (typeof valor !== 'object') {
-    return String(valor)
-  }
+  if (mode === 'PRODUCAO') {
+    const authDir = (env.WA_AUTH_DIR || '').trim()
 
-  if (Buffer.isBuffer(valor)) {
-    return {
-      tipo: 'Buffer',
-      bytes: valor.length
-    }
-  }
-
-  if (ArrayBuffer.isView(valor)) {
-    return {
-      tipo: valor.constructor.name,
-      bytes: valor.byteLength
-    }
-  }
-
-  if (profundidade >= 5) {
-    return '[Limite de profundidade]'
-  }
-
-  if (vistos.has(valor)) {
-    return '[Referência circular]'
-  }
-
-  vistos.add(valor)
-
-  if (valor instanceof Error) {
-    return {
-      tipo: 'Error',
-      nome: valor.name,
-      mensagem: valor.message,
-      codigo: valor.code ?? null,
-      status: valor.status ?? null
-    }
-  }
-
-  if (Array.isArray(valor)) {
-    return valor
-      .slice(0, 20)
-      .map(item =>
-        resumirValorSeguro(
-          item,
-          profundidade + 1,
-          vistos
-        )
-      )
-  }
-
-  const resultado = {}
-
-  for (const chave of Object.keys(valor).slice(0, 30)) {
-    if (camposSensíveis.test(chave)) {
-      resultado[chave] = '[REDACTED]'
-      continue
+    if (!(env.WA_DEDICADO_CONFIRMADO === 'SIM' || env.WA_PESSOAL_AUTORIZADO === 'SIM')) {
+      sair('Produção bloqueada. Defina WA_DEDICADO_CONFIRMADO=SIM para um número dedicado ou WA_PESSOAL_AUTORIZADO=SIM para uma conta pessoal explicitamente autorizada.')
     }
 
-    try {
-      resultado[chave] = resumirValorSeguro(
-        valor[chave],
-        profundidade + 1,
-        vistos,
-        chave
-      )
-    } catch {
-      resultado[chave] = '[Não foi possível ler o campo]'
+    if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+      sair('Produção bloqueada. WA_AUTH_DIR deve apontar para um diretório absoluto da sessão autorizada.')
     }
-  }
-
-  return resultado
-}
-
-function resumirRetornoBaileys(retorno) {
-  if (!Array.isArray(retorno)) {
-    return {
-      formato_retorno: typeof retorno,
-      retorno_valido: false,
-      detalhes: resumirValorSeguro(retorno)
-    }
-  }
-
-  return {
-    formato_retorno: 'array',
-    retorno_valido: true,
-    detalhes: retorno.map(item => ({
-      jid: mascararIdentificador(item?.jid),
-      status: item?.status ?? null,
-      content: resumirValorSeguro(item?.content)
-    }))
   }
 }
 
-// Para uma inclusão individual, exige exatamente um item de retorno.
-// Somente status 200, sem indicação de erro, é aceito como sucesso inicial.
-// A confirmação definitiva depende da consulta posterior dos participantes.
-function identificarResultadoBaileys(retorno) {
-  if (!Array.isArray(retorno) || retorno.length !== 1) {
-    return {
-      confirmado: false,
-      motivo: 'Baileys não retornou exatamente um resultado para o participante solicitado.'
-    }
-  }
-
-  const item = retorno[0]
-
-  if (!item || typeof item !== 'object') {
-    return {
-      confirmado: false,
-      motivo: 'Baileys retornou um resultado em formato inválido.'
-    }
-  }
-
-  const status = Number(item.status)
-
-  const erroInformado =
-    item.content?.attrs?.error ??
-    item.content?.attrs?.code ??
-    null
-
-  if (status !== 200 || erroInformado !== null) {
-    return {
-      confirmado: false,
-      motivo: `WhatsApp não confirmou a inclusão. Status: ${item.status ?? 'indefinido'}.`
-    }
-  }
-
-  return {
-    confirmado: true,
-    motivo: 'Baileys retornou um único status 200 sem indicação de erro. Aguardando confirmação pela consulta dos participantes.'
-  }
-}
-
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO ou PRODUCAO.')
-}
-
-if (!Number.isInteger(limit) || limit !== 1) {
-  sair('WORKER_INCLUSAO_LIMIT deve ser exatamente 1.')
-}
-
-if (
-  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
-) {
-  sair('Informe um WORKER_INCLUSAO_OPERACAO_ID válido.')
-}
-
-if (
-  mode === 'PRODUCAO' &&
-  (
-    env.WORKER_INCLUSAO_CONFIRMA_ADICAO !== 'SIM' ||
-    env.WORKER_CONFIRMA_PRODUCAO !== 'SIM'
-  )
-) {
-  sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
-}
-
-if (mode === 'PRODUCAO') {
-  const authDir = (env.WA_AUTH_DIR || '').trim()
-
-  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
-    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
-  }
-
-  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
-    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
-  }
-}
-
-const supabaseUrl = env.SUPABASE_URL
-const supabaseKey = env.SUPABASE_SECRET_KEY
-
-if (!supabaseUrl || !supabaseKey) {
-  sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
-}
-
-const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false
-  }
-})
-
+let supabase
 let wa = null
 let adapter = null
 let encerrando = false
@@ -385,7 +188,7 @@ async function validarBancoAntesDaInclusao(op) {
     !grupo.autorizado ||
     grupo.disponivel_no_whatsapp !== true ||
     grupo.modo_operacao !== 'operacao_controlada' ||
-    !grupo.whatsapp_group_id?.endsWith('@g.us')
+    !/^\d+(?:-\d+)?@g\.us$/.test(grupo.whatsapp_group_id)
   ) {
     return { valido: false, motivo: 'Grupo não está autorizado para operação neste momento.' }
   }
@@ -405,111 +208,6 @@ async function validarBancoAntesDaInclusao(op) {
   if (!telefone) return { valido: false, motivo: 'Telefone do aluno inválido.' }
   if (op.aluno_telefone && normalizarTelefone(op.aluno_telefone) !== telefone) {
     return { valido: false, motivo: 'O telefone do aluno foi alterado após a criação da operação.' }
-  }
-
-  let duracaoContratada = null
-
-  if (op.tipo_concessao === 'primeira_concessao') {
-    if (!op.pagamento_id || !op.matricula_id || op.periodo_origem_id) {
-      return { valido: false, motivo: 'Primeira concessão exige pagamento e matrícula, sem período de origem.' }
-    }
-
-    const { data: pagamento, error: erroPagamento } = await supabase
-      .from('pagamentos')
-      .select('id, aluno_id, produto_id, matricula_id, status, duracao_dias_contratada')
-      .eq('id', op.pagamento_id)
-      .maybeSingle()
-    if (erroPagamento) throw erroPagamento
-
-    const { data: matricula, error: erroMatricula } = await supabase
-      .from('matriculas')
-      .select('id, aluno_id, turma_id, produto_id, status')
-      .eq('id', op.matricula_id)
-      .maybeSingle()
-    if (erroMatricula) throw erroMatricula
-
-    if (
-      !pagamento || pagamento.aluno_id !== op.aluno_id ||
-      pagamento.matricula_id !== op.matricula_id || pagamento.status !== 'aprovado' ||
-      !matricula || matricula.aluno_id !== op.aluno_id ||
-      matricula.status !== 'ativa' || !matricula.turma_id
-    ) {
-      return { valido: false, motivo: 'Pagamento ou matrícula não corresponde aos requisitos da primeira concessão.' }
-    }
-
-    const { data: vinculo, error: erroVinculo } = await supabase
-      .from('turmas_grupos_whatsapp')
-      .select('turma_id')
-      .eq('turma_id', matricula.turma_id)
-      .eq('grupo_whatsapp_id', op.grupo_id)
-      .eq('ativo', true)
-      .maybeSingle()
-    if (erroVinculo) throw erroVinculo
-    if (!vinculo) return { valido: false, motivo: 'Grupo não está relacionado ativamente à turma da matrícula.' }
-
-    duracaoContratada = pagamento.duracao_dias_contratada
-    if (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0) {
-      const produtoId = pagamento.produto_id || matricula.produto_id
-      if (!produtoId) return { valido: false, motivo: 'Produto não encontrado para determinar a duração contratada.' }
-      const { data: produto, error: erroProduto } = await supabase
-        .from('produtos').select('duracao_dias').eq('id', produtoId).maybeSingle()
-      if (erroProduto) throw erroProduto
-      duracaoContratada = produto?.duracao_dias
-    }
-  }
-
-  if (op.tipo_concessao === 'renovacao') {
-    if (!op.pagamento_id || op.matricula_id || op.periodo_origem_id) {
-      return { valido: false, motivo: 'Renovação exige pagamento sem matrícula e sem período de origem.' }
-    }
-
-    const { data: pagamento, error: erroPagamento } = await supabase
-      .from('pagamentos')
-      .select('id, aluno_id, produto_id, grupo_id, matricula_id, status, duracao_dias_contratada')
-      .eq('id', op.pagamento_id)
-      .maybeSingle()
-    if (erroPagamento) throw erroPagamento
-    if (
-      !pagamento || pagamento.aluno_id !== op.aluno_id ||
-      (pagamento.grupo_id && pagamento.grupo_id !== op.grupo_id) ||
-      pagamento.matricula_id !== null || pagamento.status !== 'aprovado' ||
-      !pagamento.produto_id
-    ) {
-      return { valido: false, motivo: 'Pagamento da renovação inválido ou não aprovado.' }
-    }
-
-    const { data: produto, error: erroProduto } = await supabase
-      .from('produtos').select('id, tipo, duracao_dias').eq('id', pagamento.produto_id).maybeSingle()
-    if (erroProduto) throw erroProduto
-    if (!produto || produto.tipo !== 'periodo_acesso') {
-      return { valido: false, motivo: 'Produto da renovação não é do tipo periodo_acesso.' }
-    }
-
-    duracaoContratada = pagamento.duracao_dias_contratada
-    if (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0) {
-      duracaoContratada = produto.duracao_dias
-    }
-
-    if (!op.periodo_base_id) {
-      return { valido: false, motivo: 'Renovação sem período-base explícito retornado pela RPC.' }
-    }
-
-    const { data: periodoBase, error: erroPeriodoBase } = await supabase
-      .from('periodos_acesso')
-      .select('id, termina_em, status')
-      .eq('id', op.periodo_base_id)
-      .eq('aluno_id', op.aluno_id)
-      .eq('grupo_id', op.grupo_id)
-      .maybeSingle()
-    if (erroPeriodoBase) throw erroPeriodoBase
-
-    if (
-      !periodoBase ||
-      !['ativo', 'agendado'].includes(periodoBase.status) ||
-      new Date(periodoBase.termina_em).getTime() <= Date.now()
-    ) {
-      return { valido: false, motivo: 'O período-base da renovação não está mais vigente; reconcilie a operação.' }
-    }
   }
 
   if (op.tipo_concessao === 'reinsercao') {
@@ -533,110 +231,57 @@ async function validarBancoAntesDaInclusao(op) {
     }
   }
 
-  if (
-    op.tipo_concessao !== 'reinsercao' &&
-    (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0)
-  ) {
-    return { valido: false, motivo: 'Não foi possível determinar uma duração contratada positiva.' }
-  }
-
   return {
     valido: true,
     tipoConcessao: op.tipo_concessao,
-    duracaoContratada,
     telefone,
     jid: criarJidTelefone(telefone),
     grupoJid: grupo.whatsapp_group_id
   }
 }
-async function buscarOperacaoParaSimulacao() {
-  const { data: op, error } = await supabase
-    .from('operacoes_grupo_whatsapp')
-    .select(`
-      id,
-      pagamento_id,
-      matricula_id,
-      aluno_id,
-      grupo_id,
-      acao,
-      status,
-      tipo_concessao,
-      periodo_origem_id,
-      periodo_base_id,
-      tentativas,
-      agendada_para
-    `)
-    .eq('id', operacaoId)
-    .maybeSingle()
-
-  if (error) throw error
-
-  if (!op) {
-    console.log('Operação não encontrada.')
-    return null
+async function prepararInclusao(op, jid) {
+  if (op.tipo_concessao === 'primeira_concessao') {
+    const decisao = await rpc('validar_primeira_concessao_antes_mutacao_whatsapp', {
+      p_operacao_id: op.operacao_id,
+      p_worker_id: workerId,
+      p_lease_token: op.lease_token,
+      p_jid: jid
+    })
+    if (decisao?.autorizada === true) return true
+    if (decisao?.autorizada !== false) throw new Error('Preflight de primeira concessao sem resposta conclusiva.')
+    await finalizarOperacao(op, 'falha', 'Primeira concessao deixou de ser elegivel antes da mutacao.',
+      { chamada_externa_iniciada: false, motivo: decisao.motivo }, 300)
+    return false
   }
-
-  return {
-    ...op,
-    operacao_id: op.id
+  if (op.tipo_concessao !== 'renovacao') return true
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const decisao = await rpc('validar_renovacao_antes_mutacao_whatsapp', {
+      p_operacao_id: op.operacao_id,
+      p_worker_id: workerId,
+      p_lease_token: op.lease_token
+    })
+    if (decisao?.autorizada === false) {
+      console.log('Renovacao encaminhada para analise administrativa.')
+      return false
+    }
+    const validade = Date.parse(decisao?.valida_ate)
+    if (decisao?.autorizada !== true || !Number.isFinite(validade)) {
+      throw new Error('Validacao da renovacao sem resposta conclusiva.')
+    }
+    if (validade > Date.now()) return true
   }
-}
-
-async function simular() {
-  console.log('WORKER DE INCLUSÃO - MODO SIMULAÇÃO')
-  console.log('Nenhuma conexão WhatsApp será iniciada.')
-  console.log('Nenhuma operação será reivindicada ou alterada.')
-  console.log(`Operação consultada: ${operacaoId}`)
-
-  const op = await buscarOperacaoParaSimulacao()
-
-  if (!op) return
-
-  console.log(`Ação: ${op.acao}`)
-  console.log(`Status: ${op.status}`)
-  console.log(`Aluno: ${op.aluno_id}`)
-  console.log(`Grupo: ${op.grupo_id}`)
-  console.log(`Pagamento: ${op.pagamento_id}`)
-  console.log(`Matrícula: ${op.matricula_id}`)
-  console.log(`Tipo de concessão: ${op.tipo_concessao}`)
-  console.log(`Período de origem: ${op.periodo_origem_id}`)
-  console.log(`Tentativas: ${op.tentativas}`)
-
-  if (op.acao !== 'adicionar') {
-    console.log('Operação ignorada: não é uma inclusão.')
-    return
-  }
-
-  if (!['pendente', 'falha'].includes(op.status)) {
-    console.log('Operação não está disponível para reivindicação.')
-    return
-  }
-
-  const validacao = await validarBancoAntesDaInclusao(op)
-
-  if (!validacao.valido) {
-    console.log(`Validação bloqueada: ${validacao.motivo}`)
-    return
-  }
-
-  if (op.tipo_concessao === 'reinsercao') {
-    console.log('Período original validado; a reinserção não exige pagamento ou matrícula.')
-  } else if (op.tipo_concessao === 'renovacao') {
-    console.log('Pagamento de renovação aprovado e período-base validado.')
-  } else {
-    console.log('Pagamento aprovado, matrícula ativa e vínculo com a turma validados.')
-  }
-  console.log('Grupo autorizado para operação controlada.')
-  console.log(`Telefone validado: ${mascararIdentificador(validacao.telefone)}`)
-  console.log(`JID do grupo: ${validacao.grupoJid}`)
-  console.log('Operação elegível para um teste controlado.')
-  console.log('\nSimulação concluída. Nenhum dado foi alterado.')
+  throw new Error('Prazo contratual esgotado antes da mutacao.')
 }
 
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
   let evidenciaExternaConcluida = false
   let retornoBaileys = null
+  let etapa = 'antes_da_mutacao'
+  let modoEnderecamento = null
+  let motivoRetorno = null
+  let bloqueadaAdministrativamente = false
+  let validacao
 
   const rotulo =
     `${op.operacao_id} | aluno ${op.aluno_id} | grupo ${op.grupo_id}`
@@ -655,7 +300,7 @@ async function processarOperacao(op) {
       return
     }
 
-    const validacao = await validarBancoAntesDaInclusao(op)
+    validacao = await validarBancoAntesDaInclusao(op)
 
     if (!validacao.valido) {
       await finalizarOperacao(
@@ -669,6 +314,8 @@ async function processarOperacao(op) {
       console.log(`Inclusão bloqueada: ${validacao.motivo}`)
       return
     }
+
+    if (!await prepararInclusao(op, validacao?.jid)) return
 
     const estado = await adapter.consultarGrupo(
       validacao.grupoJid,
@@ -695,13 +342,22 @@ async function processarOperacao(op) {
       return
     }
 
+    if (consumirCompensacoes && (!estado.botAdministrador ||
+        (estado.statusIdentificacao === 'ausente' && !estado.listaComparavelNoModo))) {
+      await finalizarOperacao(op, 'falha', 'Compensacao sem administracao ou identidade conclusiva.',
+        { chamada_externa_iniciada: false, exige_analise_administrativa: true }, 86400)
+      return
+    }
+
     if (
       estado.statusIdentificacao === 'inequivoca' &&
       estado.encontrados.length === 1 &&
       estado.alvoAindaPresente
     ) {
+      if (!await prepararInclusao(op, validacao?.jid)) return
       evidenciaExternaConcluida = true
 
+      etapa = 'confirmacao_banco'
       const confirmacao = await confirmarInclusao(op, {
         consulta_conclusiva: true,
         membro_encontrado: true,
@@ -783,16 +439,40 @@ async function processarOperacao(op) {
       return
     }
 
+    if (!await transicionarMutacao(rpc, op, workerId, 'autorizar', participanteJid)) {
+      throw new Error('Inclusao sem autorizacao operacional.')
+    }
+
     retornoBaileys = await adapter.adicionarParticipante(
       validacao.grupoJid,
       participanteJid,
       {
-        onMutationStart: () => {
+        onMutationStart: async ({ addressingMode } = {}) => {
+          if (!await prepararInclusao(op, validacao?.jid)) {
+            bloqueadaAdministrativamente = true
+            throw new Error('Renovacao bloqueada antes da mutacao.')
+          }
+          const expiraEm = Date.parse(op.lease_expires_at)
+          if (!Number.isFinite(expiraEm) || expiraEm <= Date.now()) {
+            throw new Error('Lease inválido ou expirado antes da chamada externa.')
+          }
+          modoEnderecamento = ['lid', 'pn'].includes(addressingMode) ? addressingMode : null
+          if (encerrando) throw new Error('Encerramento antes do marcador.')
           chamadaExternaIniciada = true
+          if (!await transicionarMutacao(rpc, op, workerId, 'iniciar', participanteJid)) {
+            chamadaExternaIniciada = false
+            throw new Error('Marcador de inclusao rejeitado.')
+          }
+          if (expiraEm <= Date.now()) throw new Error('Lease expirou apos o marcador.')
+          etapa = 'groupParticipantsUpdate'
         }
       }
     )
 
+    if (!await transicionarMutacao(rpc, op, workerId, 'retorno')) {
+      throw new Error('Nao foi possivel registrar o retorno da inclusao.')
+    }
+    etapa = 'validacao_retorno'
     const diagnosticoBaileys = identificarResultadoBaileys(retornoBaileys)
     const resumoBaileys = resumirRetornoBaileys(retornoBaileys)
 
@@ -800,9 +480,11 @@ async function processarOperacao(op) {
     console.log(JSON.stringify(resumoBaileys, null, 2))
 
     if (!diagnosticoBaileys.confirmado) {
-      throw new Error(diagnosticoBaileys.motivo)
+      motivoRetorno = diagnosticoBaileys.motivo
+      throw new Error(motivoRetorno)
     }
 
+    etapa = 'consulta_posterior'
     const verificacao = await adapter.consultarGrupo(
       validacao.grupoJid,
       validacao.telefone,
@@ -823,6 +505,7 @@ async function processarOperacao(op) {
 
     evidenciaExternaConcluida = true
 
+    etapa = 'confirmacao_banco'
     const confirmacao = await confirmarInclusao(op, {
       consulta_conclusiva: true,
       consulta_whatsapp_confirmada: true,
@@ -842,16 +525,33 @@ async function processarOperacao(op) {
       `Período de acesso: ${confirmacao.inicio_em} até ${confirmacao.termina_em}`
     )
   } catch (erro) {
-    console.error(`Erro na operação ${rotulo}:`, erro.message)
+    if (bloqueadaAdministrativamente) return
+    const erroSeguro = resumirErroInclusao(erro)
+    const diagnosticoErro = {
+      etapa,
+      modo_enderecamento: modoEnderecamento,
+      ...erroSeguro,
+      categoria: motivoRetorno ?? erroSeguro.categoria
+    }
+    const motivoRenovacao = /^Renovacao bloqueada: ([a-z_]+)[.]$/.exec(erro?.message)
+    if (motivoRenovacao) diagnosticoErro.motivo_renovacao = motivoRenovacao[1]
+    const codigo = diagnosticoErro.codigo_whatsapp
+    const detalhe = `${etapa} (${diagnosticoErro.categoria})${codigo === null ? '' : ` [código WhatsApp ${codigo}]`}`
+    console.error(`Erro na operação ${rotulo}:`, JSON.stringify(diagnosticoErro))
 
     try {
+      if (motivoRenovacao && !chamadaExternaIniciada) {
+        if (!await prepararInclusao(op, validacao?.jid)) return
+        evidenciaExternaConcluida = false
+      }
       if (chamadaExternaIniciada || evidenciaExternaConcluida) {
         await finalizarOperacao(
           op,
           'indeterminada',
-          `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: ${erro.message}`,
+          `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: ${detalhe}`,
           {
             exige_reconciliacao: true,
+            diagnostico_erro: diagnosticoErro,
             retorno_baileys: resumirRetornoBaileys(retornoBaileys)
           }
         )
@@ -863,25 +563,21 @@ async function processarOperacao(op) {
         await finalizarOperacao(
           op,
           'falha',
-          `Falha antes da chamada ao WhatsApp: ${erro.message}`,
-          { chamada_externa_iniciada: false },
+          `Falha antes da chamada ao WhatsApp: ${detalhe}`,
+          { chamada_externa_iniciada: false, diagnostico_erro: diagnosticoErro },
           300
         )
       }
     } catch (erroFinalizacao) {
       console.error(
         'CRÍTICO: não foi possível registrar o resultado no Supabase:',
-        erroFinalizacao.message
+        JSON.stringify(resumirErroInclusao(erroFinalizacao))
       )
     }
   }
 }
 
 async function cicloUnico() {
-  if (!wa.isOpen()) {
-    throw new Error('WhatsApp não está conectado.')
-  }
-
   console.log(`Reivindicando exclusivamente a operação: ${operacaoId}`)
 
   const operacoes = await rpc(
@@ -909,6 +605,24 @@ async function cicloUnico() {
     throw new Error('A operação retornada não corresponde ao ID autorizado.')
   }
 
+  try {
+    if (encerrando) throw new Error('Encerramento solicitado.')
+
+    wa.start()
+    await wa.waitOpen(120000)
+    if (!wa.isOpen()) throw new Error('WhatsApp indisponível após a abertura.')
+    console.log('WhatsApp conectado.')
+  } catch (erro) {
+    await finalizarOperacao(
+      op,
+      'falha',
+      'Conexão WhatsApp indisponível antes da chamada externa.',
+      { chamada_externa_iniciada: false, diagnostico_erro: resumirErroInclusao(erro) },
+      300
+    )
+    throw erro
+  }
+
   await processarOperacao(op)
 }
 
@@ -919,16 +633,44 @@ function encerrar() {
   console.log('\nEncerramento solicitado.')
 }
 
-process.on('SIGINT', encerrar)
-process.on('SIGTERM', encerrar)
+if (entradaDireta) {
+  process.on('SIGINT', encerrar)
+  process.on('SIGTERM', encerrar)
+}
 
 async function main() {
   console.log(`WORKER DE INCLUSÃO - MODO ${mode}`)
   console.log(`Identificador: ${workerId}`)
 
   if (mode === 'SIMULACAO') {
-    await simular()
+    simularMutacaoGrupo('adicionar')
     return
+  }
+
+  const supabaseUrl = env.SUPABASE_URL
+  const supabaseKey = env.SUPABASE_SECRET_KEY
+
+  if (!supabaseUrl || !supabaseKey) {
+    sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
+  }
+
+  const { createClient } = await import('@supabase/supabase-js')
+  const { createWhatsApp } = await import('./whatsapp.js')
+
+  supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  })
+
+  if (consumirCompensacoes) {
+    if (operacaoId) throw new Error('Informe uma operacao explicita ou habilite a fila de compensacao.')
+    operacaoId = await rpc('proxima_compensacao_whatsapp', {})
+    if (!operacaoId) {
+      console.log('Nenhuma compensacao elegivel neste ciclo.')
+      return
+    }
   }
 
   console.log(`Operação autorizada: ${operacaoId}`)
@@ -938,30 +680,27 @@ async function main() {
   wa = createWhatsApp({
     onLoggedOut: () => {
       console.error('Sessão encerrada. Reautentique o WhatsApp.')
-      process.exit(1)
+      process.exitCode = 1
     }
   })
 
   adapter = createBaileysGroupAdapter(wa)
 
   try {
-    wa.start()
-    await wa.waitOpen(120000)
-
-    console.log('WhatsApp conectado.')
-
     await cicloUnico()
   } finally {
-    wa.stop()
+    await wa.stop()
     console.log('Ciclo único encerrado. Worker finalizado.')
   }
 }
 
-main()
-  .catch(erro => {
-    console.error('Erro fatal no worker de inclusão:', erro)
-    process.exitCode = 1
-  })
-  .finally(() => {
-    if (wa) wa.stop()
-  })
+if (entradaDireta) {
+  main()
+    .catch(erro => {
+      console.error('Erro fatal no worker de inclusão:', JSON.stringify(resumirErroInclusao(erro)))
+      process.exitCode = 1
+    })
+    .finally(() => {
+      if (wa) wa.stop()
+    })
+}

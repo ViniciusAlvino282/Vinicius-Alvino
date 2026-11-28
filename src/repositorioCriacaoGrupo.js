@@ -1,3 +1,5 @@
+import { normalizarTelefone } from './baileysGrupos.js'
+
 function exigirDados(data, erro, contexto) {
   if (erro) {
     throw new Error(`${contexto}: ${erro.message || String(erro)}`)
@@ -35,13 +37,14 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
     }
   }
 
-  async function reservarCriacao({ turmaId }) {
+  async function reservarCriacao({ turmaId, maxParticipantes = 1 }) {
     const { data, error } = await supabase.rpc(
-      'reservar_criacao_grupo_whatsapp',
+      maxParticipantes > 1 ? 'reservar_criacao_grupo_whatsapp_multipla' : 'reservar_criacao_grupo_whatsapp',
       {
         p_turma_id: turmaId,
         p_worker_id: workerId,
-        p_lease_segundos: 240
+        p_lease_segundos: 240,
+        ...(maxParticipantes > 1 && { p_max_participantes: maxParticipantes })
       }
     )
 
@@ -58,6 +61,7 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
         operacaoId: reserva.operacao_id,
         leaseToken: reserva.lease_token,
         primeiroAlunoId: reserva.primeiro_aluno_id,
+        ...(maxParticipantes > 1 && { participantes: reserva.participantes }),
         telefone: reserva.telefone,
         nomeGrupo: reserva.nome_grupo,
         primeiroParticipanteJid: reserva.telefone
@@ -140,9 +144,9 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
       )
       return data === true
     },
-    async confirmarCriacao({ operacaoId, leaseToken, resultado }) {
+    async confirmarCriacao({ operacaoId, leaseToken, resultado, multipla = false }) {
       const data = await executarRpc(
-        'confirmar_criacao_grupo_whatsapp',
+        multipla ? 'confirmar_criacao_grupo_whatsapp_multipla' : 'confirmar_criacao_grupo_whatsapp',
         {
           p_operacao_id: operacaoId,
           p_worker_id: workerId,
@@ -151,7 +155,7 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
         },
         'Falha ao confirmar criacao do grupo'
       )
-      return Boolean(data)
+      return multipla ? data : typeof data === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data)
     },
     async marcarFalha({ operacaoId, leaseToken, motivo }) {
       const data = await executarRpc(
@@ -184,10 +188,6 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
 }
 
 function normalizarJidTelefone(valor) {
-  const digitos = String(valor || '').replace(/\D/g, '')
-  if (!digitos) return null
-  const telefone = digitos.length === 10 || digitos.length === 11
-    ? `55${digitos}`
-    : digitos
-  return `${telefone}@s.whatsapp.net`
+  const telefone = normalizarTelefone(valor)
+  return telefone ? telefone + '@s.whatsapp.net' : null
 }

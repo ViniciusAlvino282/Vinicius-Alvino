@@ -1,135 +1,174 @@
-// Gerenciador de conexão com o WhatsApp (Baileys) com reconexão automática.
-// Este arquivo só exporta; para parear o número use `npm run conectar`.
+import { mkdir, realpath } from 'node:fs/promises'
+import { bloquearSessao, ErroBloqueioSessao } from './bloqueioSessao.js'
+import { normalizarTelefone } from './baileysGrupos.js'
 
-import makeWASocket, {
-  useMultiFileAuthState,
-  DisconnectReason,
-  fetchLatestBaileysVersion
-} from '@whiskeysockets/baileys'
+export { bloquearSessao } from './bloqueioSessao.js'
 
-import qrcode from 'qrcode-terminal'
-import pino from 'pino'
+async function carregarBaileys() {
+  const baileys = await import('@whiskeysockets/baileys')
+  const { default: pino } = await import('pino')
+  return {
+    criarSocket: baileys.default,
+    carregarSessao: baileys.useMultiFileAuthState,
+    motivos: baileys.DisconnectReason,
+    logger: pino({ level: 'silent' })
+  }
+}
 
-const AUTH_DIR = process.env.WA_AUTH_DIR || './auth_info_baileys'
-const LOG_LEVEL = process.env.WA_LOG_LEVEL || 'warn'
-
-export function createWhatsApp({ onLoggedOut } = {}) {
-  const logger = pino({ level: LOG_LEVEL })
-
-  let sock = null
-  let open = false
-  let stopped = false
+export function createWhatsApp({
+  onLoggedOut,
+  permitirPareamento = false,
+  contaAutorizada = process.env.WA_CONTA_AUTORIZADA,
+  pasta = process.env.WA_AUTH_DIR || './auth_info_baileys',
+  carregar = carregarBaileys,
+  bloquear = bloquearSessao
+} = {}) {
+  const modosWorkers = ['WORKER_MODE','WORKER_CRIACAO_MODE','WORKER_INCLUSAO_MODE','WORKER_GRUPOS_MODE']
+  if (modosWorkers.some(nome => process.env[nome]?.trim().toUpperCase() === 'INTEGRACAO')) {
+    throw new Error('Sessão WhatsApp real indisponível em INTEGRACAO.')
+  }
+  let sock
+  let aberto = false
+  let iniciado = false
+  let encerrado = false
+  let timer
   let tentativas = 0
-  let waiters = []
+  let inicializacao = Promise.resolve()
+  let gravacoes = Promise.resolve()
+  let liberar
+  let desligarEventos
+  let encerramento
+  let falha
+  const esperas = new Set()
+  const telefone = normalizarTelefone(contaAutorizada)
 
-  function resolverEsperas() {
-    for (const w of waiters) w.resolve()
-    waiters = []
+  function finalizarEsperas(erro) {
+    for (const concluir of esperas) concluir(erro)
   }
 
-  function rejeitarEsperas(erro) {
-    for (const w of waiters) w.reject(erro)
-    waiters = []
+  function stop(erro = new Error('Sessao WhatsApp encerrada.')) {
+    if (encerramento) return encerramento
+    encerrado = true
+    aberto = false
+    falha = erro
+    clearTimeout(timer)
+    finalizarEsperas(erro)
+    desligarEventos?.()
+    try { sock?.end(undefined) } catch { /* socket ja encerrado */ }
+    sock = undefined
+    encerramento = inicializacao.then(async () => {
+      await gravacoes
+      await liberar?.()
+    })
+    return encerramento
   }
 
-  function reconectar(delayMs) {
-    if (stopped) return
-    setTimeout(() => {
-      conectar().catch(erro => {
-        console.error('Erro ao conectar:', erro.message)
-        reconectar(Math.min(30000, 2000 * 2 ** tentativas++))
+  function falhar(mensagem) {
+    const erro = new Error(mensagem)
+    stop(erro).catch(() => console.error('Falha ao liberar sessao WhatsApp.'))
+    return erro
+  }
+
+  function conectarDepois(atraso) {
+    if (encerrado) return
+    timer = setTimeout(() => {
+      inicializacao = conectar().catch(erro => {
+        if (erro instanceof ErroBloqueioSessao) {
+          console.error(erro.message)
+          return falhar(erro.message)
+        }
+        return falhar('Falha ao inicializar sessao WhatsApp.')
       })
-    }, delayMs)
+    }, atraso)
   }
 
   async function conectar() {
-    if (stopped) return
-
-    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
-
-    let version
-    try {
-      ;({ version } = await fetchLatestBaileysVersion())
-    } catch {
-      // sem rede para buscar a versão: usa a padrão da biblioteca
+    if (!permitirPareamento && !telefone) throw new Error('WA_CONTA_AUTORIZADA obrigatoria.')
+    if (permitirPareamento) await mkdir(pasta, { recursive: true })
+    liberar ??= await bloquear(pasta)
+    if (encerrado) return
+    const { criarSocket, carregarSessao, motivos, logger } = await carregar()
+    if (encerrado) return
+    const { state, saveCreds } = await carregarSessao(pasta)
+    if (encerrado) return
+    if (!permitirPareamento && (state.creds?.registered !== true ||
+        normalizarTelefone(state.creds?.me?.id) !== telefone)) {
+      throw new Error('Credenciais da conta autorizada indisponiveis.')
     }
 
-    const atual = makeWASocket({
-      ...(version && { version }),
-      auth: state,
-      logger,
-      markOnlineOnConnect: false // não rouba as notificações do celular
-    })
+    const atual = criarSocket({ auth: state, logger, markOnlineOnConnect: false, printQRInTerminal: false })
     sock = atual
-
-    atual.ev.on('creds.update', saveCreds)
-
-    atual.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-      if (atual !== sock) return // evento de um socket antigo
-
+    function salvar() {
+      if (sock !== atual || encerrado) return
+      gravacoes = gravacoes.then(() => saveCreds()).catch(() => {
+        falhar('Falha ao persistir credenciais WhatsApp.')
+      })
+    }
+    function atualizar({ connection, lastDisconnect, qr }) {
+      if (sock !== atual || encerrado) return
       if (qr) {
-        console.log('\nEscaneie o QR Code pelo WhatsApp (Aparelhos conectados):')
-        qrcode.generate(qr, { small: true })
-      }
-
-      if (connection === 'connecting') console.log('Conectando ao WhatsApp...')
-
-      if (connection === 'open') {
-        open = true
-        tentativas = 0
-        console.log('WhatsApp conectado.')
-        resolverEsperas()
-      }
-
-      if (connection === 'close') {
-        open = false
-        if (stopped) return // fechamento intencional (stop): sem mensagem nem reconexão
-        const code = lastDisconnect?.error?.output?.statusCode
-
-        if (code === DisconnectReason.loggedOut) {
-          stopped = true
-          const erro = new Error('Sessao encerrada pelo WhatsApp. Apague a pasta de sessao e pareie de novo.')
-          console.error(erro.message)
-          rejeitarEsperas(erro)
-          onLoggedOut?.(erro)
+        if (!permitirPareamento) {
+          falhar('Novo pareamento bloqueado.')
           return
         }
-
-        // restartRequired (515) é normal logo após ler o QR: reconecta na hora.
-        const delay =
-          code === DisconnectReason.restartRequired
-            ? 0
-            : Math.min(30000, 2000 * 2 ** tentativas++)
-
-        console.error(`Conexao fechada (codigo ${code ?? 'desconhecido'}). Reconectando em ${Math.round(delay / 1000)}s...`)
-        reconectar(delay)
+        import('qrcode-terminal').then(({ default: terminal }) => {
+          if (!encerrado && sock === atual) terminal.generate(qr, { small: true })
+        }).catch(() => falhar('Falha ao exibir QR de pareamento.'))
       }
-    })
+      if (connection === 'open') {
+        if ((!permitirPareamento || telefone) && normalizarTelefone(atual.user?.id) !== telefone) {
+          falhar('Conta conectada diverge da conta autorizada.')
+          return
+        }
+        aberto = true
+        tentativas = 0
+        finalizarEsperas()
+      }
+      if (connection === 'close') {
+        aberto = false
+        desligarEventos()
+        sock = undefined
+        const codigo = lastDisconnect?.error?.output?.statusCode
+        if (codigo === motivos.loggedOut) {
+          const erro = falhar('Sessao encerrada pelo WhatsApp.')
+          encerramento.then(() => onLoggedOut?.(erro)).catch(() => {})
+          return
+        }
+        finalizarEsperas(new Error('Conexao WhatsApp fechada.'))
+        const atraso = codigo === motivos.restartRequired ? 0 : Math.min(30000, 2000 * 2 ** tentativas++)
+        gravacoes.then(() => conectarDepois(atraso))
+      }
+    }
+    desligarEventos = () => {
+      atual.ev.off('creds.update', salvar)
+      atual.ev.off('connection.update', atualizar)
+    }
+    atual.ev.on('creds.update', salvar)
+    atual.ev.on('connection.update', atualizar)
   }
 
   return {
     start() {
-      reconectar(0)
+      if (iniciado || encerrado) return
+      iniciado = true
+      conectarDepois(0)
     },
-    isOpen: () => open,
+    isOpen: () => aberto,
     socket: () => sock,
     waitOpen(timeoutMs = 120000) {
-      if (open) return Promise.resolve()
+      if (aberto) return Promise.resolve()
+      if (encerrado) return Promise.reject(falha)
       return new Promise((resolve, reject) => {
-        const t = setTimeout(
-          () => reject(new Error('Tempo esgotado esperando a conexao do WhatsApp.')),
-          timeoutMs
-        )
-        waiters.push({
-          resolve: () => { clearTimeout(t); resolve() },
-          reject: erro => { clearTimeout(t); reject(erro) }
-        })
+        function concluir(erro) {
+          clearTimeout(prazo)
+          esperas.delete(concluir)
+          if (erro) reject(erro)
+          else resolve()
+        }
+        const prazo = setTimeout(() => concluir(new Error('Tempo esgotado esperando WhatsApp.')), timeoutMs)
+        esperas.add(concluir)
       })
     },
-    stop() {
-      stopped = true
-      open = false
-      try { sock?.end(undefined) } catch { /* já fechado */ }
-    }
+    stop
   }
 }

@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const db = process.argv[2]
+assert.match(db ?? '', /^magika_mutacao_[0-9a-f]{8}$/)
+const q = valor => "'" + String(valor).replaceAll("'", "''") + "'"
+const tokens = new Map()
+
+function log(evento, contexto = {}) {
+  let linha = JSON.stringify({ instante: new Date().toISOString(), evento, ...contexto })
+  for (const [token, apelido] of tokens) linha = linha.replaceAll(token, apelido)
+  console.log(linha)
+}
+
+function registrarToken(token) {
+  if (token && !tokens.has(token)) tokens.set(token, '[LEASE_' + (tokens.size + 1) + ']')
+}
+
+function conectar(nome) {
+  const processo = spawn('docker', [
+    'exec', '-i', 'magika-postgres-auditoria', 'psql', '-X', '-Atq',
+    '-U', 'postgres', '-d', db, '-v', 'VERBOSITY=terse'
+  ], { stdio: ['pipe', 'pipe', 'pipe'] })
+  const saiu = once(processo, 'close')
+  let pendente
+  let sequencia = 0
+  createInterface({ input: processo.stdout }).on('line', linha => {
+    if (!pendente) return
+    if (!linha.startsWith(pendente.marcador + ' ')) {
+      pendente.linhas.push(linha)
+      return
+    }
+    const aguardo = pendente
+    pendente = undefined
+    clearTimeout(aguardo.timer)
+    try {
+      const rows = aguardo.linhas.map(l => JSON.parse(l))
+      for (const row of rows.flat()) registrarToken(row?.lease_token)
+      const state = linha.split(' ')[1]
+      log('resposta', { nome, consulta: aguardo.consulta, state, rows })
+      aguardo.resolve({ state, rows })
+    } catch (erro) {
+      aguardo.reject(erro)
+    }
+  })
+  processo.stderr.on('data', trecho => log('postgres', { nome, mensagem: trecho.toString() }))
+  processo.once('error', erro => pendente?.reject(erro))
+  processo.once('close', () => {
+    if (!pendente) return
+    clearTimeout(pendente.timer)
+    pendente.reject(new Error('PostgreSQL encerrou antes da resposta de ' + nome))
+  })
+  return {
+    nome,
+    query(sql) {
+      assert(!pendente, 'Conexão com consulta em andamento')
+      return new Promise((resolve, reject) => {
+        const marcador = 'FIM_' + nome + '_' + (++sequencia)
+        const timer = setTimeout(() => {
+          reject(new Error('Tempo limite em ' + nome))
+          processo.kill()
+        }, 16000)
+        pendente = { marcador, linhas: [], timer, resolve, reject, consulta: sql }
+        processo.stdin.write(sql + ';\n\\echo ' + marcador + ' :SQLSTATE\n')
+      })
+    },
+    async close() {
+      processo.stdin.end('\\q\n')
+      const [codigo] = await saiu
+      log('conexao_encerrada', { nome, codigo })
+      assert.equal(codigo, 0)
+    }
+  }
+}
+
+async function ok(conn, comando) {
+  const r = await conn.query(comando)
+  assert.equal(r.state, '00000')
+  return r.rows[0]
+}
+
+async function comprovarContencao(a, b, comando) {
+  const pendente = b.query(comando)
+  let evid
+  try {
+    for (let i = 0; i < 60; i++) {
+      const estado = await ok(a, "select jsonb_build_object('A',pg_backend_pid(),'B',pid,'bloqueadores',pg_blocking_pids(pid),'tipo',wait_event_type,'espera',wait_event) from pg_stat_activity where pid=" + b.pid)
+      if (estado?.bloqueadores.includes(a.pid)) {
+        evid = estado
+        log('bloqueio_comprovado', evid)
+        break
+      }
+      await sleep(40)
+    }
+  } finally {
+    await ok(a, 'commit')
+  }
+  const segundo = await pendente
+  assert(evid, 'B não foi observado sob bloqueio de A')
+  return segundo
+}
+
+
+const grupo = 'a9000000-0000-4000-8000-000000000003'
+const produto = 'a9000000-0000-4000-8000-000000000031'
+const pn = '558155901234@s.whatsapp.net'
+const a = conectar('A')
+const b = conectar('B')
+const w = randomUUID()
+const rival = randomUUID()
+
+async function fixture(conn) {
+  const aluno = randomUUID()
+  await ok(conn, "insert into public.alunos(id,nome,telefone) values(" + q(aluno) + ",'Fixture concorrencia de mutacao','+558155901234')")
+  await ok(conn, "insert into public.participacoes_grupo(aluno_id,grupo_id,status) values(" + [aluno,grupo,'remocao_pendente'].map(q).join(',') + ')')
+  const id = await ok(conn, "insert into public.operacoes_grupo_whatsapp(aluno_id,grupo_id,acao,status) values(" +
+    [aluno,grupo,'remover','pendente'].map(q).join(',') + ') returning to_jsonb(id)')
+  const claim = await ok(conn, 'select to_jsonb(r) from public.reivindicar_remocao_especifica_grupo_whatsapp(' + [w,id].map(q).join(',') + ',180) r')
+  assert.equal(claim.operacao_id,id)
+  return { aluno,id,token:claim.lease_token }
+}
+const fase = (op,etapa,worker=w) => 'select to_jsonb(public.transicionar_mutacao_whatsapp(' +
+  [op.id,worker,op.token,etapa,pn].map(q).join(',') + '))'
+const pagar = (op,ref) => 'select to_jsonb(p) from public.registrar_renovacao_acesso(' +
+  [op.aluno,grupo,produto,'manual',ref,'aprovado'].map(q).join(',') + ') p'
+const reivindicar = (id,worker) => "select coalesce(jsonb_agg(to_jsonb(r)),'[]') from public.reivindicar_inclusao_especifica_grupo_whatsapp(" +
+  [worker,id].map(q).join(',') + ',240) r'
+const estado = (conn,op) => ok(conn,"select jsonb_build_object('status',o.status,'iniciada',o.mutacao_inicio_em is not null," +
+  "'revogada',o.mutacao_revogada_em is not null,'pagamento',o.mutacao_pagamento_conflitante,'compensacao',o.compensacao_operacao_id) from public.operacoes_grupo_whatsapp o where id="+q(op.id))
+try {
+  for(const c of [a,b]){
+    const info=await ok(c,"select jsonb_build_object('pid',pg_backend_pid(),'versao',current_setting('server_version'),'banco',current_database())")
+    assert.match(info.versao,/^17\.12\b/)
+    c.pid=info.pid
+    await ok(c,"set statement_timeout='12s'")
+    log('conexao',{ nome:c.nome,...info })
+  }
+  assert.notEqual(a.pid,b.pid)
+
+  const primeiro=await fixture(a)
+  await ok(a,'begin')
+  assert.equal(await ok(a,fase(primeiro,'autorizar')),true)
+  const outraAutorizacao=await comprovarContencao(a,b,fase(primeiro,'autorizar',rival))
+  assert.deepEqual(outraAutorizacao.rows,[false])
+  await ok(a,'begin')
+  const pagA=await ok(a,pagar(primeiro,'AUD-CORRIDA-MUTACAO-A'))
+  const marcador=await comprovarContencao(a,b,fase(primeiro,'iniciar'))
+  assert.deepEqual(marcador.rows,[false])
+  assert.deepEqual(await estado(a,primeiro),{status:'cancelada',iniciada:false,revogada:true,pagamento:pagA.pagamento_id,compensacao:null})
+
+  const segundo=await fixture(a)
+  const independente=await fixture(a)
+  assert.equal(await ok(a,fase(segundo,'autorizar')),true)
+  await ok(a,'begin')
+  assert.equal(await ok(a,fase(segundo,'iniciar')),true)
+  assert.equal(await ok(b,fase(independente,'autorizar')),true)
+  log('aluno_independente_sem_bloqueio',{A:a.pid,B:b.pid})
+  const pagB=await comprovarContencao(a,b,pagar(segundo,'AUD-CORRIDA-MUTACAO-B'))
+  assert.equal(pagB.state,'00000')
+  assert.deepEqual(await estado(a,segundo),{status:'processando',iniciada:true,revogada:false,pagamento:pagB.rows[0].pagamento_id,compensacao:null})
+  const concessao=await ok(a,"select to_jsonb(id) from public.operacoes_grupo_whatsapp where pagamento_id="+q(pagB.rows[0].pagamento_id))
+  assert.deepEqual(await ok(b,reivindicar(concessao,rival)),[])
+  assert.equal(await ok(a,fase(segundo,'retorno')),true)
+  const finalizar="select to_jsonb(public.finalizar_operacao_grupo_whatsapp("+
+    [segundo.id,w,segundo.token,'indeterminada','Fixture concorrencia'].map(q).join(',')+",'{}'::jsonb,300))"
+  assert.equal(await ok(a,finalizar),true)
+  const agora=await ok(a,"select to_jsonb(clock_timestamp())")
+  const evidencia={consulta_conclusiva:true,membro_encontrado:false,presenca:'ausente',motivo:'sem_correspondencia_na_lista_comparavel',
+    aluno_id:segundo.aluno,grupo_jid:'120363790900000001@g.us',operacao_id:segundo.id,
+    pn_sha256:createHash('sha256').update(pn).digest('hex'),consultado_em:agora}
+  const reconciliar="select to_jsonb(public.reconciliar_remocao_grupo_whatsapp("+q(segundo.id)+",false,"+q(JSON.stringify(evidencia))+"::jsonb))"
+  await ok(a,'begin')
+  assert.equal(await ok(a,reconciliar),'concluida')
+  assert.deepEqual((await comprovarContencao(a,b,reconciliar)).rows,['concluida'])
+  assert.equal((await estado(a,segundo)).compensacao,concessao)
+  const conta=await ok(a,'select to_jsonb(count(*)) from public.operacoes_grupo_whatsapp where compensacao_remocao_id='+q(segundo.id))
+  assert.equal(conta,1)
+  await ok(a,'begin')
+  const comp=await ok(a,reivindicar(concessao,w))
+  assert.equal(comp.length,1)
+  assert.deepEqual((await comprovarContencao(a,b,reivindicar(concessao,rival))).rows,[[]])
+  log('resultado_final',{disputas:5,compensacoes:conta,reivindicacoesCompensacao:1,pagamentosAprovados:2})
+} finally {
+  await Promise.all([a.close(),b.close()])
+}

@@ -27,7 +27,7 @@ declare
   v_jid text := '120363099999999999@g.us';
 begin
   insert into public.alunos(id, nome, telefone)
-  values (v_aluno, 'TESTE CRIACAO GRUPO', '81999990001');
+  values (v_aluno, 'TESTE CRIACAO GRUPO', '+5581999990001');
 
   insert into public.cursos(id, nome, formato)
   values (v_curso, 'CURSO TESTE CRIACAO', 'turma');
@@ -104,6 +104,9 @@ begin
     pg_catalog.jsonb_build_object(
       'consulta_conclusiva', true,
       'participante_inicial_confirmado', true,
+      'participante_jid_planejado', v_primeiro.jid,
+      'addressing_mode', 'pn',
+      'bot', jsonb_build_object('jid','5581999990002@s.whatsapp.net','papel','admin'),
       'grupo_jid', v_jid,
       'aluno_id', v_aluno::text,
       'quantidade_participantes', 1

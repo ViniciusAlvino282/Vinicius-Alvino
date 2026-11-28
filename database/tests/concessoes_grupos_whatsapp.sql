@@ -1,9 +1,6 @@
 -- Testes de regressao das migrations de concessao e operacao de grupos.
 -- Executar SOMENTE no PostgreSQL LOCAL isolado.
 -- database/tests/schema_base_supabase.sql ja reproduz o schema apos as sete migrations aplicadas.
--- Aplicar sobre esse snapshot, nesta ordem, somente as duas migrations pendentes:
---   20261117220000_criacao_grupo_whatsapp_por_turma.sql
---   20261117235959_concessoes_confirmacao_reconciliacao_v2.sql
 -- O runner database/tests/run_regressao_local.ps1 prepara o banco e executa a suite.
 --
 -- O script cria fixtures dentro de uma unica transacao e termina com ROLLBACK.
@@ -11,7 +8,7 @@
 -- por um operador/adaptador; nao substituem testes reais do Baileys.
 --
 -- Execucao sugerida (PowerShell):
---   $env:MAGIKA_LOCAL_DATABASE_URL = "postgresql://postgres:<senha-local>@127.0.0.1:55432/magika_auditoria"
+--   Defina MAGIKA_LOCAL_DATABASE_URL com a URL do banco local isolado.
 --   psql $env:MAGIKA_LOCAL_DATABASE_URL -v ON_ERROR_STOP=1 -f database/tests/concessoes_grupos_whatsapp.sql
 -- Nunca use a URL do Supabase neste teste.
 
@@ -74,13 +71,21 @@ declare
   v_status text;
   v_raised boolean;
   v_count integer;
+  v_curso_alheio uuid := pg_catalog.gen_random_uuid();
+  v_produto_renovacao_turma uuid := pg_catalog.gen_random_uuid();
+  v_produto_renovacao_curso_alheio uuid := pg_catalog.gen_random_uuid();
+  v_pagamento_renovacao_turma uuid;
+  v_controle record;
+  v_fim_periodo_base timestamptz;
+  v_fuso_renovacao constant text := 'America/New_York';
 begin
   -- IDs determinísticos tornam a execução repetível; rollback limpa tudo.
   insert into public.alunos(id, nome, telefone)
-  values (v_aluno, 'TESTE REGRESSAO CONCESSOES', '81999990000');
+  values (v_aluno, 'TESTE REGRESSAO CONCESSOES', '+5581999990000');
 
   insert into public.cursos(id, nome, formato)
-  values (v_curso, 'CURSO TESTE REGRESSAO', 'turma');
+  values (v_curso, 'CURSO TESTE REGRESSAO', 'turma'),
+         (v_curso_alheio, 'CURSO ALHEIO TESTE REGRESSAO', 'turma');
 
   insert into public.turmas(
     id, curso_id, nome, data_inicio, data_fim, status, inicio_em, fuso_horario
@@ -93,7 +98,7 @@ begin
       pg_catalog.now() - interval '1 day', 'America/Recife'),
     (v_turma_renovacao, v_curso, 'Turma renovacao teste',
       current_date - 30, current_date + 30, 'ativa',
-      pg_catalog.now() - interval '30 days', 'America/Recife'),
+      pg_catalog.now() - interval '30 days', v_fuso_renovacao),
     (v_turma_expirada, v_curso, 'Turma expirada teste',
       current_date - 60, current_date - 30, 'concluida',
       pg_catalog.now() - interval '60 days', 'America/Recife'),
@@ -108,7 +113,9 @@ begin
   values
     (v_produto_futuro, v_curso, v_turma_futura, 'Primeira concessao futura', 'matricula_turma', 10, 30),
     (v_produto_iniciado, v_curso, v_turma_iniciada, 'Primeira concessao iniciada', 'matricula_turma', 10, 30),
-    (v_produto_renovacao, null, null, 'Renovacao grupo especifico', 'periodo_acesso', 10, 15),
+    (v_produto_renovacao, null, null, 'Renovacao generica', 'periodo_acesso', 10, 15),
+    (v_produto_renovacao_turma, v_curso, v_turma_renovacao, 'Renovacao da turma', 'periodo_acesso', 10, 15),
+    (v_produto_renovacao_curso_alheio, v_curso_alheio, null, 'Renovacao de outro curso', 'periodo_acesso', 10, 15),
     (v_produto_expirado, v_curso, v_turma_expirada, 'Primeira concessao expirada', 'matricula_turma', 10, 30),
     (v_produto_remocao, v_curso, v_turma_remocao, 'Primeira concessao remocao', 'matricula_turma', 10, 30),
     (v_produto_timeout, v_curso, v_turma_timeout, 'Primeira concessao timeout', 'matricula_turma', 10, 30);
@@ -119,7 +126,7 @@ begin
   ) values
     (v_grupo_futuro, v_turma_futura, 'Grupo futuro teste', '120363000000000001@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_iniciado, v_turma_iniciada, 'Grupo iniciado teste', '120363000000000002@g.us', true, true, true, 'operacao_controlada'),
-    (v_grupo_renovacao, v_turma_renovacao, 'Grupo renovacao teste', '120363000000000003@g.us', true, true, true, 'operacao_controlada'),
+    (v_grupo_renovacao, null, 'Grupo renovacao teste', '120363000000000003@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_remocao, v_turma_remocao, 'Grupo remocao teste', '120363000000000004@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_timeout, v_turma_timeout, 'Grupo timeout teste', '120363000000000005@g.us', true, true, true, 'operacao_controlada'),
     (v_grupo_reinsercao, null, 'Grupo reinsercao teste', '120363000000000006@g.us', true, true, true, 'operacao_controlada'),
@@ -132,6 +139,7 @@ begin
     (v_turma_remocao, v_grupo_remocao, true),
     (v_turma_timeout, v_grupo_timeout, true),
     (v_turma_iniciada, v_grupo_iniciado, true),
+    (v_turma_renovacao, v_grupo_renovacao, true),
     (v_turma_expirada, v_grupo_expirado, true);
 
   insert into public.matriculas(id, aluno_id, curso_id, turma_id, produto_id, status)
@@ -224,15 +232,59 @@ begin
     raise exception 'FALHA: worker reivindicou primeira concessao cuja validade ja expirou.';
   end if;
 
-  -- 3. Renovacao: o produto delimita a turma; o novo periodo comeca no fim vigente.
+  -- Escolhe um periodo cujo vencimento + 15 dias atravesse uma mudanca de fuso.
+  select d at time zone v_fuso_renovacao into strict v_fim_periodo_base
+  from pg_catalog.generate_series(
+    (pg_catalog.now() at time zone v_fuso_renovacao) + interval '1 day',
+    (pg_catalog.now() at time zone v_fuso_renovacao) + interval '380 days',
+    interval '1 day'
+  ) d
+  where ((d + interval '15 days') at time zone v_fuso_renovacao)
+    - (d at time zone v_fuso_renovacao) <> interval '360 hours'
+  order by d limit 1;
+
+  -- 3. Renovacao: o pagamento fixa o grupo e o novo periodo comeca no fim vigente.
   insert into public.periodos_acesso(
     id, aluno_id, grupo_id, inicio_em, termina_em, status
   ) values (
     v_periodo_base, v_aluno, v_grupo_renovacao,
     pg_catalog.now() - interval '30 days',
-    pg_catalog.now() + interval '10 days',
+    v_fim_periodo_base,
     'ativo'
   );
+
+  -- Mesmo vencimento, com desempate por created_at favoravel ao periodo-base.
+  insert into public.periodos_acesso(aluno_id, grupo_id, inicio_em, termina_em, status, created_at)
+  values (v_aluno, v_grupo_renovacao, pg_catalog.now() - interval '30 days',
+          v_fim_periodo_base, 'ativo', pg_catalog.now() - interval '1 day');
+
+  for v_controle in
+    select * from (values
+      ('generico_sem_grupo', v_produto_renovacao, null::uuid),
+      ('outra_turma', v_produto_renovacao_turma, v_grupo_iniciado),
+      ('outro_curso', v_produto_renovacao_curso_alheio, v_grupo_renovacao)
+    ) c(nome, produto, grupo)
+  loop
+    insert into public.pagamentos(produto_id, aluno_id, grupo_id, valor, status, provedor, referencia_externa)
+    values (v_controle.produto, v_aluno, v_controle.grupo, 10, 'aprovado', 'manual', v_controle.nome)
+    returning id into v_pagamento_renovacao_turma;
+    if exists (select 1 from public.operacoes_grupo_whatsapp where pagamento_id = v_pagamento_renovacao_turma)
+       or exists (select 1 from public.periodos_acesso where pagamento_id = v_pagamento_renovacao_turma) then
+      raise exception 'FALHA: renovacao indevida no controle %.', v_controle.nome;
+    end if;
+  end loop;
+
+  -- Insercao direta prova o trigger, inclusive sem grupos_whatsapp.turma_id.
+  insert into public.pagamentos(produto_id, aluno_id, grupo_id, valor, status, provedor)
+  values (v_produto_renovacao_turma, v_aluno, v_grupo_renovacao, 10, 'aprovado', 'manual')
+  returning id into v_pagamento_renovacao_turma;
+  if (select count(*) from public.operacoes_grupo_whatsapp where pagamento_id = v_pagamento_renovacao_turma) <> 1
+     or not exists (select 1 from public.operacoes_grupo_whatsapp
+       where pagamento_id = v_pagamento_renovacao_turma and grupo_id = v_grupo_renovacao
+         and tipo_concessao = 'renovacao' and periodo_base_id = v_periodo_base)
+     or exists (select 1 from public.periodos_acesso where pagamento_id = v_pagamento_renovacao_turma) then
+    raise exception 'FALHA: trigger nao respeitou o vinculo canonico ou antecipou o periodo.';
+  end if;
 
   select * into v_claim
   from public.registrar_renovacao_acesso(
@@ -300,7 +352,8 @@ begin
     where pagamento_id = v_pagamento_renovacao and grupo_id = v_grupo_renovacao and acao = 'adicionar'
   ), 240);
   if v_claim.operacao_id is null or v_claim.tipo_concessao <> 'renovacao'
-     or v_claim.periodo_base_id <> v_periodo_base then
+     or v_claim.periodo_base_id <> v_periodo_base
+     or v_claim.fuso_horario is distinct from v_fuso_renovacao then
     raise exception 'FALHA: reivindicacao da renovacao nao retornou o periodo-base.';
   end if;
 
@@ -313,10 +366,35 @@ begin
   from public.periodos_acesso where id = v_confirmacao.periodo_acesso_id;
   if v_inicio <> (select termina_em from public.periodos_acesso where id = v_periodo_base)
      or v_termino <> (
-       ((v_inicio at time zone 'America/Recife') + interval '15 days')
-       at time zone 'America/Recife'
+       ((v_inicio at time zone v_fuso_renovacao) + interval '15 days')
+       at time zone v_fuso_renovacao
      ) then
     raise exception 'FALHA: renovacao nao comecou no termino do periodo vigente ou nao aplicou 15 dias locais.';
+  end if;
+
+  select pagamento_id into v_pagamento_renovacao_repetido
+  from public.registrar_renovacao_acesso(
+    v_aluno, v_grupo_renovacao, v_produto_renovacao,
+    'manual', 'TESTE-RENOVACAO-REGRESSAO', 'aprovado'
+  );
+  if v_pagamento_renovacao_repetido is distinct from v_pagamento_renovacao
+     or (select count(*) from public.periodos_acesso where pagamento_id = v_pagamento_renovacao) <> 1
+     or (select count(*) from public.operacoes_grupo_whatsapp where pagamento_id = v_pagamento_renovacao) <> 1 then
+    raise exception 'FALHA: reenvio apos confirmacao duplicou pagamento, operacao ou periodo.';
+  end if;
+
+  -- Simula uma operacao indevida que ja estava na fila antes da migration.
+  insert into public.operacoes_grupo_whatsapp(
+    pagamento_id, aluno_id, grupo_id, acao, status, tipo_concessao, periodo_base_id
+  )
+  select v_pagamento_renovacao, v_aluno, v_grupo_iniciado, 'adicionar', 'pendente', 'renovacao', pa.id
+  from public.periodos_acesso pa where pa.aluno_id = v_aluno and pa.grupo_id = v_grupo_iniciado
+    and pa.status = 'ativo'
+  returning id into strict v_operacao_id;
+
+  select * into v_claim from public.reivindicar_inclusao_especifica_grupo_whatsapp(v_worker, v_operacao_id, 240);
+  if v_claim.operacao_id is not null then
+    raise exception 'FALHA: operacao legada em grupo indevido foi reivindicada.';
   end if;
 
   -- 4. Reinsercao valida: nao cria periodo novo nem altera a validade original.

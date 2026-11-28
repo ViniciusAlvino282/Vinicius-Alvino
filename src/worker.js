@@ -1,8 +1,10 @@
 
 import { randomUUID } from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
 import { mascarar, entre, dormir } from './util.js'
+import { pathToFileURL } from 'node:url'
+export { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
+
+const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
 
 const env = process.env
 const mode = (env.WORKER_MODE || '').trim().toUpperCase()
@@ -27,30 +29,32 @@ function sair(msg) {
   process.exit(1)
 }
 
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_MODE deve ser SIMULACAO ou PRODUCAO.')
-}
+if (entradaDireta) {
+  if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
+    sair('WORKER_MODE deve ser SIMULACAO ou PRODUCAO.')
+  }
 
-if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-  sair('WORKER_LIMIT deve ser de 1 a 100.')
-}
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    sair('WORKER_LIMIT deve ser de 1 a 100.')
+  }
 
-if (!(pollMs >= 5000)) {
-  sair('WORKER_INTERVALO_SEG deve ser >= 5.')
-}
+  if (!(pollMs >= 5000)) {
+    sair('WORKER_INTERVALO_SEG deve ser >= 5.')
+  }
 
-if (!(delayMin >= 3000 && delayMax >= delayMin)) {
-  sair('Intervalo de envio invalido.')
-}
+  if (!(delayMin >= 3000 && delayMax >= delayMin)) {
+    sair('Intervalo de envio invalido.')
+  }
 
-if (!Number.isInteger(tetoDiario) || tetoDiario < 1) {
-  sair('ENVIO_TETO_DIARIO invalido.')
+  if (!Number.isInteger(tetoDiario) || tetoDiario < 1) {
+    sair('ENVIO_TETO_DIARIO invalido.')
+  }
 }
 
 let supabase = null
 let wa = null
 
-if (mode === 'PRODUCAO') {
+if (entradaDireta && mode === 'PRODUCAO') {
   const supabaseUrl = env.SUPABASE_URL
   const supabaseKey = env.SUPABASE_SECRET_KEY
 
@@ -62,6 +66,8 @@ if (mode === 'PRODUCAO') {
     sair('PRODUCAO bloqueada: defina WORKER_CONFIRMA_PRODUCAO=SIM.')
   }
 
+  const { createClient } = await import('@supabase/supabase-js')
+  const { createWhatsApp } = await import('./whatsapp.js')
   supabase = createClient(supabaseUrl, supabaseKey, {
     auth: {
       persistSession: false,
@@ -105,8 +111,10 @@ function encerrar() {
   acordar?.()
 }
 
-process.on('SIGINT', encerrar)
-process.on('SIGTERM', encerrar)
+if (entradaDireta) {
+  process.on('SIGINT', encerrar)
+  process.on('SIGTERM', encerrar)
+}
 
 // Contador em memoria, no fuso de Recife.
 // O teto persistente no banco sera uma melhoria posterior.
@@ -411,11 +419,13 @@ async function main() {
     }
   }
 
-  wa.stop()
+  await wa.stop()
   process.exit(0)
 }
 
-main().catch(erro => {
-  console.error('Erro fatal no worker:', erro)
-  process.exit(1)
-})
+if (entradaDireta) {
+  main().catch(erro => {
+    console.error('Erro fatal no worker:', erro)
+    process.exit(1)
+  })
+}

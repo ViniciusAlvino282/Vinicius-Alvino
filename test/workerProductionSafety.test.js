@@ -14,8 +14,8 @@ const workers = [
       WORKER_CRIACAO_TURMA_ID: operacaoId,
       WORKER_CRIACAO_CONFIRMA_WHATSAPP: 'SIM'
     },
-    mensagemDedicado: 'uma sessao WhatsApp dedicada',
-    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta de uma sessao dedicada'
+    mensagemDedicado: 'uma sessao WhatsApp autorizada',
+    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta da sessao autorizada'
   },
   {
     arquivo: 'src/workerInclusaoGrupos.js',
@@ -25,8 +25,8 @@ const workers = [
       WORKER_INCLUSAO_OPERACAO_ID: operacaoId,
       WORKER_INCLUSAO_CONFIRMA_ADICAO: 'SIM'
     },
-    mensagemDedicado: 'sessão pertence a um número WhatsApp dedicado',
-    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada'
+    mensagemDedicado: 'WA_DEDICADO_CONFIRMADO=SIM',
+    mensagemDiretorio: 'WA_AUTH_DIR deve apontar para um diret.rio absoluto'
   },
   {
     arquivo: 'src/workerGrupos.js',
@@ -65,6 +65,7 @@ for (const worker of workers) {
   test(`${worker.arquivo} bloqueia produção sem confirmação de número dedicado`, () => {
     const resultado = executar(worker, {
       WA_DEDICADO_CONFIRMADO: 'NAO',
+      WA_PESSOAL_AUTORIZADO: 'NAO',
       WA_AUTH_DIR: '/tmp/wa-homologacao'
     })
 

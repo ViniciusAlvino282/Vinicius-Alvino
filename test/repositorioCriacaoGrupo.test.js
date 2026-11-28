@@ -8,7 +8,7 @@ const operacaoId = '00000000-0000-4000-8000-000000000012'
 const leaseToken = '00000000-0000-4000-8000-000000000013'
 const alunoId = '00000000-0000-4000-8000-000000000014'
 const grupoJid = '120363000000000001@g.us'
-const telefone = '81999990000'
+const telefone = '5581999990000'
 const participanteJid = '5581999990000@s.whatsapp.net'
 
 function criarSupabaseMock() {
@@ -84,4 +84,53 @@ test('repositorio propaga erros retornados pelo Supabase', async () => {
   supabase.rpc = async () => ({ data: null, error: { message: 'RPC inexistente' } })
   const repositorio = createSupabaseGroupCreationRepository({ supabase, workerId })
   await assert.rejects(repositorio.reservarCriacao({ turmaId }), /Falha ao reservar criacao do grupo: RPC inexistente/)
+})
+test('repositorio usa RPCs multiplas somente quando solicitado e preserva estado indeterminado', async () => {
+  const chamadas = []
+  const participantes = [{ aluno_id: alunoId, jid: participanteJid }]
+  const repositorio = createSupabaseGroupCreationRepository({
+    workerId,
+    supabase: {
+      async rpc(nome, parametros) {
+        chamadas.push({ nome, parametros })
+        const data = chamadas.length === 1
+          ? { status: 'reserva_adquirida', operacao_id: operacaoId, lease_token: leaseToken, participantes }
+          : 'indeterminada'
+        return { data, error: null }
+      }
+    }
+  })
+  const reserva = await repositorio.reservarCriacao({ turmaId, maxParticipantes: 5 })
+  assert.deepEqual(reserva.participantes, participantes)
+  const resultado = { grupo_jid: grupoJid, participantes: [{ aluno_id: alunoId, status: 'inconclusivo' }] }
+  assert.equal(await repositorio.confirmarCriacao({
+    operacaoId, leaseToken, multipla: true, resultado
+  }), 'indeterminada')
+  assert.deepEqual(chamadas, [
+    {
+      nome: 'reservar_criacao_grupo_whatsapp_multipla',
+      parametros: { p_turma_id: turmaId, p_worker_id: workerId, p_lease_segundos: 240, p_max_participantes: 5 }
+    },
+    {
+      nome: 'confirmar_criacao_grupo_whatsapp_multipla',
+      parametros: { p_operacao_id: operacaoId, p_worker_id: workerId, p_lease_token: leaseToken, p_resultado: resultado }
+    }
+  ])
+})
+
+test('reservas individual e multipla nao dependem de token em resposta processando', async () => {
+  for (const maxParticipantes of [1, 5]) {
+    const reserva = { status: 'processando', operacao_id: operacaoId, lease_token: null }
+    const repositorio = createSupabaseGroupCreationRepository({
+      workerId,
+      supabase: {
+        async rpc() {
+          return { data: maxParticipantes === 1 ? [reserva] : reserva, error: null }
+        }
+      }
+    })
+    assert.deepEqual(await repositorio.reservarCriacao({ turmaId, maxParticipantes }), {
+      adquirida: false, status: 'processando', operacaoId
+    })
+  }
 })

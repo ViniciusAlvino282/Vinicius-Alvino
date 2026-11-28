@@ -1,3 +1,6 @@
+import { normalizarJid } from './baileysGrupos.js'
+import { classificarParticipantesIniciais } from './baileysCriacaoGrupo.js'
+
 function validarTexto(valor, campo) {
   if (typeof valor !== 'string' || !valor.trim()) {
     throw new Error(`${campo} é obrigatório.`)
@@ -7,7 +10,7 @@ function validarTexto(valor, campo) {
 
 function validarJidParticipante(valor) {
   const jid = validarTexto(valor, 'JID do primeiro participante')
-  if (!/^\d+@s\.whatsapp\.net$/.test(jid)) {
+  if (normalizarJid(jid) !== jid || !jid.endsWith('@s.whatsapp.net')) {
     throw new Error('O primeiro participante precisa ter um JID telefônico válido.')
   }
   return jid
@@ -18,35 +21,6 @@ function validarJidGrupo(valor) {
     throw new Error('O Baileys não retornou um identificador de grupo válido.')
   }
   return valor
-}
-
-function participanteCorresponde(participante, jidAlvo) {
-  const candidatos = [
-    participante?.id,
-    participante?.jid,
-    participante?.phoneNumber
-  ].filter(valor => typeof valor === 'string')
-
-  return candidatos.some(valor => {
-    if (valor === jidAlvo) return true
-    const digitos = valor.replace(/\D/g, '')
-    const digitosAlvo = jidAlvo.split('@')[0]
-    return digitos.length > 0 && digitos === digitosAlvo
-  })
-}
-
-function validarPresencaInicial(metadata, jidAlvo) {
-  if (!Array.isArray(metadata?.participants)) {
-    throw new Error('A consulta do grupo não retornou participantes válidos.')
-  }
-  const correspondentes = metadata.participants.filter(p =>
-    participanteCorresponde(p, jidAlvo)
-  )
-  if (correspondentes.length !== 1) {
-    throw new Error(
-      'A presença do primeiro participante não foi comprovada de forma inequívoca.'
-    )
-  }
 }
 
 /**
@@ -60,10 +34,16 @@ export async function executarCriacaoGrupo({
   turmaId,
   nomeGrupo,
   primeiroParticipanteJid,
+  maxParticipantes = 1,
   adapter,
+  correlacao,
   repositorio
 }) {
   const turma = validarTexto(turmaId, 'Turma')
+  if (!Number.isInteger(maxParticipantes) || maxParticipantes < 1 || maxParticipantes > 5) {
+    throw new Error('O limite de participantes deve estar entre 1 e 5.')
+  }
+  const multipla = maxParticipantes > 1
   const nomeSolicitado =
     typeof nomeGrupo === 'string' && nomeGrupo.trim()
       ? nomeGrupo.trim()
@@ -72,7 +52,8 @@ export async function executarCriacaoGrupo({
   if (!adapter ||
       typeof adapter.criarGrupo !== 'function' ||
       typeof adapter.consultarGrupo !== 'function' ||
-      typeof adapter.validarDisponibilidade !== 'function') {
+      typeof adapter.validarDisponibilidade !== 'function' ||
+      (multipla && typeof adapter.resolverParticipantesIniciais !== 'function')) {
     throw new Error('Adaptador de criação de grupos inválido.')
   }
 
@@ -99,6 +80,7 @@ export async function executarCriacaoGrupo({
 
   const reserva = await repositorio.reservarCriacao({
     turmaId: turma,
+    ...(multipla && { maxParticipantes }),
     ...(nomeSolicitado ? { nomeGrupo: nomeSolicitado } : {})
   })
 
@@ -117,43 +99,74 @@ export async function executarCriacaoGrupo({
     }
   }
 
-  const nomeFinal = validarTexto(
-    reserva.nomeGrupo || nomeSolicitado,
-    'Nome do grupo retornado pela reserva'
-  )
   let chamadaExternaIniciada = false
   let grupoJid = null
+  let confirmacaoIniciada = false
 
   try {
-    const participanteJid = validarJidParticipante(
-      reserva.primeiroParticipanteJid || primeiroParticipanteJid
-    )
-
+    const nomeFinal = validarTexto(reserva.nomeGrupo || nomeSolicitado, 'Nome do grupo reservado')
+    validarTexto(reserva.leaseToken, 'Lease da reserva')
     // Faz validacoes locais antes de marcar a chamada como iniciada.
     await adapter.validarDisponibilidade()
 
-    const elegibilidade = await repositorio.validarPrimeiroParticipante({
-      turmaId: turma,
-      operacaoId: reserva.operacaoId,
-      leaseToken: reserva.leaseToken,
-      primeiroParticipanteJid: participanteJid
-    })
-
-    if (
-      !elegibilidade ||
-      elegibilidade.valido !== true ||
-      elegibilidade.jid !== participanteJid ||
-      !elegibilidade.alunoId
-    ) {
-      throw new Error('O primeiro aluno não possui mais elegibilidade para entrar no grupo.')
+    let elegibilidade
+    let participantes
+    if (multipla) {
+      const lista = reserva.participantes
+      if (!Array.isArray(lista) || !lista.length || lista.length > maxParticipantes ||
+          lista.some(p => !p?.aluno_id || !/^[1-9][0-9]{7,14}@s\.whatsapp\.net$/.test(p?.jid)) ||
+          new Set(lista.map(p => p.aluno_id)).size !== lista.length ||
+          new Set(lista.map(p => p.jid)).size !== lista.length ||
+          lista[0].aluno_id !== reserva.primeiroAlunoId || lista[0].jid !== reserva.primeiroParticipanteJid) {
+        throw new Error('Lista de participantes reservados inválida ou duplicada.')
+      }
+      participantes = await adapter.resolverParticipantesIniciais(lista)
+      if (!Array.isArray(participantes) || participantes.length !== lista.length ||
+          participantes.some((p, i) => p?.aluno_id !== lista[i].aluno_id || p?.jid !== lista[i].jid ||
+            (p.lid != null && (normalizarJid(p.lid) !== p.lid || !p.lid.endsWith('@lid'))))) {
+        throw new Error('Resolucao diverge dos participantes reservados.')
+      }
+      const lids = participantes.map(p => p.lid).filter(Boolean)
+      if (new Set(lids).size !== lids.length) {
+        throw new Error('Participantes reservados resolvem para um mesmo LID.')
+      }
+    } else {
+      const participanteJid = validarJidParticipante(
+        reserva.primeiroParticipanteJid || primeiroParticipanteJid
+      )
+      elegibilidade = await repositorio.validarPrimeiroParticipante({
+        turmaId: turma,
+        operacaoId: reserva.operacaoId,
+        leaseToken: reserva.leaseToken,
+        primeiroParticipanteJid: participanteJid
+      })
+      if (!elegibilidade || elegibilidade.valido !== true ||
+          elegibilidade.jid !== participanteJid || !elegibilidade.alunoId) {
+        throw new Error('O primeiro aluno não possui mais elegibilidade para entrar no grupo.')
+      }
+      const lista = [{ aluno_id: elegibilidade.alunoId, jid: participanteJid }]
+      participantes = typeof adapter.resolverParticipantesIniciais === 'function'
+        ? await adapter.resolverParticipantesIniciais(lista) : lista
+      if (participantes?.length !== 1 || participantes[0]?.jid !== participanteJid ||
+          participantes[0].aluno_id !== elegibilidade.alunoId) throw new Error('Resolucao individual diverge da reserva.')
     }
 
+    let nomeEnviado = nomeFinal
+    let tentativa
+    if (correlacao) {
+      tentativa = await correlacao.preparar({ operacaoId: reserva.operacaoId, turmaId: turma,
+        leaseToken: reserva.leaseToken, nome: nomeFinal })
+      nomeEnviado = tentativa.nome
+    }
+
+    chamadaExternaIniciada = true
     const inicioRegistrado = await repositorio.marcarInicio({
       operacaoId: reserva.operacaoId,
       leaseToken: reserva.leaseToken
     })
 
     if (inicioRegistrado !== true) {
+      chamadaExternaIniciada = inicioRegistrado !== false
       throw new Error('O banco não autorizou o início da chamada externa.')
     }
 
@@ -161,8 +174,8 @@ export async function executarCriacaoGrupo({
     chamadaExternaIniciada = true
 
     const criacao = await adapter.criarGrupo(
-      nomeFinal,
-      [participanteJid],
+      nomeEnviado,
+      participantes.map(p => p.jid),
       {
         onMutationStart: () => {
           chamadaExternaIniciada = true
@@ -171,6 +184,14 @@ export async function executarCriacaoGrupo({
     )
 
     grupoJid = validarJidGrupo(criacao?.id)
+
+    if (correlacao) {
+      try {
+        await correlacao.gravar({ ...tentativa, jid: grupoJid })
+      } catch {
+        console.error('Falha no journal de criacao. Tentando persistir o JID no banco.')
+      }
+    }
 
     const grupoRegistrado = await repositorio.registrarGrupoCriado({
       operacaoId: reserva.operacaoId,
@@ -187,12 +208,33 @@ export async function executarCriacaoGrupo({
     if (metadata?.id !== grupoJid) {
       throw new Error('A consulta posterior retornou outro grupo.')
     }
-    if (metadata.subject !== nomeFinal) {
+    if (metadata.subject !== nomeEnviado) {
       throw new Error('O nome do grupo não corresponde ao solicitado.')
     }
 
-    validarPresencaInicial(metadata, participanteJid)
+    const bot = adapter.identificarAdministrador?.(metadata)
+    if (!bot) throw new Error('Conta administradora ausente, ambigua ou sem permissao.')
+    if (multipla) {
+      const evidencias = classificarParticipantesIniciais(metadata, participantes)
+      const confirmacao = {
+        operacaoId: reserva.operacaoId,
+        leaseToken: reserva.leaseToken,
+        multipla: true,
+        resultado: { grupo_jid: grupoJid, addressing_mode: metadata.addressingMode, bot, participantes: evidencias }
+      }
+      confirmacaoIniciada = true
+      const status = await repositorio.confirmarCriacao(confirmacao).catch(() => repositorio.confirmarCriacao(confirmacao))
+      if (status === 'indeterminada' || status === 'confirmado') {
+        return { status, grupoJid, criado: true }
+      }
+      throw new Error('O banco não confirmou a criação múltipla.')
+    }
 
+    if (classificarParticipantesIniciais(metadata, participantes)[0].status !== 'presente') {
+      throw new Error('A presenca do primeiro participante nao foi comprovada de forma inequivoca.')
+    }
+
+    confirmacaoIniciada = true
     const confirmado = await repositorio.confirmarCriacao({
       turmaId: turma,
       nomeGrupo: nomeFinal,
@@ -202,7 +244,10 @@ export async function executarCriacaoGrupo({
       resultado: {
         consulta_conclusiva: true,
         participante_inicial_confirmado: true,
+        participante_jid_planejado: participantes[0].jid,
+        addressing_mode: metadata.addressingMode,
         grupo_jid: grupoJid,
+        bot,
         aluno_id: elegibilidade.alunoId,
         quantidade_participantes: metadata.participants.length
       }
@@ -222,6 +267,12 @@ export async function executarCriacaoGrupo({
     const motivo = erro instanceof Error ? erro.message : String(erro)
 
     if (chamadaExternaIniciada) {
+      if (confirmacaoIniciada && grupoJid) {
+        const grupoConfirmado = await repositorio.buscarGrupoDaTurma(turma).catch(() => null)
+        if (grupoConfirmado?.whatsapp_group_id === grupoJid) {
+          return { status: 'confirmado', grupoJid, criado: true, ...(!multipla && { primeiroParticipanteConfirmado: true }) }
+        }
+      }
       const registrada = await repositorio.marcarIndeterminada({
         operacaoId: reserva.operacaoId,
         leaseToken: reserva.leaseToken,

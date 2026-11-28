@@ -1,9 +1,14 @@
 
 import { randomUUID } from 'node:crypto'
+import { simularMutacaoGrupo } from './simulacaoMutacaoGrupo.js'
 import { isAbsolute } from 'node:path'
-import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
 import { createBaileysGroupAdapter } from './baileysGrupos.js'
+import { hashPnMutacao, transicionarMutacao } from './mutacaoWhatsApp.js'
+import { pathToFileURL } from 'node:url'
+import { executarMutacaoIntegracao } from './workersIntegracao.js'
+export const executarRemocaoIntegracao = (opcoes, carregarCliente) => executarMutacaoIntegracao('remocao',opcoes,carregarCliente)
+
+const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
 
 const env = process.env
 
@@ -22,57 +27,46 @@ function sair(mensagem) {
   process.exit(1)
 }
 
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_GRUPOS_MODE deve ser SIMULACAO ou PRODUCAO.')
-}
-
-if (!Number.isInteger(limit) || limit !== 1) {
-  sair('WORKER_GRUPOS_LIMIT deve ser exatamente 1.')
-}
-
-if (
-  mode === 'PRODUCAO' &&
-  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
-) {
-  sair('Informe um WORKER_GRUPOS_OPERACAO_ID válido para produção.')
-}
-
-if (
-  mode === 'PRODUCAO' &&
-  (
-    env.WORKER_GRUPOS_CONFIRMA_REMOCAO !== 'SIM' ||
-    env.WORKER_CONFIRMA_PRODUCAO !== 'SIM'
-  )
-) {
-  sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
-}
-
-if (mode === 'PRODUCAO') {
-  const authDir = (env.WA_AUTH_DIR || '').trim()
-
-  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
-    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+if (entradaDireta) {
+  if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
+    sair('WORKER_GRUPOS_MODE deve ser SIMULACAO ou PRODUCAO.')
   }
 
-  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
-    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+  if (!Number.isInteger(limit) || limit !== 1) {
+    sair('WORKER_GRUPOS_LIMIT deve ser exatamente 1.')
+  }
+
+  if (
+    mode === 'PRODUCAO' &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
+  ) {
+    sair('Informe um WORKER_GRUPOS_OPERACAO_ID válido para produção.')
+  }
+
+  if (
+    mode === 'PRODUCAO' &&
+    (
+      env.WORKER_GRUPOS_CONFIRMA_REMOCAO !== 'SIM' ||
+      env.WORKER_CONFIRMA_PRODUCAO !== 'SIM'
+    )
+  ) {
+    sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
+  }
+
+  if (mode === 'PRODUCAO') {
+    const authDir = (env.WA_AUTH_DIR || '').trim()
+
+    if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
+      sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+    }
+
+    if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+      sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+    }
   }
 }
 
-const supabaseUrl = env.SUPABASE_URL
-const supabaseKey = env.SUPABASE_SECRET_KEY
-
-if (!supabaseUrl || !supabaseKey) {
-  sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
-}
-
-const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false
-  }
-})
-
+let supabase
 let wa = null
 let adapter = null
 let encerrando = false
@@ -140,6 +134,7 @@ async function validarBancoAntesDaRemocao(op) {
   if (
     !grupo ||
     grupo.whatsapp_group_id !== op.grupo_jid ||
+    !/^\d+(?:-\d+)?@g\.us$/.test(grupo.whatsapp_group_id) ||
     !grupo.ativo ||
     !grupo.autorizado ||
     grupo.disponivel_no_whatsapp !== true ||
@@ -211,45 +206,10 @@ async function validarBancoAntesDaRemocao(op) {
   return { valido: true }
 }
 
-async function simular() {
-  console.log('WORKER DE GRUPOS - MODO SIMULAÇÃO')
-  console.log('Nenhuma conexão WhatsApp será iniciada.')
-  console.log('Nenhuma operação será reivindicada ou alterada.')
-
-  const consulta = supabase
-    .from('operacoes_grupo_whatsapp')
-    .select('id, aluno_id, grupo_id, status, tentativas, agendada_para')
-    .eq('acao', 'remover')
-    .in('status', ['pendente', 'falha', 'indeterminada'])
-    .order('created_at', { ascending: true })
-
-  const { data, error } = await consulta.limit(100)
-
-  if (error) throw error
-
-  if (!data?.length) {
-    console.log('Nenhuma operação de remoção encontrada.')
-    return
-  }
-
-  console.log(`Operações encontradas: ${data.length}`)
-
-  for (const op of data) {
-    const observacao = op.status === 'indeterminada'
-      ? 'EXIGE RECONCILIAÇÃO MANUAL'
-      : 'Disponível para processamento quando autorizada a produção'
-
-    console.log(
-      `[${op.status.toUpperCase()}] ${op.id} | aluno ${op.aluno_id} | grupo ${op.grupo_id} | tentativas ${op.tentativas} | ${observacao}`
-    )
-  }
-
-  console.log('\nSimulação concluída. Nenhum dado foi alterado.')
-}
-
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
   let evidenciaExternaConcluida = false
+  let observacaoPosMutacao
 
   const rotulo = `${op.operacao_id} | aluno ${op.aluno_id} | grupo ${op.grupo_id}`
 
@@ -308,7 +268,7 @@ async function processarOperacao(op) {
     }
 
     if (
-      estado.statusIdentificacao === 'ausente' &&
+      estado.statusIdentificacao === 'ausente' && estado.listaComparavelNoModo &&
       estado.encontrados.length === 0
     ) {
       evidenciaExternaConcluida = true
@@ -383,15 +343,29 @@ async function processarOperacao(op) {
       return
     }
 
+    if (!await transicionarMutacao(rpc, op, workerId, 'autorizar', participanteId)) {
+      throw new Error('Remocao sem autorizacao operacional.')
+    }
+
     await adapter.removerParticipante(
       op.grupo_jid,
       participanteId,
       {
-        onMutationStart: () => {
+        onMutationStart: async () => {
+          if (encerrando) throw new Error('Encerramento antes do marcador.')
           chamadaExternaIniciada = true
+          if (!await transicionarMutacao(rpc, op, workerId, 'iniciar', participanteId)) {
+            chamadaExternaIniciada = false
+            throw new Error('Marcador de remocao rejeitado.')
+          }
+          if (!(Date.parse(op.lease_expires_at) > Date.now())) throw new Error('Lease expirou apos o marcador.')
         }
       }
     )
+
+    if (chamadaExternaIniciada && !await transicionarMutacao(rpc, op, workerId, 'retorno')) {
+      throw new Error('Nao foi possivel registrar o retorno da remocao.')
+    }
 
     const verificacao = await adapter.consultarGrupo(
       op.grupo_jid,
@@ -399,10 +373,26 @@ async function processarOperacao(op) {
       participanteId
     )
 
+    if (chamadaExternaIniciada) {
+      const presente = verificacao.statusIdentificacao === 'inequivoca' &&
+        verificacao.encontrados.length === 1 && verificacao.alvoConfirmadoNoModo
+      const ausente = verificacao.statusIdentificacao === 'ausente' &&
+        verificacao.encontrados.length === 0 && verificacao.listaComparavelNoModo
+      if (presente || ausente) {
+        observacaoPosMutacao = {
+          operacao_id: op.operacao_id, aluno_id: op.aluno_id, grupo_jid: op.grupo_jid,
+          consultado_em: new Date().toISOString(), consulta_conclusiva: true,
+          membro_encontrado: presente, presenca: presente ? 'presente' : 'ausente',
+          motivo: presente ? 'identificador_confirmado_no_modo_do_grupo' : 'sem_correspondencia_na_lista_comparavel',
+          pn_sha256: hashPnMutacao(participanteId)
+        }
+      }
+    }
+
     if (
       verificacao.encontrados.length > 0 ||
       verificacao.alvoAindaPresente ||
-      verificacao.statusIdentificacao !== 'ausente' ||
+      verificacao.statusIdentificacao !== 'ausente' || !verificacao.listaComparavelNoModo ||
       verificacao.identificacaoAmbigua ||
       verificacao.conflitoIdentificacao
     ) {
@@ -434,8 +424,22 @@ async function processarOperacao(op) {
           'indeterminada',
           `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: ${erro.message}`,
           { exige_reconciliacao: true }
-        )
+        ).catch(erroFinalizacao => {
+          // Um retorno tardio v?lido pode j? ter sido registrado ap?s o sweep.
+          if (!observacaoPosMutacao) throw erroFinalizacao
+        })
 
+        if (observacaoPosMutacao) {
+          const resultado = await rpc('reconciliar_remocao_grupo_whatsapp', {
+            p_operacao_id: op.operacao_id,
+            p_membro_encontrado: observacaoPosMutacao.membro_encontrado,
+            p_resultado_consulta: observacaoPosMutacao
+          })
+          if (['concluida', 'cancelada'].includes(resultado)) {
+            console.log('Remocao reconciliada apos consulta conclusiva.')
+            return
+          }
+        }
         console.error('Resultado indeterminado. Não haverá nova tentativa automática.')
       } else {
         await finalizarOperacao(
@@ -497,21 +501,40 @@ function encerrar() {
   console.log('\nEncerramento solicitado.')
 }
 
-process.on('SIGINT', encerrar)
-process.on('SIGTERM', encerrar)
+if (entradaDireta) {
+  process.on('SIGINT', encerrar)
+  process.on('SIGTERM', encerrar)
+}
 
 async function main() {
   console.log(`WORKER DE GRUPOS - MODO ${mode}`)
   console.log(`Identificador: ${workerId}`)
 
   if (mode === 'SIMULACAO') {
-    await simular()
+    simularMutacaoGrupo('remover')
     return
   }
 
   console.log(`Operação autorizada: ${operacaoId}`)
   console.log('Modo de execução: ciclo único.')
   console.log('Limite: uma operação.')
+
+  const supabaseUrl = env.SUPABASE_URL
+  const supabaseKey = env.SUPABASE_SECRET_KEY
+
+  if (!supabaseUrl || !supabaseKey) {
+    sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
+  }
+
+  const { createClient } = await import('@supabase/supabase-js')
+  const { createWhatsApp } = await import('./whatsapp.js')
+
+  supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  })
 
   wa = createWhatsApp({
     onLoggedOut: () => {
@@ -530,16 +553,18 @@ async function main() {
 
     await cicloUnico()
   } finally {
-    wa.stop()
+    await wa.stop()
     console.log('Ciclo único encerrado. Worker finalizado.')
   }
 }
 
-main()
-  .catch(erro => {
-    console.error('Erro fatal no worker de grupos:', erro)
-    process.exitCode = 1
-  })
-  .finally(() => {
-    if (wa) wa.stop()
-  })
+if (entradaDireta) {
+  main()
+    .catch(erro => {
+      console.error('Erro fatal no worker de grupos:', erro)
+      process.exitCode = 1
+    })
+    .finally(() => {
+      if (wa) wa.stop()
+    })
+}
