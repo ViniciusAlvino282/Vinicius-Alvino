@@ -1,7 +1,15 @@
 ﻿import { createWhatsApp } from './whatsapp.js';
 
-const TELEFONE = '5581997106755';
-const GRUPO = '120363431107099218@g.us';
+const TELEFONE = (process.env.WA_DIAGNOSTICO_TELEFONE || '').trim();
+const GRUPO = (process.env.WA_DIAGNOSTICO_GRUPO_ID || '').trim();
+
+if (!/^\d{10,15}$/.test(TELEFONE)) {
+  throw new Error('Defina WA_DIAGNOSTICO_TELEFONE com um telefone válido.')
+}
+
+if (!/^\d+@g\.us$/.test(GRUPO)) {
+  throw new Error('Defina WA_DIAGNOSTICO_GRUPO_ID com o JID do grupo.')
+}
 
 function mascarar(valor) {
   if (!valor) return null;

@@ -4,8 +4,22 @@ import { createClient } from '@supabase/supabase-js'
 import { createWhatsApp } from './whatsapp.js'
 
 const env = process.env
-const GRUPO_ID = '120363431107099218@g.us'
-const MENSAGEM = 'Olá mundo'
+const GRUPO_ID = (env.WA_TEST_GROUP_ID || '').trim()
+const MENSAGEM = (env.WA_TEST_MESSAGE || '').trim()
+
+if (env.WA_TEST_CONFIRM !== 'SIM') {
+  throw new Error(
+    'Envio bloqueado. Defina WA_TEST_CONFIRM=SIM somente quando autorizar o teste.'
+  )
+}
+
+if (!/^\d+@g\.us$/.test(GRUPO_ID)) {
+  throw new Error('Informe um WA_TEST_GROUP_ID válido no formato JID do grupo.')
+}
+
+if (!MENSAGEM) {
+  throw new Error('Informe a mensagem em WA_TEST_MESSAGE.')
+}
 
 if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
   throw new Error('Configure as variáveis do Supabase no .env')

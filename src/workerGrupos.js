@@ -1,8 +1,7 @@
 
 import { randomUUID } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
-import { createBaileysGroupAdapter } from './baileysGrupos.js'
 
 const env = process.env
 
@@ -21,8 +20,8 @@ function sair(mensagem) {
   process.exit(1)
 }
 
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_GRUPOS_MODE deve ser SIMULACAO ou PRODUCAO.')
+if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(mode)) {
+  sair('WORKER_GRUPOS_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
 }
 
 if (!Number.isInteger(limit) || limit !== 1) {
@@ -30,7 +29,7 @@ if (!Number.isInteger(limit) || limit !== 1) {
 }
 
 if (
-  mode === 'PRODUCAO' &&
+  mode !== 'SIMULACAO' &&
   !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
 ) {
   sair('Informe um WORKER_GRUPOS_OPERACAO_ID válido para produção.')
@@ -44,6 +43,22 @@ if (
   )
 ) {
   sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
+}
+
+if (mode === 'PRODUCAO') {
+  const authDir = (env.WA_AUTH_DIR || '').trim()
+
+  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
+    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+  }
+
+  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+  }
+}
+
+if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE !== 'SIM') {
+  sair('Modo INTEGRACAO exige confirmar o uso exclusivo de dados de teste.')
 }
 
 const supabaseUrl = env.SUPABASE_URL
@@ -79,7 +94,7 @@ async function finalizarOperacao(
   resultado = {},
   reagendarSegundos = 300
 ) {
-  const data = await rpc('finalizar_remocao_grupo_whatsapp', {
+  const data = await rpc('finalizar_operacao_grupo_whatsapp', {
     p_operacao_id: op.operacao_id,
     p_worker_id: workerId,
     p_lease_token: op.lease_token,
@@ -140,9 +155,12 @@ async function validarBancoAntesDaRemocao(op) {
 
   const { data: participacao, error: erroParticipacao } = await supabase
     .from('participacoes_grupo')
-    .select('id, status')
+    .select('id, status, created_at')
     .eq('aluno_id', op.aluno_id)
     .eq('grupo_id', op.grupo_id)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
     .maybeSingle()
 
   if (erroParticipacao) throw erroParticipacao
@@ -169,6 +187,26 @@ async function validarBancoAntesDaRemocao(op) {
     return {
       valido: false,
       motivo: 'O aluno possui acesso vigente. Remoção bloqueada.'
+    }
+  }
+
+  // Uma nova concessão pendente, em execução ou indeterminada bloqueia
+  // a remoção até que a inclusão seja concluída ou reconciliada.
+  const { data: concessoes, error: erroConcessoes } = await supabase
+    .from('operacoes_grupo_whatsapp')
+    .select('id, status, tipo_concessao')
+    .eq('aluno_id', op.aluno_id)
+    .eq('grupo_id', op.grupo_id)
+    .eq('acao', 'adicionar')
+    .in('status', ['pendente', 'processando', 'falha', 'indeterminada'])
+    .limit(1)
+
+  if (erroConcessoes) throw erroConcessoes
+
+  if (concessoes?.length) {
+    return {
+      valido: false,
+      motivo: 'Existe uma concessão nova pendente, em processamento ou indeterminada. Remoção bloqueada até a reconciliação.'
     }
   }
 
@@ -213,6 +251,7 @@ async function simular() {
 
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
+  let evidenciaExternaConcluida = false
 
   const rotulo = `${op.operacao_id} | aluno ${op.aluno_id} | grupo ${op.grupo_id}`
 
@@ -274,10 +313,13 @@ async function processarOperacao(op) {
       estado.statusIdentificacao === 'ausente' &&
       estado.encontrados.length === 0
     ) {
+      evidenciaExternaConcluida = true
+
       await confirmarRemocao(op, {
+        consulta_conclusiva: true,
+        consulta_whatsapp_confirmada: true,
         membro_ausente_confirmado: true,
         ausente_antes_da_remocao: true,
-        consulta_whatsapp_confirmada: true,
         participantes_sem_telefone: estado.participantesSemTelefone
       })
 
@@ -347,8 +389,20 @@ async function processarOperacao(op) {
       op.grupo_jid,
       participanteId,
       {
-        onMutationStart: () => {
+        onMutationStart: async () => {
+          const autorizado = await rpc('iniciar_chamada_externa_grupo_whatsapp', {
+            p_operacao_id: op.operacao_id,
+            p_worker_id: workerId,
+            p_lease_token: op.lease_token
+          })
+          if (autorizado !== true) {
+            throw new Error('Lease invalido ou expirado: chamada externa bloqueada.')
+          }
           chamadaExternaIniciada = true
+          if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH === 'APOS_MARCADOR') {
+            console.log('TESTE: processo encerrado apos persistir inicio externo.')
+            process.kill(process.pid, 'SIGKILL')
+          }
         }
       }
     )
@@ -371,7 +425,11 @@ async function processarOperacao(op) {
       )
     }
 
+    evidenciaExternaConcluida = true
+
     await confirmarRemocao(op, {
+      consulta_conclusiva: true,
+      consulta_whatsapp_confirmada: true,
       membro_ausente_confirmado: true,
       consulta_posterior_confirmada: true,
       bot_administrador: true,
@@ -384,7 +442,7 @@ async function processarOperacao(op) {
     console.error(`Erro na operação ${rotulo}:`, erro.message)
 
     try {
-      if (chamadaExternaIniciada) {
+      if (chamadaExternaIniciada || evidenciaExternaConcluida) {
         await finalizarOperacao(
           op,
           'indeterminada',
@@ -423,7 +481,7 @@ async function cicloUnico() {
     {
       p_worker_id: workerId,
       p_operacao_id: operacaoId,
-      p_lease_segundos: 180
+      p_lease_segundos: mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH ? 30 : 180
     }
   )
 
@@ -443,6 +501,10 @@ async function cicloUnico() {
     throw new Error('A operação retornada não corresponde ao ID autorizado.')
   }
 
+  if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_TEST_CRASH === 'ANTES_MARCADOR') {
+    console.log('TESTE: processo encerrado apos reivindicacao, antes da chamada externa.')
+    process.kill(process.pid, 'SIGKILL')
+  }
   await processarOperacao(op)
 }
 
@@ -469,21 +531,31 @@ async function main() {
   console.log('Modo de execução: ciclo único.')
   console.log('Limite: uma operação.')
 
+  if (mode === 'INTEGRACAO') {
+    const { createSimulatedGroupAdapter } = await import('./adaptadorParticipantesSimulado.js')
+    const iniciais = (env.WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS || '')
+      .split(',').map(item => item.trim()).filter(Boolean)
+    adapter = createSimulatedGroupAdapter({ initialParticipants: iniciais })
+    wa = { isOpen: () => true, stop() {} }
+    console.log('INTEGRACAO: Supabase real; WhatsApp simulado.')
+    await cicloUnico()
+    return
+  }
+
+  const [{ createWhatsApp }, { createBaileysGroupAdapter }] = await Promise.all([
+    import('./whatsapp.js'),
+    import('./baileysGrupos.js')
+  ])
   wa = createWhatsApp({
     onLoggedOut: () => {
       console.error('Sessão encerrada. Reautentique o WhatsApp.')
       process.exit(1)
     }
   })
-
   adapter = createBaileysGroupAdapter(wa)
-
   try {
     wa.start()
     await wa.waitOpen(120000)
-
-    console.log('WhatsApp conectado.')
-
     await cicloUnico()
   } finally {
     wa.stop()

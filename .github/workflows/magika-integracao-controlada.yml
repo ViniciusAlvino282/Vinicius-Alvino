@@ -1,0 +1,52 @@
+name: Magika CRM - integracao controlada Supabase
+
+on:
+  push:
+    branches:
+      - codex/auditoria-correcoes-iniciais
+    paths:
+      - '.github/magika-integracao/autorizar.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magika-integracao-fixture-7190c298
+  cancel-in-progress: false
+
+jobs:
+  integrar:
+    name: Criacao, inclusao e renovacao - WhatsApp simulado
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/codex/auditoria-correcoes-iniciais' &&
+      github.event.head_commit.message == 'MAGIKA_AUTORIZAR_INTEGRACAO_7190C298'
+    environment: homologacao-magika
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.MAGIKA_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.MAGIKA_SUPABASE_SECRET_KEY }}
+      WORKER_CRIACAO_TURMA_ID: '7190c298-c5ee-47ae-a1b9-7f4bd2196252'
+      WORKER_INTEGRACAO_ALUNO_ID: 'd44fc65e-8b62-4bef-b0fc-3ebacffb939d'
+      WORKER_INTEGRACAO_PRODUTO_RENOVACAO_ID: 'dbbde31e-eb23-426b-86f3-eb63b0b67bc7'
+      WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE: SIM
+      WORKER_CRIACAO_MODE: INTEGRACAO
+      WORKER_INCLUSAO_MODE: INTEGRACAO
+      WORKER_GRUPOS_MODE: INTEGRACAO
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Conferir credenciais e autorizacao do arquivo
+        run: |
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_SECRET_KEY" || { echo "::error::Repository secrets ausentes"; exit 1; }
+          test "$(cat .github/magika-integracao/autorizar.txt)" = 'TESTE_ISOLADO:7190c298-c5ee-47ae-a1b9-7f4bd2196252' || { echo "::error::Fixture nao autorizada"; exit 1; }
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Testes unitarios
+        run: npm test
+      - name: Integracao com Supabase e WhatsApp simulado
+        run: npm run test:integracao-supabase

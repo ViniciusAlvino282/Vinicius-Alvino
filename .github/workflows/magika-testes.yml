@@ -1,0 +1,60 @@
+name: Magika CRM - testes automatizados
+
+on:
+  push:
+    branches:
+      - codex/auditoria-correcoes-iniciais
+  pull_request:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      executar_integracao:
+        description: 'Executar fluxo que grava dados no Supabase atual do projeto (somente fixtures isoladas)?'
+        required: true
+        type: boolean
+        default: false
+      confirmar_fixture:
+        description: 'Digite TESTE_ISOLADO para autorizar mutacoes na fixture'
+        required: false
+        type: string
+      turma_id:
+        description: 'UUID da turma de teste sem grupo existente'
+        required: false
+        type: string
+      aluno_id:
+        description: 'UUID do primeiro aluno elegivel da turma de teste'
+        required: false
+        type: string
+      produto_renovacao_id:
+        description: 'UUID do produto de renovacao da fixture'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magika-testes-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unitarios:
+    name: Node.js - testes sem credenciais
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias com lockfile
+        run: npm ci
+      - name: Validar sintaxe dos workers
+        run: |
+          node --check src/workerCriacaoGrupos.js
+          node --check src/workerInclusaoGrupos.js
+          node --check src/workerGrupos.js
+          node --check test/integracaoFluxoCompleto.js
+      - name: Executar suite Node
+        run: npm test

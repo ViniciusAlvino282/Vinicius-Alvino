@@ -1,0 +1,161 @@
+-- Regressao da criacao automatica e autorizacao apos comprovacao do primeiro aluno.
+-- Executar somente em PostgreSQL de homologacao apos as migrations listadas
+-- em database/tests/concessoes_grupos_whatsapp.sql.
+-- Todas as evidencias externas sao simuladas; nenhum WhatsApp e acessado.
+-- O script termina com ROLLBACK.
+
+begin;
+
+do $tests$
+declare
+  v_aluno uuid := pg_catalog.gen_random_uuid();
+  v_curso uuid := pg_catalog.gen_random_uuid();
+  v_turma uuid := pg_catalog.gen_random_uuid();
+  v_produto uuid := pg_catalog.gen_random_uuid();
+  v_matricula uuid := pg_catalog.gen_random_uuid();
+  v_pagamento uuid := pg_catalog.gen_random_uuid();
+  v_worker uuid := pg_catalog.gen_random_uuid();
+  v_reserva record;
+  v_primeiro record;
+  v_grupo_id uuid;
+  v_operacao_status text;
+  v_autorizado boolean;
+  v_modo text;
+  v_disponivel boolean;
+  v_autorizado_em timestamptz;
+  v_count integer;
+  v_jid text := '120363099999999999@g.us';
+begin
+  insert into public.alunos(id, nome, telefone)
+  values (v_aluno, 'TESTE CRIACAO GRUPO', '81999990001');
+
+  insert into public.cursos(id, nome, formato)
+  values (v_curso, 'CURSO TESTE CRIACAO', 'turma');
+
+  insert into public.turmas(
+    id, curso_id, nome, data_inicio, data_fim, status, inicio_em, fuso_horario
+  ) values (
+    v_turma, v_curso, 'Turma teste criacao',
+    current_date + 1, current_date + 31, 'planejada',
+    pg_catalog.now() + interval '1 day', 'America/Recife'
+  );
+
+  insert into public.produtos(
+    id, curso_id, turma_id, nome, tipo, preco, duracao_dias
+  ) values (
+    v_produto, v_curso, v_turma, 'Produto teste criacao',
+    'matricula_turma', 10, 30
+  );
+
+  insert into public.matriculas(
+    id, aluno_id, curso_id, turma_id, produto_id, status
+  ) values (
+    v_matricula, v_aluno, v_curso, v_turma, v_produto, 'solicitada'
+  );
+
+  insert into public.pagamentos(
+    id, aluno_id, produto_id, matricula_id, valor, status, provedor,
+    duracao_dias_contratada
+  ) values (
+    v_pagamento, v_aluno, v_produto, v_matricula, 10, 'aprovado',
+    'manual', 30
+  );
+
+  if (select status from public.matriculas where id = v_matricula) <> 'ativa' then
+    raise exception 'FALHA: pagamento aprovado nao ativou a matricula de teste.';
+  end if;
+
+  select * into v_reserva
+  from public.reservar_criacao_grupo_whatsapp(v_turma, v_worker, 240);
+
+  if v_reserva.status <> 'reserva_adquirida'
+     or v_reserva.operacao_id is null
+     or v_reserva.lease_token is null
+     or v_reserva.primeiro_aluno_id <> v_aluno then
+    raise exception 'FALHA: reserva de criacao nao selecionou o primeiro aluno elegivel.';
+  end if;
+
+  select * into v_primeiro
+  from public.validar_primeiro_aluno_criacao_grupo_whatsapp(
+    v_reserva.operacao_id, v_worker, v_reserva.lease_token
+  );
+
+  if v_primeiro.aluno_id <> v_aluno
+     or v_primeiro.jid <> '5581999990001@s.whatsapp.net' then
+    raise exception 'FALHA: validacao do primeiro participante retornou dados inesperados.';
+  end if;
+
+  if not public.marcar_inicio_criacao_grupo_whatsapp(
+    v_reserva.operacao_id, v_worker, v_reserva.lease_token
+  ) then
+    raise exception 'FALHA: inicio da chamada externa nao foi registrado.';
+  end if;
+
+  if not public.registrar_grupo_criado_whatsapp(
+    v_reserva.operacao_id, v_worker, v_reserva.lease_token, v_jid
+  ) then
+    raise exception 'FALHA: JID do grupo criado nao foi registrado.';
+  end if;
+
+  v_grupo_id := public.confirmar_criacao_grupo_whatsapp(
+    v_reserva.operacao_id,
+    v_worker,
+    v_reserva.lease_token,
+    pg_catalog.jsonb_build_object(
+      'consulta_conclusiva', true,
+      'participante_inicial_confirmado', true,
+      'grupo_jid', v_jid,
+      'aluno_id', v_aluno::text,
+      'quantidade_participantes', 1
+    )
+  );
+
+  select g.autorizado, g.modo_operacao, g.disponivel_no_whatsapp, g.autorizado_em
+    into v_autorizado, v_modo, v_disponivel, v_autorizado_em
+  from public.grupos_whatsapp g
+  where g.id = v_grupo_id;
+
+  if not found
+     or v_autorizado is not true
+     or v_modo <> 'operacao_controlada'
+     or v_disponivel is not true
+     or v_autorizado_em is null then
+    raise exception 'FALHA: grupo confirmado nao recebeu autorizacao operacional automatica.';
+  end if;
+
+  if not exists (
+    select 1 from public.turmas_grupos_whatsapp
+    where turma_id = v_turma
+      and grupo_whatsapp_id = v_grupo_id
+      and ativo = true
+  ) then
+    raise exception 'FALHA: grupo criado nao foi vinculado ativamente a turma.';
+  end if;
+
+  select status into v_operacao_status
+  from public.operacoes_criacao_grupo_whatsapp
+  where id = v_reserva.operacao_id
+    and grupo_whatsapp_id = v_grupo_id;
+
+  if v_operacao_status is distinct from 'concluida' then
+    raise exception 'FALHA: operacao de criacao nao foi concluida.';
+  end if;
+
+  select count(*) into v_count
+  from public.operacoes_grupo_whatsapp
+  where pagamento_id = v_pagamento
+    and aluno_id = v_aluno
+    and grupo_id = v_grupo_id
+    and acao = 'adicionar'
+    and tipo_concessao = 'primeira_concessao'
+    and status = 'pendente';
+
+  if v_count <> 1 then
+    raise exception 'FALHA: primeiro aluno nao foi colocado na fila de confirmacao de acesso.';
+  end if;
+
+  raise notice 'APROVADO: grupo criado, primeiro aluno comprovado, autorizacao automatica e fila de concessao criada.';
+end;
+$tests$;
+
+rollback;

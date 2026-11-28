@@ -1,8 +1,7 @@
 
 import { randomUUID } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
-import { createBaileysGroupAdapter } from './baileysGrupos.js'
 
 const env = process.env
 
@@ -263,8 +262,8 @@ function identificarResultadoBaileys(retorno) {
   }
 }
 
-if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-  sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO ou PRODUCAO.')
+if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(mode)) {
+  sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
 }
 
 if (!Number.isInteger(limit) || limit !== 1) {
@@ -285,6 +284,22 @@ if (
   )
 ) {
   sair('Produção bloqueada. Confirme explicitamente as duas variáveis de segurança.')
+}
+
+if (mode === 'PRODUCAO') {
+  const authDir = (env.WA_AUTH_DIR || '').trim()
+
+  if (env.WA_DEDICADO_CONFIRMADO !== 'SIM') {
+    sair('Produção bloqueada. Confirme que a sessão pertence a um número WhatsApp dedicado.')
+  }
+
+  if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
+    sair('Produção bloqueada. WA_AUTH_DIR deve apontar para uma pasta absoluta de sessão dedicada.')
+  }
+}
+
+if (mode === 'INTEGRACAO' && env.WORKER_INTEGRACAO_CONFIRMA_TURMA_TESTE !== 'SIM') {
+  sair('Modo INTEGRACAO exige confirmar o uso exclusivo de dados de teste.')
 }
 
 const supabaseUrl = env.SUPABASE_URL
@@ -352,21 +367,19 @@ async function confirmarInclusao(op, resultado) {
 }
 
 async function validarBancoAntesDaInclusao(op) {
+  const tiposPermitidos = ['primeira_concessao', 'renovacao', 'reinsercao']
+
+  if (!tiposPermitidos.includes(op.tipo_concessao)) {
+    return { valido: false, motivo: 'Tipo de concessão ausente ou inválido.' }
+  }
+
   const { data: grupo, error: erroGrupo } = await supabase
     .from('grupos_whatsapp')
-    .select(`
-      id,
-      whatsapp_group_id,
-      ativo,
-      autorizado,
-      disponivel_no_whatsapp,
-      modo_operacao
-    `)
+    .select('id, whatsapp_group_id, ativo, autorizado, disponivel_no_whatsapp, modo_operacao')
     .eq('id', op.grupo_id)
     .maybeSingle()
 
   if (erroGrupo) throw erroGrupo
-
   if (
     !grupo ||
     (op.grupo_jid && grupo.whatsapp_group_id !== op.grupo_jid) ||
@@ -376,10 +389,7 @@ async function validarBancoAntesDaInclusao(op) {
     grupo.modo_operacao !== 'operacao_controlada' ||
     !grupo.whatsapp_group_id?.endsWith('@g.us')
   ) {
-    return {
-      valido: false,
-      motivo: 'Grupo não está autorizado para operação neste momento.'
-    }
+    return { valido: false, motivo: 'Grupo não está autorizado para operação neste momento.' }
   }
 
   const { data: aluno, error: erroAluno } = await supabase
@@ -389,99 +399,158 @@ async function validarBancoAntesDaInclusao(op) {
     .maybeSingle()
 
   if (erroAluno) throw erroAluno
-
-  if (!aluno || !aluno.telefone) {
-    return {
-      valido: false,
-      motivo: 'Aluno não encontrado ou sem telefone cadastrado.'
-    }
+  if (!aluno?.telefone) {
+    return { valido: false, motivo: 'Aluno não encontrado ou sem telefone cadastrado.' }
   }
 
   const telefone = normalizarTelefone(aluno.telefone)
+  if (!telefone) return { valido: false, motivo: 'Telefone do aluno inválido.' }
+  if (op.aluno_telefone && normalizarTelefone(op.aluno_telefone) !== telefone) {
+    return { valido: false, motivo: 'O telefone do aluno foi alterado após a criação da operação.' }
+  }
 
-  if (!telefone) {
-    return {
-      valido: false,
-      motivo: 'Telefone do aluno inválido.'
+  let duracaoContratada = null
+
+  if (op.tipo_concessao === 'primeira_concessao') {
+    if (!op.pagamento_id || !op.matricula_id || op.periodo_origem_id) {
+      return { valido: false, motivo: 'Primeira concessão exige pagamento e matrícula, sem período de origem.' }
+    }
+
+    const { data: pagamento, error: erroPagamento } = await supabase
+      .from('pagamentos')
+      .select('id, aluno_id, produto_id, matricula_id, status, duracao_dias_contratada')
+      .eq('id', op.pagamento_id)
+      .maybeSingle()
+    if (erroPagamento) throw erroPagamento
+
+    const { data: matricula, error: erroMatricula } = await supabase
+      .from('matriculas')
+      .select('id, aluno_id, turma_id, produto_id, status')
+      .eq('id', op.matricula_id)
+      .maybeSingle()
+    if (erroMatricula) throw erroMatricula
+
+    if (
+      !pagamento || pagamento.aluno_id !== op.aluno_id ||
+      pagamento.matricula_id !== op.matricula_id || pagamento.status !== 'aprovado' ||
+      !matricula || matricula.aluno_id !== op.aluno_id ||
+      matricula.status !== 'ativa' || !matricula.turma_id
+    ) {
+      return { valido: false, motivo: 'Pagamento ou matrícula não corresponde aos requisitos da primeira concessão.' }
+    }
+
+    const { data: vinculo, error: erroVinculo } = await supabase
+      .from('turmas_grupos_whatsapp')
+      .select('turma_id')
+      .eq('turma_id', matricula.turma_id)
+      .eq('grupo_whatsapp_id', op.grupo_id)
+      .eq('ativo', true)
+      .maybeSingle()
+    if (erroVinculo) throw erroVinculo
+    if (!vinculo) return { valido: false, motivo: 'Grupo não está relacionado ativamente à turma da matrícula.' }
+
+    duracaoContratada = pagamento.duracao_dias_contratada
+    if (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0) {
+      const produtoId = pagamento.produto_id || matricula.produto_id
+      if (!produtoId) return { valido: false, motivo: 'Produto não encontrado para determinar a duração contratada.' }
+      const { data: produto, error: erroProduto } = await supabase
+        .from('produtos').select('duracao_dias').eq('id', produtoId).maybeSingle()
+      if (erroProduto) throw erroProduto
+      duracaoContratada = produto?.duracao_dias
+    }
+  }
+
+  if (op.tipo_concessao === 'renovacao') {
+    if (!op.pagamento_id || op.matricula_id || op.periodo_origem_id) {
+      return { valido: false, motivo: 'Renovação exige pagamento sem matrícula e sem período de origem.' }
+    }
+
+    const { data: pagamento, error: erroPagamento } = await supabase
+      .from('pagamentos')
+      .select('id, aluno_id, produto_id, grupo_id, matricula_id, status, duracao_dias_contratada')
+      .eq('id', op.pagamento_id)
+      .maybeSingle()
+    if (erroPagamento) throw erroPagamento
+    if (
+      !pagamento || pagamento.aluno_id !== op.aluno_id ||
+      (pagamento.grupo_id && pagamento.grupo_id !== op.grupo_id) ||
+      pagamento.matricula_id !== null || pagamento.status !== 'aprovado' ||
+      !pagamento.produto_id
+    ) {
+      return { valido: false, motivo: 'Pagamento da renovação inválido ou não aprovado.' }
+    }
+
+    const { data: produto, error: erroProduto } = await supabase
+      .from('produtos').select('id, tipo, duracao_dias').eq('id', pagamento.produto_id).maybeSingle()
+    if (erroProduto) throw erroProduto
+    if (!produto || produto.tipo !== 'periodo_acesso') {
+      return { valido: false, motivo: 'Produto da renovação não é do tipo periodo_acesso.' }
+    }
+
+    duracaoContratada = pagamento.duracao_dias_contratada
+    if (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0) {
+      duracaoContratada = produto.duracao_dias
+    }
+
+    if (!op.periodo_base_id) {
+      return { valido: false, motivo: 'Renovação sem período-base explícito retornado pela RPC.' }
+    }
+
+    const { data: periodoBase, error: erroPeriodoBase } = await supabase
+      .from('periodos_acesso')
+      .select('id, termina_em, status')
+      .eq('id', op.periodo_base_id)
+      .eq('aluno_id', op.aluno_id)
+      .eq('grupo_id', op.grupo_id)
+      .maybeSingle()
+    if (erroPeriodoBase) throw erroPeriodoBase
+
+    if (
+      !periodoBase ||
+      !['ativo', 'agendado'].includes(periodoBase.status) ||
+      new Date(periodoBase.termina_em).getTime() <= Date.now()
+    ) {
+      return { valido: false, motivo: 'O período-base da renovação não está mais vigente; reconcilie a operação.' }
+    }
+  }
+
+  if (op.tipo_concessao === 'reinsercao') {
+    if (op.pagamento_id || op.matricula_id || !op.periodo_origem_id) {
+      return { valido: false, motivo: 'Reinserção exige período original e não admite pagamento ou matrícula.' }
+    }
+
+    const { data: periodo, error: erroPeriodo } = await supabase
+      .from('periodos_acesso')
+      .select('id, aluno_id, grupo_id, termina_em, status')
+      .eq('id', op.periodo_origem_id)
+      .eq('aluno_id', op.aluno_id)
+      .eq('grupo_id', op.grupo_id)
+      .maybeSingle()
+    if (erroPeriodo) throw erroPeriodo
+    if (
+      !periodo || !['ativo', 'agendado'].includes(periodo.status) ||
+      new Date(periodo.termina_em).getTime() <= Date.now()
+    ) {
+      return { valido: false, motivo: 'Período original não pertence ao aluno/grupo ou não está vigente.' }
     }
   }
 
   if (
-    op.aluno_telefone &&
-    normalizarTelefone(op.aluno_telefone) !== telefone
+    op.tipo_concessao !== 'reinsercao' &&
+    (!Number.isInteger(duracaoContratada) || duracaoContratada <= 0)
   ) {
-    return {
-      valido: false,
-      motivo: 'O telefone do aluno foi alterado após a criação da operação.'
-    }
-  }
-
-  const { data: pagamento, error: erroPagamento } = await supabase
-    .from('pagamentos')
-    .select('id, aluno_id, matricula_id, status, duracao_dias_contratada')
-    .eq('id', op.pagamento_id)
-    .maybeSingle()
-
-  if (erroPagamento) throw erroPagamento
-
-  if (
-    !pagamento ||
-    pagamento.aluno_id !== op.aluno_id ||
-    pagamento.matricula_id !== op.matricula_id ||
-    pagamento.status !== 'aprovado' ||
-    !pagamento.duracao_dias_contratada ||
-    pagamento.duracao_dias_contratada <= 0
-  ) {
-    return {
-      valido: false,
-      motivo: 'Pagamento não aprovado ou dados do pagamento inconsistentes.'
-    }
-  }
-
-  const { data: matricula, error: erroMatricula } = await supabase
-    .from('matriculas')
-    .select('id, aluno_id, turma_id, status')
-    .eq('id', op.matricula_id)
-    .maybeSingle()
-
-  if (erroMatricula) throw erroMatricula
-
-  if (
-    !matricula ||
-    matricula.aluno_id !== op.aluno_id ||
-    matricula.status !== 'ativa'
-  ) {
-    return {
-      valido: false,
-      motivo: 'Matrícula não está ativa ou não corresponde ao aluno.'
-    }
-  }
-
-  const { data: vinculo, error: erroVinculo } = await supabase
-    .from('turmas_grupos_whatsapp')
-    .select('turma_id, grupo_whatsapp_id, ativo')
-    .eq('turma_id', matricula.turma_id)
-    .eq('grupo_whatsapp_id', op.grupo_id)
-    .eq('ativo', true)
-    .maybeSingle()
-
-  if (erroVinculo) throw erroVinculo
-
-  if (!vinculo) {
-    return {
-      valido: false,
-      motivo: 'Grupo não está relacionado ativamente à turma da matrícula.'
-    }
+    return { valido: false, motivo: 'Não foi possível determinar uma duração contratada positiva.' }
   }
 
   return {
     valido: true,
+    tipoConcessao: op.tipo_concessao,
+    duracaoContratada,
     telefone,
     jid: criarJidTelefone(telefone),
     grupoJid: grupo.whatsapp_group_id
   }
 }
-
 async function buscarOperacaoParaSimulacao() {
   const { data: op, error } = await supabase
     .from('operacoes_grupo_whatsapp')
@@ -493,6 +562,9 @@ async function buscarOperacaoParaSimulacao() {
       grupo_id,
       acao,
       status,
+      tipo_concessao,
+      periodo_origem_id,
+      periodo_base_id,
       tentativas,
       agendada_para
     `)
@@ -528,6 +600,8 @@ async function simular() {
   console.log(`Grupo: ${op.grupo_id}`)
   console.log(`Pagamento: ${op.pagamento_id}`)
   console.log(`Matrícula: ${op.matricula_id}`)
+  console.log(`Tipo de concessão: ${op.tipo_concessao}`)
+  console.log(`Período de origem: ${op.periodo_origem_id}`)
   console.log(`Tentativas: ${op.tentativas}`)
 
   if (op.acao !== 'adicionar') {
@@ -547,9 +621,15 @@ async function simular() {
     return
   }
 
-  console.log('Pagamento aprovado e matrícula ativa.')
-  console.log('Grupo autorizado e relacionado à turma.')
-  console.log(`Telefone validado: ${validacao.telefone}`)
+  if (op.tipo_concessao === 'reinsercao') {
+    console.log('Período original validado; a reinserção não exige pagamento ou matrícula.')
+  } else if (op.tipo_concessao === 'renovacao') {
+    console.log('Pagamento de renovação aprovado e período-base validado.')
+  } else {
+    console.log('Pagamento aprovado, matrícula ativa e vínculo com a turma validados.')
+  }
+  console.log('Grupo autorizado para operação controlada.')
+  console.log(`Telefone validado: ${mascararIdentificador(validacao.telefone)}`)
   console.log(`JID do grupo: ${validacao.grupoJid}`)
   console.log('Operação elegível para um teste controlado.')
   console.log('\nSimulação concluída. Nenhum dado foi alterado.')
@@ -557,6 +637,7 @@ async function simular() {
 
 async function processarOperacao(op) {
   let chamadaExternaIniciada = false
+  let evidenciaExternaConcluida = false
   let retornoBaileys = null
 
   const rotulo =
@@ -621,7 +702,10 @@ async function processarOperacao(op) {
       estado.encontrados.length === 1 &&
       estado.alvoAindaPresente
     ) {
+      evidenciaExternaConcluida = true
+
       const confirmacao = await confirmarInclusao(op, {
+        consulta_conclusiva: true,
         membro_encontrado: true,
         membro_ja_estava_no_grupo: true,
         aluno_ausente_antes_da_inclusao: false,
@@ -705,7 +789,15 @@ async function processarOperacao(op) {
       validacao.grupoJid,
       participanteJid,
       {
-        onMutationStart: () => {
+        onMutationStart: async () => {
+          const autorizado = await rpc('iniciar_chamada_externa_grupo_whatsapp', {
+            p_operacao_id: op.operacao_id,
+            p_worker_id: workerId,
+            p_lease_token: op.lease_token
+          })
+          if (autorizado !== true) {
+            throw new Error('Lease invalido ou expirado: chamada externa bloqueada.')
+          }
           chamadaExternaIniciada = true
         }
       }
@@ -739,7 +831,11 @@ async function processarOperacao(op) {
       )
     }
 
+    evidenciaExternaConcluida = true
+
     const confirmacao = await confirmarInclusao(op, {
+      consulta_conclusiva: true,
+      consulta_whatsapp_confirmada: true,
       membro_encontrado: true,
       membro_ja_estava_no_grupo: false,
       aluno_ausente_antes_da_inclusao: true,
@@ -759,7 +855,7 @@ async function processarOperacao(op) {
     console.error(`Erro na operação ${rotulo}:`, erro.message)
 
     try {
-      if (chamadaExternaIniciada) {
+      if (chamadaExternaIniciada || evidenciaExternaConcluida) {
         await finalizarOperacao(
           op,
           'indeterminada',
@@ -849,21 +945,31 @@ async function main() {
   console.log('Modo de execução: ciclo único.')
   console.log('Limite: uma operação.')
 
+  if (mode === 'INTEGRACAO') {
+    const { createSimulatedGroupAdapter } = await import('./adaptadorParticipantesSimulado.js')
+    const iniciais = (env.WORKER_INTEGRACAO_PARTICIPANTES_INICIAIS || '')
+      .split(',').map(item => item.trim()).filter(Boolean)
+    adapter = createSimulatedGroupAdapter({ initialParticipants: iniciais })
+    wa = { isOpen: () => true, stop() {} }
+    console.log('INTEGRACAO: Supabase real; WhatsApp simulado.')
+    await cicloUnico()
+    return
+  }
+
+  const [{ createWhatsApp }, { createBaileysGroupAdapter }] = await Promise.all([
+    import('./whatsapp.js'),
+    import('./baileysGrupos.js')
+  ])
   wa = createWhatsApp({
     onLoggedOut: () => {
       console.error('Sessão encerrada. Reautentique o WhatsApp.')
       process.exit(1)
     }
   })
-
   adapter = createBaileysGroupAdapter(wa)
-
   try {
     wa.start()
     await wa.waitOpen(120000)
-
-    console.log('WhatsApp conectado.')
-
     await cicloUnico()
   } finally {
     wa.stop()
