@@ -21,7 +21,7 @@ create or replace function magika_private.antecedencia_notificacao_futura(
 ) returns integer
 language sql stable set search_path=''
 as $$
-  select pg_catalog.coalesce(
+  select coalesce(
     (select m.antecedencia_dias from magika_private.modelo_notificacao_bot_unico(p_tipo) m),
     p_padrao
   );
@@ -43,10 +43,10 @@ begin
  -- Se um modelo estiver inválido, preferir erro explícito em vez de disparar
  -- uma mensagem com chaves de substituição.
  v_resultado:=magika_private.crm_validar_modelo_mensagem(v_template);
- v_resultado:=pg_catalog.replace(v_resultado,'{nome_aluno}',pg_catalog.coalesce(p_aluno,''));
- v_resultado:=pg_catalog.replace(v_resultado,'{nome_curso}',pg_catalog.coalesce(p_curso,''));
- v_resultado:=pg_catalog.replace(v_resultado,'{nome_grupo}',pg_catalog.coalesce(p_grupo,''));
- v_resultado:=pg_catalog.replace(v_resultado,'{nome_turma}',pg_catalog.coalesce(p_turma,''));
+ v_resultado:=pg_catalog.replace(v_resultado,'{nome_aluno}',coalesce(p_aluno,''));
+ v_resultado:=pg_catalog.replace(v_resultado,'{nome_curso}',coalesce(p_curso,''));
+ v_resultado:=pg_catalog.replace(v_resultado,'{nome_grupo}',coalesce(p_grupo,''));
+ v_resultado:=pg_catalog.replace(v_resultado,'{nome_turma}',coalesce(p_turma,''));
  v_resultado:=pg_catalog.replace(v_resultado,'{data_vencimento}',
    case when p_termina_em is null then '' else
    pg_catalog.to_char(p_termina_em at time zone 'America/Sao_Paulo','DD/MM/YYYY') end);
