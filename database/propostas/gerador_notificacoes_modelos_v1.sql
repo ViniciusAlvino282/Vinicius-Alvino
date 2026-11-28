@@ -163,8 +163,7 @@ begin
   union all select 'acesso_vencido'::text, v_vencidos
   union all select 'remocao_pendente'::text, v_remocoes;
 end;
-$function$
-
+$function$;
 
 -- A função NÃO modifica mensagens existentes em public.notificacoes.
 -- O worker deve enviar exclusivamente public.notificacoes.mensagem.
