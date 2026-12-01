@@ -1,0 +1,51 @@
+{
+  "postgres": "17.11",
+  "migrations": 58,
+  "operacoes": "operacoes_grupo_whatsapp",
+  "produtos": "produtos",
+  "constraints": {
+    "produtos": [
+      "produtos_check",
+      "produtos_curso_id_fkey",
+      "produtos_duracao_dias_check",
+      "produtos_pkey",
+      "produtos_preco_check",
+      "produtos_tipo_check",
+      "produtos_turma_id_fkey"
+    ],
+    "matriculas": [
+      "matriculas_aluno_id_fkey",
+      "matriculas_curso_id_fkey",
+      "matriculas_pkey",
+      "matriculas_produto_id_fkey",
+      "matriculas_status_check",
+      "matriculas_turma_id_fkey"
+    ],
+    "pagamentos": [
+      "pagamentos_aluno_id_fkey",
+      "pagamentos_grupo_id_fkey",
+      "pagamentos_matricula_id_fkey",
+      "pagamentos_pkey",
+      "pagamentos_produto_id_fkey",
+      "pagamentos_provedor_check",
+      "pagamentos_status_check",
+      "pagamentos_valor_check"
+    ],
+    "operacoes_grupo_whatsapp": [
+      "operacoes_grupo_whatsapp_acao_check",
+      "operacoes_grupo_whatsapp_aluno_id_fkey",
+      "operacoes_grupo_whatsapp_grupo_id_fkey",
+      "operacoes_grupo_whatsapp_matricula_id_fkey",
+      "operacoes_grupo_whatsapp_pagamento_grupo_acao_key",
+      "operacoes_grupo_whatsapp_pagamento_id_fkey",
+      "operacoes_grupo_whatsapp_periodo_base_fkey",
+      "operacoes_grupo_whatsapp_periodo_base_tipo_check",
+      "operacoes_grupo_whatsapp_periodo_origem_fkey",
+      "operacoes_grupo_whatsapp_pkey",
+      "operacoes_grupo_whatsapp_referencias_por_acao_check",
+      "operacoes_grupo_whatsapp_status_check",
+      "operacoes_grupo_whatsapp_tentativas_check",
+      "operacoes_grupo_whatsapp_tipo_concessao_check"
+    ]
+  }
+}

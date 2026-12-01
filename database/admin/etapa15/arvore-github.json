@@ -1,0 +1,1493 @@
+{
+  "commit": "7f818849ee773f5c7c64e4349439debec5ec01f9",
+  "paths": [
+    {
+      "path": ".env.example",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ca904c0d659c363570cbfa4ce3c87a1bd1f7c44a"
+    },
+    {
+      "path": ".github/workflows/auditoria-etapa14.yml",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c8c03b22de645128675f2bcb2c8c7be0f45a8082"
+    },
+    {
+      "path": ".github/workflows/testes-criacao-grupos.yml",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3ce5d16630206a9517682e61e54cefe75773abf1"
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9ecb4fc8a807dc9c824fe70df4b966863c794d8d"
+    },
+    {
+      "path": "LEIA-ME.txt",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "89c6c6a3b75ea1d5dd5d30f9c3a32820a3dd6e5b"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d42372747925de762c42e4b1b49e1695861a85ac"
+    },
+    {
+      "path": "database/admin/acls-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8936f1fbb29887832bebbd32d441416d6e5d62fb"
+    },
+    {
+      "path": "database/admin/aplicar-hba-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "69e51b83759b26ef4e700469b319068fff07b6c4"
+    },
+    {
+      "path": "database/admin/atestar-isolamento-processos-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2cf974815b3e657dbc72b9dce962e92d06227b2c"
+    },
+    {
+      "path": "database/admin/atestar-threads-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "7c9733282aebb08b172bb2f91de1acba4290611f"
+    },
+    {
+      "path": "database/admin/auditoria-complementar-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "791abe0699a7e44997ff1d60d8a8886e8c0b0d56"
+    },
+    {
+      "path": "database/admin/auditoria-continuidade-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ec465260302032b5e74da45dd882a66fdfbaf448"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cb6eda27ba06b58d254931158e3454b21805a7e0"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/columns.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "641a3aaba679b61cecc77873528f7879cc77fec0"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/constraints.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1ba2b08c214abd0e4bba859aa426f2d2f3e68859"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/defaults.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "158be4a0ce3a745489fac5feb8cd3d7be3e36ef7"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-01.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "68ccd6ce16e52c8e8bbb36e199bb8643fc9ff664"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-02.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1309aadd4f0cded0846673a8b5a8f3cc2e973781"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-03.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a4977918dfb74175f00c1a3c4418cda9b399d485"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-04.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f3b4d9c5785fecb29445ece907cc45bf1159c8ac"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-05.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "82c31b012ea2b03cc35d55143c7b2d09c05b87a1"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-06.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2ea5d9c60d142dba3c8352dae19dfc9f205d285c"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-07.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ebd009a85483d8aafddea6566835ceb8082b71ff"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-08.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "071a14408f5b9cef892a24dc409ba7cacf681b2f"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-09.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c2a903ac45c421b6365d3f7aabcf06fd725978d3"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-10.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "05f39e7fd5ce59259fc20a0f7f951b72c0bffab7"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-11.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2ceff88891b89dd656f9c0ead1b0a4f3e988b8d9"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/functions-12.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9c056e6d6a3c3a47c02db4b79e0b921306147fd0"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/indexes.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b2bf1394793507421716ff4fbfbdbef333812f60"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/policies.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fe51488c7066f6687ef680d6bfaa4f7768ef205c"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/relations.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6c017b083e642dbd2745d43780ad4ecac808ae15"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/schemas.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "766d7f0286c500fc38493c2d6859e143732dfaaa"
+    },
+    {
+      "path": "database/admin/catalogo-crm-20261201/triggers.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3a7729c5da61e85020f20cfa9f04384d0bbcda83"
+    },
+    {
+      "path": "database/admin/classificar-ipc-protegido-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "09ffe8577c380a710bbbfab0ede34f0adeffb845"
+    },
+    {
+      "path": "database/admin/coletar-ipc-protegido-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "745f516e18245dd3e40790e6eb4dff5c13da0890"
+    },
+    {
+      "path": "database/admin/coletar-isolamento-processos-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "490a9ce3f30fed2c55b626b018702257b5ca3e05"
+    },
+    {
+      "path": "database/admin/coletar-threads-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "901cf7ad9a155922da0d0606c6b1504c1e983c90"
+    },
+    {
+      "path": "database/admin/coordenar-ipc-protegido-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e851752cbf4109f36af2761dce07e86f57746f41"
+    },
+    {
+      "path": "database/admin/diagnosticar-processos-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2b98cb8fd09e3ebd105b8f87ac4544f81782cb07"
+    },
+    {
+      "path": "database/admin/divergencias-migrations-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4ab55313e94ac865c35cc15d6be896b6c2f7bfa6"
+    },
+    {
+      "path": "database/admin/ensaiar-ipc-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "56c6c197f1411915c160a891295805cab0f10fd6"
+    },
+    {
+      "path": "database/admin/etapa15/inventario-diferencial.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "16ea1909043a99e5d3e00a92117bfbab6c045479"
+    },
+    {
+      "path": "database/admin/etapa15/inventario-remoto.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "35e72edb6f8f19c11717db7973758b5975ef35ff"
+    },
+    {
+      "path": "database/admin/evidencias-retomada-etapa14-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "27bd4d576f1b609e327597ce1c78c0da8e83da8e"
+    },
+    {
+      "path": "database/admin/fechamento-rodada-autonoma-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "dc47cb4429d1705330f35c4b1d2703fc7dc6d5f9"
+    },
+    {
+      "path": "database/admin/iniciar-node-protegido-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1f3d9d8fd0bb7be69e8392ed576c2e43aa298c2d"
+    },
+    {
+      "path": "database/admin/ipc-protegido-etapa14.cs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "364683ddde5ea4a4227ba66e7b4a0bb4a09f9e7e"
+    },
+    {
+      "path": "database/admin/isolamento-processos-etapa14.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8d3164594affdc9e1e6eb21b78e702f02647536b"
+    },
+    {
+      "path": "database/admin/observar-processo-ipc-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6d674d26a88879052544deb193bb60fbc2887a60"
+    },
+    {
+      "path": "database/admin/pacote-homologacao-etapa14-20261201.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4e767a87f7a5787feac0b8254d7c02763f592a54"
+    },
+    {
+      "path": "database/admin/plano-migracao-appsmith-rpc.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c6febb98ac60a4dadc8f43b6b4a01c0528fffe80"
+    },
+    {
+      "path": "database/admin/preparar-hba-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "059c86af9d2c19522e77f3360c3891857ae66c84"
+    },
+    {
+      "path": "database/admin/preparar-identidades-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c059b7bd8df24af7d2f29523fdbcb51fbdd7a9f4"
+    },
+    {
+      "path": "database/admin/publicar-ipc-protegido-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6c9146a84228af106799463dacd63e580c0d8cee"
+    },
+    {
+      "path": "database/admin/rodar-simulador-etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d4fae70b41f30010ebe1366ba25f66a655d6bb10"
+    },
+    {
+      "path": "database/admin/rodar-simulador-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1e1cbc0638d511b311e8009d0cf107fd7d0106ab"
+    },
+    {
+      "path": "database/admin/seguranca-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "aba3a005888967e315fc6a6d0fd3e386a5535d27"
+    },
+    {
+      "path": "database/admin/sondar-bootstrap-ipc-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f4dfca6fa87bd572e5a79a1aa2c3b2b887c1829c"
+    },
+    {
+      "path": "database/admin/testar-identidade-etapa14.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "57d6b8c003f4c9868f6ece981953cea710c4d44c"
+    },
+    {
+      "path": "database/admin/testar-ipc-protegido-local.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c570233963b3d514f86a67fd21d8071a5860a4db"
+    },
+    {
+      "path": "database/admin/threads-etapa14.cs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ebffd2a4b33fe6a8518340c81e3d82804e8896f6"
+    },
+    {
+      "path": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "99a4d4f2b1d35a430e754898edbbac26a8c385dc"
+    },
+    {
+      "path": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e73d3ace8e24ce9e878874c89a37d408ce3491f7"
+    },
+    {
+      "path": "database/migrations/20261116231000_index_periodo_origem.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "57dd55474bed8d0dcf11354c08abeebf1a58abb5"
+    },
+    {
+      "path": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "63d4f9726efe4d4e275523df22dd6391f0d21899"
+    },
+    {
+      "path": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "526a94a4ebb6bed9c1a68aa10688e66ab30738b4"
+    },
+    {
+      "path": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1bbcf865cd2a1cb3418b6c6faecd9184d75ab2c1"
+    },
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "11f2b844dcd3785298ba2df146e606e783884e8c"
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "0bc3ca4ce5bb1358d4a0ae453ac83027aefff2a8"
+    },
+    {
+      "path": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "478a680f3d1df2b4d8c7d47f64a3322ea40a3303"
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "09cee3216ec3358175fa4dfee41782e80ba97ccc"
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d6e5a889a113a8debaf0ae2fe6184df915a84631"
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "05a63c21d6e9e4a1de3fe522186e97a1c6d9ed04"
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "596a75f3aff5305737b3c941e35cc85617743c6b"
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "105b6c556853c7a21fd0b037740e8310093e8c1e"
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "db1fb0d7099242e7d48f8dd60a3fc1045550e11f"
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "5792953bdf1aef94518a6e3eea3d320b84b745e2"
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "54ef9b9dff5c0632ed09f79e62bc146e8102a829"
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ff84487ca5404473c13eedb5b9be2039c8caf382"
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fb81f2c6f763570c9f31ff5f25928a79fbfe05aa"
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "40f971fac6c4c6b4834a219f77165cdf87c5d40b"
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9fe6c405181e4241fc02d33a33e0b60d698faf9b"
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "82aa976f38d4687e5b5ff02266017cb8f8ea0765"
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "171188396c00519917c8f29aef1193c8b7519c10"
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3db8d7fad607f32c7236371f2bd9222d14865619"
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f6a6808f2d9d1a399d8455a4c10c05512a998048"
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6cf06236a7033e380b83e3f73f5ba121f784bcf1"
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f3dee355b138b48d7d275630958a6675470ff639"
+    },
+    {
+      "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "0979ccdca017c2b5d9cf45c4a1e57844a0606240"
+    },
+    {
+      "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e2a632e2e61b80be72e147c9f09a08d4660b8d1e"
+    },
+    {
+      "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "322a3296ec2b178349b6463a92be821ec322bdd7"
+    },
+    {
+      "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ab6875ebcdf3a86d9cbeddbf6790b00a1cc3b046"
+    },
+    {
+      "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "0f02ed60b7f9ce1f64d668d366e27c3c4da79c91"
+    },
+    {
+      "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c426f264e8a34cc20d30fe748bd8a1539abd0c2c"
+    },
+    {
+      "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c0c9ac4336eb95b514f9b30def7114f3e788824b"
+    },
+    {
+      "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a2e4ec5fa862eb4f213116087c60f649be35d1cd"
+    },
+    {
+      "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a62cb6a82edcd81ff7a2c00e773598894673b831"
+    },
+    {
+      "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f33fafcfac47a77387f54c520986033240395ffc"
+    },
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4da41bf1093ff3a2e70449cc9b6ebfe94070ba0f"
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "7276f274787670b4333b77a61c8a3a1c64f6cb6d"
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "40e8e207cc203267bee3409d90ae90655943d9fb"
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "adcedd859535344bed23ecefc1f38e5c2c8a3611"
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "7bc0e0e246a7fb820d688c649b0468e8bcef578f"
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "af9beb58ae329509d267fc0ea2724b0a2b26a24c"
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "7e044afaf296f90937486b78d104b0007bb0a4a8"
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b823bcf585fa5fc7071c5a60ccd160243852fc35"
+    },
+    {
+      "path": "database/revisoes/ativar_matricula_apos_pagamento.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "990ea74cf286726f6284db813746a924d1b66fb8"
+    },
+    {
+      "path": "database/revisoes/crm_atualizar_usuario_acesso_revalidacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ea79cd9852a5a1817b98455c5de08a77c902ee25"
+    },
+    {
+      "path": "database/revisoes/crm_indicadores_comerciais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "661c58e18f41d5f9c5183feaaa56f3d24eaee6bc"
+    },
+    {
+      "path": "database/revisoes/crm_pagamentos_pagina.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "5aaec4d2f4196cf3ecc17cd1d2bc8569b1749e23"
+    },
+    {
+      "path": "database/revisoes/indices_fk_candidatos.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c8f4970f90bfae8686e0c6eb4d16d4b803694745"
+    },
+    {
+      "path": "database/revisoes/preparacao_migracao_concessoes_1921_1922.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "69bc75aee975f4eb9473859cd36521d56c746c15"
+    },
+    {
+      "path": "database/revisoes/privilegios_api_defaults.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "60438e56e1ae936fbc964f23b89470aacbc09be2"
+    },
+    {
+      "path": "database/revisoes/reconciliacao_historico_migrations.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6ca673b618720a9706141a0b5ebfdcdc73546737"
+    },
+    {
+      "path": "database/revisoes/teste_negativas_rpc_comerciais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f858589a3761ca6ad49866efb8f86ef43b6062b3"
+    },
+    {
+      "path": "database/revisoes/teste_positivas_rpc_comerciais.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8aef9446e0161bca15b8877bfc858a0fdd53749c"
+    },
+    {
+      "path": "database/tests/assert_legacy_group_backfill.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b96ad56d2248ecd29c75c3cc2f8b9a7ae05df8ed"
+    },
+    {
+      "path": "database/tests/autorizacao_compensacao_whatsapp.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c65e21c358cdbe31c1f0a42078e3e6a2e6b69e59"
+    },
+    {
+      "path": "database/tests/autorizacao_integracao_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cea361478ae441493322fbbe6f66ddd29275742f"
+    },
+    {
+      "path": "database/tests/bootstrap_auth_integracao_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "40925c498f1d45c864174961b07114b2c728d83e"
+    },
+    {
+      "path": "database/tests/cleanup_legacy_grupo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9329b540796cf3b6e5dbec8f1ef6fa0ece5e0a43"
+    },
+    {
+      "path": "database/tests/composicao_workers_integracao.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "bd871dae78d751100e27d96471c3882196ee88dc"
+    },
+    {
+      "path": "database/tests/concessoes_grupos_whatsapp.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3977fea5def823520c61d97ed0f11e45d4e5ccea"
+    },
+    {
+      "path": "database/tests/contratos_catalogo_crm_etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b45eb06a41bc188c1d9f48f32ffcebaad7572193"
+    },
+    {
+      "path": "database/tests/correlacao_hibrida_criacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "809cab1ba3ee1dae6d7a32496cd8a8e019a16088"
+    },
+    {
+      "path": "database/tests/criacao_grupo_whatsapp.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cd284761458889f4f0964975b1851a7550cc61c4"
+    },
+    {
+      "path": "database/tests/criacao_multipla_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "51f1c939991aae4a630dd9ed0ef464f4235c4944"
+    },
+    {
+      "path": "database/tests/elegibilidade_operacional.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f82a229574044b944f2d14cde88a8d4e5c50e4d3"
+    },
+    {
+      "path": "database/tests/escopo_fixtures_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "589be78effadee1571868c5df343d6b26402f45c"
+    },
+    {
+      "path": "database/tests/escopo_pagamentos_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a6d908cf3f9918be8b178642c1cbc18470c62cbc"
+    },
+    {
+      "path": "database/tests/expiracao_lease_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "529befd36dbbc42e96f437d452dad84c1a1aa45d"
+    },
+    {
+      "path": "database/tests/fixtures_concorrencia_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e135ab33234e7d8dd5a2981eea38935c3aa37bf4"
+    },
+    {
+      "path": "database/tests/indices_catalogo_crm_etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fd20b3bec55bfcf9bb820a0ae1b7e914e390a43a"
+    },
+    {
+      "path": "database/tests/loader_recuperacao_hibrida.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c798f395c7839fd99039a2b6e32d00bb81040bfa"
+    },
+    {
+      "path": "database/tests/patch_indices_17211011.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d29bddda31f9f47b0f6b01984bab30a65f9df228"
+    },
+    {
+      "path": "database/tests/preflight_migracao_concessoes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fcf976037f5d9044d25362ae8407962524438ad7"
+    },
+    {
+      "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8240ff22b5ba4a996a2809f28715c6be1a67e1ab"
+    },
+    {
+      "path": "database/tests/reinsercao_vigencia_efetiva.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2ed7fa11ec6c20f9e1dd07a40f3bc50a3d512d65"
+    },
+    {
+      "path": "database/tests/reivindicacao_remocao_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "42e811fbefbd93850faddd2ab385ae94d48d5f97"
+    },
+    {
+      "path": "database/tests/renovacoes_consolidadas.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b904a4d9d13e5429b15af7e39a0009629eaec7a8"
+    },
+    {
+      "path": "database/tests/renovacoes_sobreposicao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "07efaad8a8416e01b74e3839565fca203fc0dc31"
+    },
+    {
+      "path": "database/tests/renovacoes_sobreposicao_fixture.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "485c712425ee9696fc866e6ef5212f616e3b8acd"
+    },
+    {
+      "path": "database/tests/reservas_criacao_integracao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b5f61d677ab1ae2a5fee8075af69452e467d4583"
+    },
+    {
+      "path": "database/tests/run_autorizacao_compensacao_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f8548a629071b6c24fee784fa6d24386a6115214"
+    },
+    {
+      "path": "database/tests/run_autorizacao_integracao_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "bf04eadc9764290e72af8f83bba2d47d22db2524"
+    },
+    {
+      "path": "database/tests/run_catalogo_crm_etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "bd447fe4c1e8a584e722ffb56fc7430e0146422b"
+    },
+    {
+      "path": "database/tests/run_contratos_crm_etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cb953cbbf5ca106aad82533999f77e4c5c02e2d5"
+    },
+    {
+      "path": "database/tests/run_correlacao_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e67082b603e060e1ed0811c1f4e1644550961c93"
+    },
+    {
+      "path": "database/tests/run_correlacao_turmas_distintas.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "328e77016fd574609c1bcf253cf3e3c495a86477"
+    },
+    {
+      "path": "database/tests/run_expiracao_falha_criacao_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cf4ec5f37ae5301d6af1df4a6159b01d41743c33"
+    },
+    {
+      "path": "database/tests/run_expiracao_lease_local.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "768d311105ad55da7904b82426786ce9182cd7c3"
+    },
+    {
+      "path": "database/tests/run_indices_fk_etapa14.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "57ab2e4de68877600558576c81550c495f02ec34"
+    },
+    {
+      "path": "database/tests/run_inventario_simulador_local.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "66e5fb2b068a9c1ac2b2cebd8e4485ec6e9bb230"
+    },
+    {
+      "path": "database/tests/run_login_simulador_local.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c70196ffbbc46f75806dac9b2df890ee5e494717"
+    },
+    {
+      "path": "database/tests/run_mutacoes_persistentes_etapa14.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "0f83969e77119d7adfd82ccd7860b7f821339d34"
+    },
+    {
+      "path": "database/tests/run_recuperacao_hibrida_integrada.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ad2a6af8db6d260abd9a6e43c0f84d6cc47c2fc9"
+    },
+    {
+      "path": "database/tests/run_recuperacao_reserva_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e2850ee3f2d55e20ee5058bcdff027d8a5c35d08"
+    },
+    {
+      "path": "database/tests/run_regressao_local.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "61b8c10a53002bce5e61c12639f6f433fc1de69f"
+    },
+    {
+      "path": "database/tests/run_reinsercao_vigencia_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "762af98590c0ba84e1484c647567d7131332be30"
+    },
+    {
+      "path": "database/tests/run_remocoes_escopos_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "89a4463666406c69540428f280367dc5b7bc5250"
+    },
+    {
+      "path": "database/tests/run_renovacoes_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9f3f8d436cbf10d5b5ac649350b4b5663468bf9a"
+    },
+    {
+      "path": "database/tests/run_renovacoes_consolidadas_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e9f41bd06c0ac5bd6d3fccfb64f1073caf1f30fb"
+    },
+    {
+      "path": "database/tests/run_reservas_criacao_integracao_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c13b3defdb0a2dbe16c2ef23cc1fd4d62dacfc3e"
+    },
+    {
+      "path": "database/tests/run_revisao_rotinas_simulador_local.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a45472da1c7182fb48f83d8923efff551604a594"
+    },
+    {
+      "path": "database/tests/run_revogacao_reivindicacao_remocao.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ba8d315114584d52ad6a0a38166da03ca03a41d3"
+    },
+    {
+      "path": "database/tests/run_revogacao_remocao_elegivel_concorrencia.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "602cdd02b6291757bfdaaa41dcd8ea8955a65414"
+    },
+    {
+      "path": "database/tests/run_transporte_simulador_local.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "904b96009eaa2753bc7aa0416b11009c2569649d"
+    },
+    {
+      "path": "database/tests/run_transporte_simulador_positivo.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "12692a8ed44534c5d630fa246dcef95ed8fa73d9"
+    },
+    {
+      "path": "database/tests/run_worker_hibrido_interrupcoes.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "721e7bdfa87a2c89f5715b99ed80b1ea983de588"
+    },
+    {
+      "path": "database/tests/schema_base_supabase.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "1789478c86aca820ef7a93680b7bdfde6e623479"
+    },
+    {
+      "path": "database/tests/seed_legacy_grupo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "89e3443752f6dfbf2e4b4606271764390c5c3a30"
+    },
+    {
+      "path": "database/tests/transporte_simulador_ciclo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "10e850e05de0e6795d27e3b78f5ea5e831d9fe28"
+    },
+    {
+      "path": "database/tests/transporte_simulador_compensacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "67cb1e1171f5edef73e3ba67eb844ed63a49c2bd"
+    },
+    {
+      "path": "database/tests/transporte_simulador_identidade.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fbaff28381d1c746febc3cc66d101ff53cf8271e"
+    },
+    {
+      "path": "database/tests/transporte_simulador_mutacoes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c3356c944144516bd93684530ef91ca332d5a739"
+    },
+    {
+      "path": "database/tests/transporte_simulador_positivo.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6ddf25b12ac3d001fad0bb918f117beb4a43c307"
+    },
+    {
+      "path": "database/tests/transporte_simulador_reconciliacao.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3cdbd9bd1a683bc9709f3f68ebac4c2de02f923d"
+    },
+    {
+      "path": "database/tests/transporte_simulador_reconciliacao_renovacoes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ff5c856422be885c59efbda8735448aaa1073bb5"
+    },
+    {
+      "path": "database/tests/transporte_simulador_renovacoes.sql",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c28cb916f630bac33a6333f8870e55944902ff9d"
+    },
+    {
+      "path": "docs/PLANO_IMPLEMENTACAO_MAGIKA_CRM.md",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "de8a3eacb7739364dbdbcbaedd74d57fe7e22d43"
+    },
+    {
+      "path": "package-lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c97a100228193e7d2adee48602f432114dce5d9a"
+    },
+    {
+      "path": "package.json",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c6866cf9fc0fb63abe23f9ca130186a25b942485"
+    },
+    {
+      "path": "src/auditarParticipantesGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "74b8eb992bcb85169b6bbdd0a91fc85580f0367b"
+    },
+    {
+      "path": "src/autoridadeWhatsAppSimulado.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "7a4fc1ddf9059fc74c1eaf6fc4968d6134f3be09"
+    },
+    {
+      "path": "src/baileysCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "31aa6f85baded601ce62ad5622b9ae730b04d599"
+    },
+    {
+      "path": "src/baileysGrupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "18d6057efc0b9f6a3fd70f3acaf0ad6778b6dceb"
+    },
+    {
+      "path": "src/bloqueioSessao.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e1f35d19eaccf0e4aca68573874847449946e3c9"
+    },
+    {
+      "path": "src/conectar.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a97cfd1e654e9c35ee64dba068547027ddc3cc60"
+    },
+    {
+      "path": "src/consultarConfiguracaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "5d6eb47d44c17612e9cbda27fa524af20bd9a4a0"
+    },
+    {
+      "path": "src/controleIntegracao.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "506df7b60871dcf5ca139c849d5d1a6d8fdfac93"
+    },
+    {
+      "path": "src/correlacaoCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "077b9108f849c7ba6dc6b21a65d19cd237bc5f0d"
+    },
+    {
+      "path": "src/diagnosticoInclusaoBaileys.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fc05b87abc3d47c527bcb6e1283cb54efa1e9fe4"
+    },
+    {
+      "path": "src/diagnosticoPresencaGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9159bdba0664481d47e32675a6d58bea6fe2c870"
+    },
+    {
+      "path": "src/diagnosticoResolucaoLid.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "ed33e46583c009095ab778f0084557424f52af7a"
+    },
+    {
+      "path": "src/enviarMensagem.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e36c6276bb4866198bd68977d2fe8ab714b6f482"
+    },
+    {
+      "path": "src/fluxoCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "74b138bb5bd3baeb14516257069acd1f6a2b8c2c"
+    },
+    {
+      "path": "src/grupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "c285b32c3536ba1d7cd40b6bdeed31f9dd0f7aaf"
+    },
+    {
+      "path": "src/index.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "29246024fda2d8c0f399d7fa83f1bc7f607c3d24"
+    },
+    {
+      "path": "src/journalCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "70d2c41730069a4bf13153728c8ccf722b7ab545"
+    },
+    {
+      "path": "src/mutacaoWhatsApp.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8bad2695e3d78de461ae255610b490576cc00c5a"
+    },
+    {
+      "path": "src/notificacoesIntegracao.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9577d05f5d4982cff9d7f6490d59c316e0096f41"
+    },
+    {
+      "path": "src/recuperarCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "88069a50421b7887b89e880e5d5fac9923960695"
+    },
+    {
+      "path": "src/repositorioCriacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "5981e5eedc040d6d7a2129dd46ba8a3a2b87424e"
+    },
+    {
+      "path": "src/servidorWhatsAppSimulado.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "9d9568037a148f276097bb8e51260de518f94dd9"
+    },
+    {
+      "path": "src/simulacaoMutacaoGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "97ec197333832994b9d2ebfaec487fb1946035df"
+    },
+    {
+      "path": "src/sincronizarGrupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "387bbda83ed67e7b7b5131982ffea12d75b328f1"
+    },
+    {
+      "path": "src/transporteWhatsAppSimulado.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b76156c00a813ce926fd32eeafe885fecabd776a"
+    },
+    {
+      "path": "src/util.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "6bd10e62fc01be3686078028ce646e8ce1367dbe"
+    },
+    {
+      "path": "src/validarLeituraGrupo.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a0de6b373439361d6ecaf630aeeb80f2cee61e53"
+    },
+    {
+      "path": "src/whatsapp.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f80eff0760d951248e50d280173dcded750d1283"
+    },
+    {
+      "path": "src/whatsappSimuladoPersistente.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "69a09f40852588f62be887ddda571ec44a77e5c3"
+    },
+    {
+      "path": "src/worker.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f50615f570f06e8bcaef63c5d0efd78d50f4f410"
+    },
+    {
+      "path": "src/workerCriacaoGrupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "86df187e943f7ac5f43217e6b881f784e36a06c7"
+    },
+    {
+      "path": "src/workerGrupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4f6bc4b50ec886aed193a3d8f7e8bda2b05dfba9"
+    },
+    {
+      "path": "src/workerInclusaoGrupos.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4cd734d2c58bbc53bca1961e17f222d194095c69"
+    },
+    {
+      "path": "src/workersIntegracao.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "eb4ffca5517e5d766347bcc649a8f8709e96ab8c"
+    },
+    {
+      "path": "test/atestarIsolamentoProcessosEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "197257cbf3c3b788d4d31d228d72463bee255f01"
+    },
+    {
+      "path": "test/atestarThreadsEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "cfe6d641a422e7cbe0f384ae5f9648edaadf1855"
+    },
+    {
+      "path": "test/bloqueioSessao.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8c0f166dca8feae81b7598a2242a61dcce31c1d4"
+    },
+    {
+      "path": "test/classificarIpcProtegidoEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "a3bd3713fc2d74fd63da8c6758b1febf06815b65"
+    },
+    {
+      "path": "test/concorrenciaAdministrativaEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d45e5b66d93b02ece7e6c977736b807b30b88606"
+    },
+    {
+      "path": "test/concorrenciaRenovacaoEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "416049e5947c1b15f0cbb97d30f4fcc7b7e52461"
+    },
+    {
+      "path": "test/contratoRpcCriacaoGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "0cd2ed194b33b964334e7938dee7ebae806fd474"
+    },
+    {
+      "path": "test/controleIntegracao.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "3169c4b22b6a087e7ee69905af8c41bb4f084258"
+    },
+    {
+      "path": "test/diagnosticoPresencaGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4564354b7c0398fd5ea96b22ac875e29d22fc19a"
+    },
+    {
+      "path": "test/ensaiarIpcEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "47375d102ef4bde19da3dcd7a1023f84dc533f52"
+    },
+    {
+      "path": "test/fluxoCriacaoGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "2ad40c542c908edab92de2c577f88536411c5de6"
+    },
+    {
+      "path": "test/httpRunnerEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "33f2ca4896af2149453c6c7d1c14047f7aa6b10d"
+    },
+    {
+      "path": "test/inclusaoBaileys.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "bb1537335e69938d62ea2e1d8efb048e368ef460"
+    },
+    {
+      "path": "test/inicializacaoRunnerEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "87f73501c039da989ad24be086d518d60177442f"
+    },
+    {
+      "path": "test/journalCriacaoGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "b9fb0de141120b1afa01cd56e20ee50fe3c03d5b"
+    },
+    {
+      "path": "test/journalInterrupcao.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "37d442ad7cbf29a58f49f437994d958b6f5c026f"
+    },
+    {
+      "path": "test/mutacaoCredencialEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "912bd7bb2641eaccbd287e9c85d724242df8d5ad"
+    },
+    {
+      "path": "test/notificacoesIntegracao.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "33e3a4da5ef53f7b46fd76a7b37e73f1a9708a90"
+    },
+    {
+      "path": "test/pipeRunnerEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "4af1b2c0079ebc7f023528d66c3dfc1a00ff17ca"
+    },
+    {
+      "path": "test/recuperacaoCriacaoEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "84060bba8e55f1986833321a7e249faf1ae47a54"
+    },
+    {
+      "path": "test/recuperarCriacaoGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "49426652b976923051ca9a7829f004af54796b6f"
+    },
+    {
+      "path": "test/repositorioCriacaoGrupo.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "900599f7c8850b9eaecbbee3d78d9b516a07c9f7"
+    },
+    {
+      "path": "test/retomadaMutacaoEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "5692d468d0d68006c4bfe7b9569093edaad12d83"
+    },
+    {
+      "path": "test/serializacaoRunnerEtapa14.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "adf7bd482209722cf3f38d50e556cd12ac5df6ad"
+    },
+    {
+      "path": "test/transporteWhatsAppSimulado.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "71a5ac11e36fdee6b48c36ce9b69f1dc1a6a7b82"
+    },
+    {
+      "path": "test/whatsapp.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "f51b6dd4ebea2595026ef906b55957c72f5c1b0a"
+    },
+    {
+      "path": "test/whatsappSimuladoPersistente.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "e090aea2113b0fde3a7a8693c7928899f92be83a"
+    },
+    {
+      "path": "test/workerCriacaoGrupos.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "198a61ec42ac48ef33bbe082ec22ac8d0ee0f6a2"
+    },
+    {
+      "path": "test/workerIntegracaoBloqueada.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "8b831510232ca24e540a023eca8b8f3e86aaa4b1"
+    },
+    {
+      "path": "test/workerProductionSafety.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "945a68f48bdf3275dc178df90f42431e48d1426f"
+    },
+    {
+      "path": "test/workerSimulacaoIsolada.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "fb1c7c5aea3c76bdfbede265c7cdf9b56f99af9c"
+    },
+    {
+      "path": "test/workersIntegracao.test.js",
+      "mode": "100644",
+      "type": "blob",
+      "oid": "d21b4d5d694ace65fd369444e460e5073e5524da"
+    }
+  ]
+}

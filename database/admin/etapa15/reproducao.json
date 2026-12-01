@@ -1,0 +1,36 @@
+{
+  "historico_remoto": {
+    "applied": [
+      "20261114012439",
+      "20261114015223",
+      "20261114204654"
+    ],
+    "failure": {
+      "version": "20261115000058",
+      "error": "psql:<stdin>:390: ERROR:  42P01: relation \"public.operacoes_grupo_whatsapp\" does not exist"
+    }
+  },
+  "arvore_local": {
+    "applied": [],
+    "failure": {
+      "version": "20261116210000",
+      "error": "psql:<stdin>:13: ERROR:  42P01: relation \"public.operacoes_grupo_whatsapp\" does not exist"
+    }
+  },
+  "variantes_locais": {
+    "backfillActive": true,
+    "renewal": {
+      "exit": 0,
+      "paymentCreated": true,
+      "error": null
+    }
+  },
+  "variantes_remotas": {
+    "backfillActive": false,
+    "renewal": {
+      "exit": 3,
+      "paymentCreated": false,
+      "error": "psql:<stdin>:28: ERROR:  P0001: O produto não corresponde à turma do grupo informado."
+    }
+  }
+}

@@ -1,0 +1,895 @@
+{
+  "commit": "7f818849ee773f5c7c64e4349439debec5ec01f9",
+  "remote": [
+    {
+      "version": "20261114012439",
+      "name": "create_initial_course_management_schema",
+      "bytes": 5913,
+      "checksum": "9a60edbf4c456150f2280e7a5a223b28",
+      "statements": 1,
+      "sha256": "179ee087eeb579069c32bc259cf64e5fd435aa73151fcdf8a267dd41f1e0303d"
+    },
+    {
+      "version": "20261114015223",
+      "name": "create_operational_management_views",
+      "bytes": 3304,
+      "checksum": "d53195635afb701083181bf6ff045f31",
+      "statements": 1,
+      "sha256": "a8473e4af804fe8486a47b73f5aa8196cb192998bf8e08bf0eb588350d9ef01b"
+    },
+    {
+      "version": "20261114204654",
+      "name": "whatsapp_group_authorization_structure",
+      "bytes": 2187,
+      "checksum": "61122eaa38db2a3caa6e7ad57b1b453e",
+      "statements": 1,
+      "sha256": "5a2ab1976e5a6c3d504aa0703be9e9541136952367ff81225e9c8b5bf20d3d9c"
+    },
+    {
+      "version": "20261115000058",
+      "name": "whatsapp_group_queue_leases_and_confirmation",
+      "bytes": 15532,
+      "checksum": "0ddfda92b1471b9792a57d0b07ccee1a",
+      "statements": 1,
+      "sha256": "bbf866095eea859c142cd8d48d4aae40e8d215bfdbf3cb383f606ac8d14c77fb"
+    },
+    {
+      "version": "20261115000216",
+      "name": "harden_whatsapp_queue_claim_and_timezone",
+      "bytes": 7478,
+      "checksum": "2b4dce1cd08ffaeb8789204319c4c4cb",
+      "statements": 1,
+      "sha256": "bde3e4f4b081a870d53628cf0236c77a26f49be22ebfaff1a9f6ccd77ff7f926"
+    },
+    {
+      "version": "20261115000243",
+      "name": "fix_ambiguous_lease_expiry_reference",
+      "bytes": 3215,
+      "checksum": "09066684ea9e62ab5ccd81b75b3a904a",
+      "statements": 1,
+      "sha256": "9d6d4e600a6a7103334702c973a303d57aceeafa26fb129f970b49bf5bd05596"
+    },
+    {
+      "version": "20261115000617",
+      "name": "add_whatsapp_operation_reconciliation",
+      "bytes": 3069,
+      "checksum": "afe947c81822a11bea7e66fa7237d2b9",
+      "statements": 1,
+      "sha256": "d529e287e85da7dc02ff4a7cb68690606ffab0defa40b12fbd952353d1bd1507"
+    },
+    {
+      "version": "20261115001107",
+      "name": "revalidate_group_before_confirming_membership",
+      "bytes": 7438,
+      "checksum": "d7dd1734b64f6a3d5aef9c1e88734734",
+      "statements": 1,
+      "sha256": "8728020f7f21a47a7439407069651684a5b9001f188b74726c0cf1896ac76160"
+    },
+    {
+      "version": "20261115002809",
+      "name": "add_group_removal_queue_and_reconciliation",
+      "bytes": 18231,
+      "checksum": "9248e65215f7208cbac26003286ac07f",
+      "statements": 1,
+      "sha256": "7ea781f092deb8b0dd9b2238b1b3237edeb9b247ceb0f58f8d5d230d7449d903"
+    },
+    {
+      "version": "20261115011838",
+      "name": "add_specific_group_removal_claim",
+      "bytes": 3005,
+      "checksum": "2c3d9c217906cabccebba7464db65456",
+      "statements": 1,
+      "sha256": "3af588bcce2d67b6eaf209d25bee71a37bd428d0d6ab8a5e143befbb1f95f33e"
+    },
+    {
+      "version": "20261115012852",
+      "name": "add_specific_group_inclusion_claim",
+      "bytes": 3775,
+      "checksum": "6a62e68e62b2273733789c99ba00899b",
+      "statements": 1,
+      "sha256": "513807210ca095785a37b386289aa8c239c38932721cfbe361df6f4ddd424b21"
+    },
+    {
+      "version": "20261115020837",
+      "name": "preserve_group_departure_timestamp_on_reinclusion",
+      "bytes": 7077,
+      "checksum": "e750d37f0e4bd91cb0efe07989b43ee7",
+      "statements": 1,
+      "sha256": "2d4dcc2216598a3a7b5e8f0114bede06a630e8c4b01c447ddf303a82708840f2"
+    },
+    {
+      "version": "20261115031017",
+      "name": "preserve_inclusion_reconciliation_history",
+      "bytes": 3376,
+      "checksum": "9d01b6c45269f602489ff7104f1ddf62",
+      "statements": 1,
+      "sha256": "9c2998b494c99d7d372ae256aceca501b73d90fbb2e220916598007b0f41e874"
+    },
+    {
+      "version": "20261115031301",
+      "name": "preserve_group_operation_finalization_history",
+      "bytes": 2287,
+      "checksum": "0ddf7a65fdb02079b264ef375aa1e1dc",
+      "statements": 1,
+      "sha256": "0111f8211b4824566a2ed336365dd997210091c7c30f7b433ffed341f0018be7"
+    },
+    {
+      "version": "20261115031453",
+      "name": "preserve_group_inclusion_confirmation_history",
+      "bytes": 7990,
+      "checksum": "05d600cbae6faafa137a6908113d6de2",
+      "statements": 1,
+      "sha256": "518bb55003ace3d40a829ee50120af1b9fc100ec6d9ff816b34a36a1e1b2ce0c"
+    },
+    {
+      "version": "20261115031543",
+      "name": "preserve_group_removal_operation_history",
+      "bytes": 5914,
+      "checksum": "84f91cd8dd31a88c7bad8d487647f598",
+      "statements": 1,
+      "sha256": "a62f9351b90d726b76a3402736e24e91c64b4ebc86d9525517116d2b29edf899"
+    },
+    {
+      "version": "20261115031631",
+      "name": "preserve_group_removal_reconciliation_history",
+      "bytes": 3994,
+      "checksum": "466dfd18447cb8a10519b0af023ee8ee",
+      "statements": 1,
+      "sha256": "657ba604a92837379e53b518b72b78a48e36a7d628760417df2c3baf95700c3d"
+    },
+    {
+      "version": "20261115031758",
+      "name": "revoke_direct_group_operation_table_access",
+      "bytes": 158,
+      "checksum": "d9cc2e7116541cfae2a90d9d581ddb64",
+      "statements": 1,
+      "sha256": "58c32711f7f5970036d3381e94c378ab10d665dc59e8785b2bef754fdf782fe1"
+    },
+    {
+      "version": "20261115031932",
+      "name": "restrict_service_role_group_operations_table_access",
+      "bytes": 162,
+      "checksum": "30a41fbce25d0fb3564719edb2f6ebd3",
+      "statements": 1,
+      "sha256": "1ad14f760bfbd4a9e0b4cce4ac34bce52471230f492ab07bfc1235b65841aab8"
+    },
+    {
+      "version": "20261115033321",
+      "name": "unificar_fluxo_pagamento_periodo_participacao_operacao",
+      "bytes": 11695,
+      "checksum": "f19ebb3af94ec8c4510065cf7efdbf2d",
+      "statements": 1,
+      "sha256": "6018b40acd96a3ce4abacfacce627bb927f081508b5ab305248ba978cd6e8cf8"
+    },
+    {
+      "version": "20261116203210",
+      "name": "fix_group_access_reinsertion_and_removal_lease",
+      "bytes": 11798,
+      "checksum": "5cd73717d3428e4aac006a66c3f211ce",
+      "statements": 1,
+      "sha256": "60ce887513b4795e9027eec4198ee2299c7b9e9da691c60bb4d46183fe98474b"
+    },
+    {
+      "version": "20261117014641",
+      "name": "concessoes_e_reinsercao",
+      "bytes": 9039,
+      "checksum": "4ccbe9df430140a58d3385526518b924",
+      "statements": 1,
+      "sha256": "6a7126940335af42cd2fb497785903c6dc6d475cfc076a4e22884dbdf64f11be"
+    },
+    {
+      "version": "20261117014646",
+      "name": "seguranca_remocao_reconciliacao",
+      "bytes": 14291,
+      "checksum": "f0c9502759622c792382c5bb471b8652",
+      "statements": 1,
+      "sha256": "657d5ea926899a46d19a969e83eb2448ee8ca31d608658c66431400d2d767453"
+    },
+    {
+      "version": "20261117014652",
+      "name": "concessoes_integradas_confirmacao_presenca",
+      "bytes": 28046,
+      "checksum": "5d8c848e4a49d528a26ea1e4b2db0ee5",
+      "statements": 1,
+      "sha256": "0f28b12bbca2d001a22c6e7ddc6697f3079a315fbd888a13d59993382d598641"
+    },
+    {
+      "version": "20261117014742",
+      "name": "corrige_ambiguidade_reinsercao",
+      "bytes": 5816,
+      "checksum": "d5efb5d6df309c66941161acdfc9da97",
+      "statements": 1,
+      "sha256": "157a34e34e4bbfc6a14a3e1f48be94b49363aae68ef12fa2570b6cf07b21cc79"
+    },
+    {
+      "version": "20261117014811",
+      "name": "index_periodo_origem",
+      "bytes": 240,
+      "checksum": "45572887937f503d73e418de280ea271",
+      "statements": 1,
+      "sha256": "8feaeafce9c6db72ac4d6b02781320baa14f930c5efad78f95bc4b0a4dd7c554"
+    },
+    {
+      "version": "20261117015017",
+      "name": "fallback_duracao_primeira_concessao",
+      "bytes": 6436,
+      "checksum": "e3bd99fe6aeeb0fe1add48fca2d4fb29",
+      "statements": 1,
+      "sha256": "e48fc047c3f5553ef3658b6efe5ac44256dc62c97e0e77ddbcd2212dee090fe7"
+    },
+    {
+      "version": "20261117015053",
+      "name": "reivindicacao_remocao_participacao_atual",
+      "bytes": 4215,
+      "checksum": "58c7120154b80f1dcad98a4513e64daf",
+      "statements": 1,
+      "sha256": "dd4d8a56b006e0729892a089c05b29ca2d6e521c22ce9fbac4cea6ef8ef0a408"
+    },
+    {
+      "version": "20261117211011",
+      "name": "indices_para_fks_sem_cobertura",
+      "bytes": 1316,
+      "checksum": "0c6642e55aecedbfc2dc71c6e911ab5a",
+      "statements": 1,
+      "sha256": "1bad49f6a7d2e1f6cdf119a3a62c4af54580d330fbda2ec96ddee7254af42cda"
+    },
+    {
+      "version": "20261119224344",
+      "name": "criacao_grupo_whatsapp_por_turma",
+      "bytes": 43696,
+      "checksum": "eeee6fc97e5656452bbd39414109c23b",
+      "statements": 1,
+      "sha256": "4efd5a46e9c6ad98b1d273cb5d766f4496e4fe93e61da9bf6a52e5afdc89b6d4"
+    },
+    {
+      "version": "20261119224350",
+      "name": "concessoes_confirmacao_reconciliacao_v2",
+      "bytes": 45171,
+      "checksum": "03d6a5c6376fd6417bdc1d0c7805c727",
+      "statements": 1,
+      "sha256": "b5d0efe24f3223461f46ed7ae718559eb6fcfa4cf3b9e6720472f7fb28a87a3c"
+    },
+    {
+      "version": "20261119224550",
+      "name": "corrige_ambiguidade_registro_renovacao",
+      "bytes": 8955,
+      "checksum": "383ab6e5e76cf89fecc035051ada375b",
+      "statements": 1,
+      "sha256": "e0f616c499f694d19532a2fdfab760fe69ae9d9e863781edbfc66f30b5ad3105"
+    },
+    {
+      "version": "20261120004538",
+      "name": "renovacao_valida_vinculo_ativo_turma",
+      "bytes": 9180,
+      "checksum": "ec3b62f0abe45762a533d72979a097ca",
+      "statements": 1,
+      "sha256": "8743022efd408a4326e42cbd04280dadd98d8a27626386c93abd7324482b1f86"
+    },
+    {
+      "version": "20261120004805",
+      "name": "renovacao_rpc_definer_restrita",
+      "bytes": 342,
+      "checksum": "69e2b8dfa80c9efbb6412a51c1aaa986",
+      "statements": 1,
+      "sha256": "e47c721e09f3419a1ab5c86c7dc6471d9986508ea0f4827efe4d6968f6681f9d"
+    },
+    {
+      "version": "20261120005416",
+      "name": "recuperacao_lease_chamada_externa",
+      "bytes": 20602,
+      "checksum": "3aa46f27cf53fdee092412730bd571a9",
+      "statements": 1,
+      "sha256": "fd283109f117db2f3d33924f7240b0f17feea8e5852b8b67b145bc467db0020d"
+    },
+    {
+      "version": "20261120010543",
+      "name": "limpa_marcador_apos_reconciliacao",
+      "bytes": 12574,
+      "checksum": "707e341eb97f41bd446041ba9354db8a",
+      "statements": 1,
+      "sha256": "0af1b4b82a2f4dc849c2c57b83bc2579e288ced2cd2dd10d454e958a60b601b6"
+    },
+    {
+      "version": "20261127023329",
+      "name": "magika_central_configuracoes_v1",
+      "bytes": 5167,
+      "checksum": "f85c911d3b65f413e61322e9eb28cfd4",
+      "statements": 1,
+      "sha256": "586c0e15cc877c7e6a095a9093e6fa3372ca8e51a5796bb91573e3f0cec96336"
+    },
+    {
+      "version": "20261127024724",
+      "name": "magika_central_configuracoes_seguranca_v1",
+      "bytes": 13815,
+      "checksum": "26ebe118702d9959f5eb0e6d18d5f4ff",
+      "statements": 1,
+      "sha256": "847488647d5d7f3c661a6c3a1a07f0c81866a1b179b2bbf70df5034d7a766b0f"
+    },
+    {
+      "version": "20261127061846",
+      "name": "magika_dashboard_snapshot_autenticado_v1",
+      "bytes": 5198,
+      "checksum": "790826a5fd2027e9d3fe64fb04792041",
+      "statements": 1,
+      "sha256": "3acbb76628b040ab9007d5c54976b808c44c4001dc48940e1b2e01fea62c0a9b"
+    },
+    {
+      "version": "20261128015120",
+      "name": "magika_dashboard_operador_leitura_alunos_grupos_acessos_v2",
+      "bytes": 4888,
+      "checksum": "e1955644af8357dfe1edd4a453279fce",
+      "statements": 1,
+      "sha256": "09b4b361c549822b6b36f60268cdbcc1d1517eb1c9b09d63b5e0bf6ff31b0bee"
+    },
+    {
+      "version": "20261128015947",
+      "name": "magika_dashboard_operador_leitura_pendencias_v3",
+      "bytes": 4933,
+      "checksum": "e7968db6652bb3161748d5a4f797735d",
+      "statements": 1,
+      "sha256": "4518d37bdfbd36818d7f966e8eaf8080adec9ec897d254e30a46720f2f65d431"
+    },
+    {
+      "version": "20261128030124",
+      "name": "magika_modelos_mensagens_autorizacao_preview_v1",
+      "bytes": 9077,
+      "checksum": "9c7c9544353a0aa8cd297162f45373fe",
+      "statements": 1,
+      "sha256": "158b312113af3e7e91d3d99ff7d7271e73a5219b9256a0f8a3fdb2d3a58b2128"
+    },
+    {
+      "version": "20261128030145",
+      "name": "magika_gerador_modelos_proximas_notificacoes_v1",
+      "bytes": 6968,
+      "checksum": "c88f1a414101785ec6a00c2397fd4cdb",
+      "statements": 1,
+      "sha256": "09778423fcdd5712626af4e17795bb64589207a1869881a3318e41ae757c30f4"
+    },
+    {
+      "version": "20261128034701",
+      "name": "magika_central_configuracoes_controles_v1",
+      "bytes": 8870,
+      "checksum": "b7e45595b92b80948de03e89490a717b",
+      "statements": 1,
+      "sha256": "4f8dda636fcc792c8987f7a5bd635f639ed4fc3ee5f44d28a63efb15808d7f42"
+    },
+    {
+      "version": "20261128035041",
+      "name": "magika_central_seguranca_perfis_sessoes_v1",
+      "bytes": 3552,
+      "checksum": "17bbbf9ff719b4b330a459ece6f6c947",
+      "statements": 1,
+      "sha256": "d67c42e6a9996611e939b2d2960099aca0d0fc08497d9a6ca6747d304d7f64d7"
+    },
+    {
+      "version": "20261128035238",
+      "name": "magika_central_auditoria_acessos_preferencias_v1",
+      "bytes": 2420,
+      "checksum": "3cb98d2a82299a3abb926b8b1ab2a51a",
+      "statements": 1,
+      "sha256": "1825aca4c87b5797b05bfe3698d5a37f16f446abb50b876bd5d5434cc9f5406f"
+    },
+    {
+      "version": "20261129181520",
+      "name": "crm_dashboard_relatorios_20261129",
+      "bytes": 4605,
+      "checksum": "e9b947a3e0b5a9335b27bb91b9694eab",
+      "statements": 1,
+      "sha256": "3d116c1768a80318007e9f69d54d6420e098ecaecec4705a59cfd9713c03b868"
+    },
+    {
+      "version": "20261129193714",
+      "name": "magika_cursos_mvp_aditivo_v1",
+      "bytes": 10588,
+      "checksum": "95d3cac88a2f65b057bf187cb87c19b7",
+      "statements": 1,
+      "sha256": "58bc76b0a49d7f76d605999244d9547be953084213cb84acf82d57aa22ff3881"
+    },
+    {
+      "version": "20261129193926",
+      "name": "magika_cursos_conteudo_mvp_v1",
+      "bytes": 4873,
+      "checksum": "90a8fe0897558f3c3da28066744a5f8d",
+      "statements": 1,
+      "sha256": "fa2ccf344c5d66be775a781e9d3bdf2254beb780f8f464f8897010738416cadb"
+    },
+    {
+      "version": "20261129194200",
+      "name": "magika_cursos_midia_cronograma_mvp_v1",
+      "bytes": 9512,
+      "checksum": "7ead0fbf8431f39954f09472e90936f3",
+      "statements": 1,
+      "sha256": "eb7d27bf6ad250231478f12bb0a118863622568304f6c250a3976409ddc86102"
+    },
+    {
+      "version": "20261129201236",
+      "name": "magika_curso_salvar_rest_adapter_v1",
+      "bytes": 989,
+      "checksum": "bdb14cb9b4e5174b3457685f28e9cd16",
+      "statements": 1,
+      "sha256": "b6f34941cd2694f895fa119641c57763ec1eae7135e552febacc67a9cee9ded5"
+    },
+    {
+      "version": "20261129201836",
+      "name": "magika_curso_salvar_param_compat_v1",
+      "bytes": 655,
+      "checksum": "f22fa7b298d198732088e76f3341369c",
+      "statements": 1,
+      "sha256": "a2e1f38a57f3ebcd98d91d6c9a1c24c812932443501928bf0a92dfddf9d6d90e"
+    },
+    {
+      "version": "20261129202243",
+      "name": "magika_curso_save_json_fallback_v1",
+      "bytes": 1628,
+      "checksum": "71f07a0057ff71fd157d04fc4720f5df",
+      "statements": 1,
+      "sha256": "f89dd52b99cf5f9615b8ee2a63556e765ae2e6fb43350419a2175593387d738e"
+    },
+    {
+      "version": "20261129202620",
+      "name": "magika_curso_save_nested_json_v1",
+      "bytes": 1552,
+      "checksum": "9c02695886576007937d33865c320db0",
+      "statements": 1,
+      "sha256": "297d7f073938b73425b45077fd1a50c3a978b7825aa268964352278703f85310"
+    },
+    {
+      "version": "20261129202841",
+      "name": "magika_curso_save_singleton_array_v1",
+      "bytes": 1767,
+      "checksum": "2cbbc864c4210738f950863ecb8d403a",
+      "statements": 1,
+      "sha256": "b225d8c0ff59bc66a8c67b76f83b32041d616e3d31c636fccfb29945be66df81"
+    },
+    {
+      "version": "20261129212216",
+      "name": "magika_curso_editar_modulos_aulas_v1",
+      "bytes": 2186,
+      "checksum": "cbcb319e51846c29533189d7157e12e8",
+      "statements": 1,
+      "sha256": "a20c87f9843fead1b282c76159c6974de1b5e090e1e5eed9c9be4608985b412c"
+    },
+    {
+      "version": "20261130003926",
+      "name": "revogar_truncate_trigger_papeis_api",
+      "bytes": 1009,
+      "checksum": "d6940c80e2b2f830127f0a9cb2c85431",
+      "statements": 1,
+      "sha256": "4f2a706c4dfbe659909d2e6d962bcd6326f5432348ae6cd2f0abec2c6afdcc0b"
+    },
+    {
+      "version": "20261130220741",
+      "name": "endurecer_privilegios_crm_rls_privado",
+      "bytes": 751,
+      "checksum": "b86a3ff53a7d6d8e7c0d8a49b7f1a062",
+      "statements": 1,
+      "sha256": "bd28190a8ee2e2f422f57e0727a2c1292456d9a5431f05d064ccb99e0e425526"
+    }
+  ],
+  "local": [
+    {
+      "path": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+      "version": "20261116210000",
+      "name": "concessoes_e_reinsercao",
+      "sha256": "6a7126940335af42cd2fb497785903c6dc6d475cfc076a4e22884dbdf64f11be"
+    },
+    {
+      "path": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+      "version": "20261116230000",
+      "name": "corrige_ambiguidade_reinsercao",
+      "sha256": "157a34e34e4bbfc6a14a3e1f48be94b49363aae68ef12fa2570b6cf07b21cc79"
+    },
+    {
+      "path": "database/migrations/20261116231000_index_periodo_origem.sql",
+      "version": "20261116231000",
+      "name": "index_periodo_origem",
+      "sha256": "8feaeafce9c6db72ac4d6b02781320baa14f930c5efad78f95bc4b0a4dd7c554"
+    },
+    {
+      "path": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+      "version": "20261116233000",
+      "name": "fallback_duracao_primeira_concessao",
+      "sha256": "e48fc047c3f5553ef3658b6efe5ac44256dc62c97e0e77ddbcd2212dee090fe7"
+    },
+    {
+      "path": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+      "version": "20261116234500",
+      "name": "reivindicacao_remocao_participacao_atual",
+      "sha256": "dd4d8a56b006e0729892a089c05b29ca2d6e521c22ce9fbac4cea6ef8ef0a408"
+    },
+    {
+      "path": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+      "version": "20261117200000",
+      "name": "seguranca_remocao_reconciliacao",
+      "sha256": "657d5ea926899a46d19a969e83eb2448ee8ca31d608658c66431400d2d767453"
+    },
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "version": "20261117220000",
+      "name": "criacao_grupo_whatsapp_por_turma",
+      "sha256": "455caecd56c45e4ae09fa5d271bce589efb624b4c835b51b45665976965cddc3"
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "version": "20261117235959",
+      "name": "concessoes_confirmacao_reconciliacao_v2",
+      "sha256": "be12cd22da34a47b9fb14cf0679a382ae5abe6cbaaf50188b1af2166897266eb"
+    },
+    {
+      "path": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+      "version": "20261118210000",
+      "name": "concessoes_integradas_confirmacao_presenca",
+      "sha256": "0f28b12bbca2d001a22c6e7ddc6697f3079a315fbd888a13d59993382d598641"
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "version": "20261120120000",
+      "name": "idempotencia_inicio_criacao_grupo",
+      "sha256": "2e7e5d3d458c44f838aa695df77be991a556b17ebd82ffaa9ff6068420b5584e"
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "version": "20261120121000",
+      "name": "criacao_grupo_multiplos_participantes",
+      "sha256": "4407847c77fe9d43f772c1cbe23b2bf65f7ecb1660606e265e7ca2c88e5adad4"
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "version": "20261126120000",
+      "name": "restringe_renovacao_grupo_contratado",
+      "sha256": "bfd87475c518a2b733319fee6f5c42c1434a7549dd70e8ae58a652ce970c4a85"
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "version": "20261126121000",
+      "name": "restringe_exposicao_lease_criacao_grupo",
+      "sha256": "eb3af264b12220c3bbd9cd4479486e925f1019e601aad2a133dca6c6247005e8"
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "version": "20261126122000",
+      "name": "encadeia_periodos_renovacao",
+      "sha256": "48b825df8e1e3ecf260c9e51d792c9c510ab4aa8c9ee9c5048225958b298c942"
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "version": "20261126123000",
+      "name": "consolida_regras_renovacao",
+      "sha256": "daeb03af7d4530dc0651985c0eb8137ff2596a27f3407f956cb6a10838a86626"
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "version": "20261126124000",
+      "name": "unifica_elegibilidade_operacional",
+      "sha256": "17cb376cbe8abbfffd088178466d2684144c22b1ea0a6aef2e4a5c6f2ab8223b"
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "version": "20261126125000",
+      "name": "autoriza_mutacoes_e_compensacao",
+      "sha256": "b5c90236df5e1882a8022764a43ff8485b212892897ac234104ccf1e121f1ffb"
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "version": "20261126126000",
+      "name": "correlacao_hibrida_criacao",
+      "sha256": "3adb33de1e34682885dadc8dd8e097a606533353bcda2b2f65eba2e7a276709d"
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "version": "20261126127000",
+      "name": "protege_jid_insercao_criacao",
+      "sha256": "9f49c0d51366933b050f4c5704fa550e3c99ad7748f4c8c7a4237977eb0b83a0"
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "version": "20261126128000",
+      "name": "restringe_reinsercao_vigencia_efetiva",
+      "sha256": "36c5dc9b1826b4765c9f467542b84f20cda95990bc7dfc97e3512889d2dfa610"
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "version": "20261126129000",
+      "name": "isola_integracao_autorizacao_por_execucao",
+      "sha256": "48bf88d6a9a0217a31313d08672138e56bf67eeaf85919b2401ed7e93f84c598"
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "version": "20261127051203",
+      "name": "identifica_escopo_fixtures_integracao",
+      "sha256": "00a53b8192167c8198cab465ea34d4d7324a2090878cd1d5f4d8be0b670ad49f"
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "version": "20261127052414",
+      "name": "aplica_escopo_triggers_pagamento",
+      "sha256": "75f042e43bb6295a52b87f529a42edccbae297fa9494dbe355f3faaf716e498b"
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "version": "20261127052632",
+      "name": "protege_consumidores_notificacoes_operacionais",
+      "sha256": "591f17de663ac4d21631bd90ef3407831fe68465698dce52846209b8b24a0ecb"
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "version": "20261127053107",
+      "name": "restringe_reivindicacao_remocao_por_execucao",
+      "sha256": "1e3c253b957d5669ece641418d15178f552bfd79155b556f0a111d637022412f"
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "version": "20261127053349",
+      "name": "protege_reivindicacoes_inclusao_operacionais",
+      "sha256": "58aa1a030430a21b00cedb761c8b4f542ae1b1e2a868d55790542b047cd69392"
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "version": "20261127054234",
+      "name": "isola_reservas_criacao_por_execucao",
+      "sha256": "b0be3773099484a0f6055bec90285c69365f2117b9b88aa35f7601b8bd0ad5db"
+    },
+    {
+      "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+      "version": "20261127054515",
+      "name": "isola_reivindicacao_inclusao_autenticada",
+      "sha256": "6b99cb761e0eba53914897bd26b753ee004c949207dbaf8b925d1bcbc5ff86fc"
+    },
+    {
+      "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+      "version": "20261127055309",
+      "name": "protege_marcadores_e_transicoes_integracao",
+      "sha256": "fa85fd1a466adb2f718260fcecb0401cb8bc7590a8abde0a87dd779f70f17c84"
+    },
+    {
+      "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+      "version": "20261127055544",
+      "name": "confirma_remocao_por_escopo_e_identidade",
+      "sha256": "72c7bbd761d1c7b5881dc9c15cad61836b665a47aa19e44d32fee67f5b49cf2c"
+    },
+    {
+      "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+      "version": "20261127060500",
+      "name": "isola_registro_jid_criacao",
+      "sha256": "9ff66230a34953c2d4a298516a6fa1d1240ef2e014435bf5263ce0c3702a2d91"
+    },
+    {
+      "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+      "version": "20261127060635",
+      "name": "confirma_criacao_individual_por_escopo",
+      "sha256": "91995a7707f0520639e2677e66cfcb48df76038e9e71ccb6054f178e6611dc9b"
+    },
+    {
+      "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+      "version": "20261127060808",
+      "name": "confirma_inclusao_e_criacao_multipla_por_escopo",
+      "sha256": "86d9ba098aa735c9749c5beced90fd705da1a70d854db964ea96eedcef4f55c0"
+    },
+    {
+      "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+      "version": "20261127061031",
+      "name": "isola_finalizacoes_whatsapp",
+      "sha256": "3e77d8e0a839f6a7281908cefbf66113e5586029eea9ec738cf3b3c8040d623d"
+    },
+    {
+      "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+      "version": "20261127061152",
+      "name": "restringe_recuperacao_e_reconciliacao_operacionais",
+      "sha256": "c5d317b4153a291a6df487cbed763d11165604af1dfcf1bba349c0d1e21afe2f"
+    },
+    {
+      "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+      "version": "20261127061312",
+      "name": "integra_compensacao_e_notificacoes",
+      "sha256": "a5ea9c80dab21800bbba63c9463d3acaa1fd954a47e2be6a1fa98a0d79a9be7a"
+    },
+    {
+      "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+      "version": "20261127062053",
+      "name": "prova_privada_recuperacao_criacao",
+      "sha256": "f442ec48dd7ebf5464db3d2854cfd5b47330f18b5ca2014800ac7813ae8d92c6"
+    },
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "version": "20261127063143",
+      "name": "delega_autoridade_simulacao_whatsapp",
+      "sha256": "d124280d645f30361f93a3eaa3e6961a1264db6dd743c264881c04bf0d2aef73"
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "version": "20261127231200",
+      "name": "reconcilia_remocao_simulada",
+      "sha256": "e5dfc3f39228fa8687721890dc3575777a00049ceb69fe26f6ac2234440488ba"
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "version": "20261127234500",
+      "name": "reconcilia_inclusao_simulada",
+      "sha256": "4c23910f6447401837068c6ee715cd8ea79249b42949c8246ac6d199dcc6b344"
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "version": "20261127234600",
+      "name": "reconcilia_criacao_simulada",
+      "sha256": "c20b81fa3df341751d37b76199e0f5d38b12517b1b57c236ef60922d33a53581"
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "version": "20261127234700",
+      "name": "verifica_identidade_pn_lid_simulada",
+      "sha256": "18087588c70e10493a730af511a89651401b375e9bbf777685f5e2bfd81388a1"
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "version": "20261128002200",
+      "name": "autoriza_identidade_transporte_simulado",
+      "sha256": "ad7defb1dde5ac7185534d54e3ec22e56deea655b616bd3da6e72b45dba93d2d"
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "version": "20261128010000",
+      "name": "vincula_identidade_a_reconciliacao",
+      "sha256": "ebb749ba48fa6979b7225f96041ad4db5bcbc94bc6917b657e7568350ca2116e"
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "version": "20261128010500",
+      "name": "ciclo_fixtures_integracao",
+      "sha256": "b6c9209136efb0f3af773735f01f5fafe1b9a08ae0f07a80414d2b6f290b7d29"
+    }
+  ],
+  "pairs": [
+    {
+      "local": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+      "remote": "20261117014641",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+      "remote": "20261117014742",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261116231000_index_periodo_origem.sql",
+      "remote": "20261117014811",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+      "remote": "20261117015017",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+      "remote": "20261117015053",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+      "remote": "20261117014646",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    },
+    {
+      "local": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "remote": "20261119224344",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "divergente"
+    },
+    {
+      "local": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "remote": "20261119224350",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "divergente"
+    },
+    {
+      "local": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+      "remote": "20261117014652",
+      "sameVersion": false,
+      "sameName": true,
+      "text": "exato"
+    }
+  ],
+  "remoteUnmatched": [
+    "20261114012439",
+    "20261114015223",
+    "20261114204654",
+    "20261115000058",
+    "20261115000216",
+    "20261115000243",
+    "20261115000617",
+    "20261115001107",
+    "20261115002809",
+    "20261115011838",
+    "20261115012852",
+    "20261115020837",
+    "20261115031017",
+    "20261115031301",
+    "20261115031453",
+    "20261115031543",
+    "20261115031631",
+    "20261115031758",
+    "20261115031932",
+    "20261115033321",
+    "20261116203210",
+    "20261117211011",
+    "20261119224550",
+    "20261120004538",
+    "20261120004805",
+    "20261120005416",
+    "20261120010543",
+    "20261127023329",
+    "20261127024724",
+    "20261127061846",
+    "20261128015120",
+    "20261128015947",
+    "20261128030124",
+    "20261128030145",
+    "20261128034701",
+    "20261128035041",
+    "20261128035238",
+    "20261129181520",
+    "20261129193714",
+    "20261129193926",
+    "20261129194200",
+    "20261129201236",
+    "20261129201836",
+    "20261129202243",
+    "20261129202620",
+    "20261129202841",
+    "20261129212216",
+    "20261130003926",
+    "20261130220741"
+  ],
+  "localUnmatched": [
+    "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+    "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+    "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+    "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+    "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+    "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+    "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+    "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+    "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+    "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+    "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+    "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+    "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+    "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+    "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+    "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+    "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+    "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+    "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+    "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+    "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+    "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+    "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+    "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+    "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+    "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+    "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+    "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+    "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+    "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+    "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+    "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+    "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+    "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+    "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+    "database/migrations/20261128010500_ciclo_fixtures_integracao.sql"
+  ]
+}
