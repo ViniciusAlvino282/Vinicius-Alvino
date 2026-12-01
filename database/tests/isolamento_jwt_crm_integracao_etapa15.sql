@@ -15,9 +15,10 @@ INSERT INTO integracao_privada.identidades(usuario_id,papel,habilitada) VALUES
  ('a1510000-0000-4000-8000-000000000004','executor',false);
 SET LOCAL ROLE authenticated;
 DO $$
-DECLARE i integer;
-DECLARE usuario uuid;
-DECLARE esperado text;
+DECLARE
+ i integer;
+ usuario uuid;
+ esperado text;
 BEGIN
  FOR i IN 1..4 LOOP
   usuario:=('a1510000-0000-4000-8000-00000000000'||i)::uuid;
