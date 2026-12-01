@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,4 +23,21 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: docker pull postgres:17
-      - run: node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }}
+      - name: Executar homologacao e registrar resultado
+        shell: bash
+        run: |
+          mkdir -p evidencias
+          set +e
+          node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }} > evidencias/execucao.log 2>&1
+          resultado=$?
+          printf '{"modo":"%s","exit_code":%s,"commit":"%s"}\n' '${{ matrix.modo }}' "$resultado" "$GITHUB_SHA" > evidencias/resultado.json
+          echo "Modo: ${{ matrix.modo }}; exit code: $resultado" >> "$GITHUB_STEP_SUMMARY"
+          exit "$resultado"
+      - name: Publicar resultado sanitizado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homologacao-${{ matrix.modo }}
+          path: evidencias/resultado.json
+          if-no-files-found: warn
+          retention-days: 14
