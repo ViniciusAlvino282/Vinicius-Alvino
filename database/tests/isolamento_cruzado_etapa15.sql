@@ -7,6 +7,8 @@ DECLARE
  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid();
  recibo_a jsonb; recibo_b jsonb; reserva jsonb; op uuid; lease uuid; antes jsonb; depois jsonb;
  chamada text;
+ estado_antes jsonb; estado_depois jsonb;
+ inclusao uuid; remocao uuid; alvo uuid;
 BEGIN
  IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$'
  OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname='integracao_bloqueada') THEN
@@ -35,6 +37,13 @@ BEGIN
  IF public.preparar_correlacao_criacao_whatsapp_integracao(a,op,worker,lease,'7K4M9X2P8D6R3N5W','Fixture [MG-7K4M9X2P8D6R3N5W]','491760000000@s.whatsapp.net','INTEGRACAO') IS DISTINCT FROM 'preparado' THEN RAISE EXCEPTION 'Correlacao positiva falhou'; END IF;
  RESET ROLE;
  SELECT to_jsonb(o) INTO STRICT antes FROM public.operacoes_criacao_grupo_whatsapp o WHERE id=op;
+ SELECT jsonb_build_object(
+  'operacoes',(SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.id),'[]'::jsonb) FROM public.operacoes_grupo_whatsapp o),
+  'periodos',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.id),'[]'::jsonb) FROM public.periodos_acesso p),
+  'participacoes',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY to_jsonb(p)::text),'[]'::jsonb) FROM public.participacoes_grupo p)
+ ) INTO estado_antes;
+ SELECT id INTO inclusao FROM public.operacoes_grupo_whatsapp WHERE execucao_integracao_id=a AND acao='adicionar' ORDER BY id LIMIT 1;
+ SELECT id INTO remocao FROM public.operacoes_grupo_whatsapp WHERE execucao_integracao_id=a AND acao='remover' ORDER BY id LIMIT 1;
  SET LOCAL ROLE magika_integracao;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',executor_b,'role','magika_integracao')::text,true);
  IF public.marcar_inicio_criacao_grupo_whatsapp_integracao(a,op,worker,lease) IS DISTINCT FROM false THEN RAISE EXCEPTION 'Lease de outro executor aceito'; END IF;
@@ -50,13 +59,21 @@ BEGIN
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',admin_b,'role','magika_integracao')::text,true);
  FOREACH chamada IN ARRAY ARRAY['reconciliar_criacao_integracao','reconciliar_inclusao_integracao','reconciliar_remocao_integracao'] LOOP
   BEGIN
-   EXECUTE format('SELECT public.%I($1,$2,$3)',chamada) USING a,op,gen_random_uuid();
+   alvo:=CASE chamada WHEN 'reconciliar_inclusao_integracao' THEN coalesce(inclusao,op)
+        WHEN 'reconciliar_remocao_integracao' THEN coalesce(remocao,op) ELSE op END;
+   EXECUTE format('SELECT public.%I($1,$2,$3)',chamada) USING a,alvo,gen_random_uuid();
    RAISE EXCEPTION 'Administrador nao titular aceito: %',chamada;
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  END LOOP;
  RESET ROLE;
  SELECT to_jsonb(o) INTO STRICT depois FROM public.operacoes_criacao_grupo_whatsapp o WHERE id=op;
  IF antes IS DISTINCT FROM depois THEN RAISE EXCEPTION 'Negativas alteraram operacao'; END IF;
+ SELECT jsonb_build_object(
+  'operacoes',(SELECT coalesce(jsonb_agg(to_jsonb(o) ORDER BY o.id),'[]'::jsonb) FROM public.operacoes_grupo_whatsapp o),
+  'periodos',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.id),'[]'::jsonb) FROM public.periodos_acesso p),
+  'participacoes',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY to_jsonb(p)::text),'[]'::jsonb) FROM public.participacoes_grupo p)
+ ) INTO estado_depois;
+ IF estado_antes IS DISTINCT FROM estado_depois THEN RAISE EXCEPTION 'Negativas alteraram filas, periodos ou participacoes'; END IF;
  SET LOCAL ROLE magika_integracao;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',executor_a,'role','magika_integracao')::text,true);
  IF public.verificar_execucao_integracao(a) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Executor legitimo bloqueado'; END IF;
