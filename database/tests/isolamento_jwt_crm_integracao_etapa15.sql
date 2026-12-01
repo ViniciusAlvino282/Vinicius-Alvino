@@ -29,13 +29,13 @@ BEGIN
    END IF;
    PERFORM public.crm_dashboard_snapshot();
  END LOOP;
-END $;
+END $$;
 RESET ROLE;
 -- O indice magika_admin_unico permite somente um administrador ativo.
 UPDATE magika_private.usuarios_perfis SET ativo=false WHERE usuario_id='a1510000-0000-4000-8000-000000000001';
 UPDATE magika_private.usuarios_perfis SET ativo=true WHERE usuario_id='a1510000-0000-4000-8000-000000000003';
 SET LOCAL ROLE authenticated;
-DO $
+DO $$
 DECLARE i integer;
 BEGIN
  FOR i IN 3..4 LOOP
