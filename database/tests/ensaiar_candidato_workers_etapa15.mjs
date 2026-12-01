@@ -65,10 +65,35 @@ async function concorrenciaCriacao(a,connectionString) {
  }
 }
 
+async function negativasAutorizacao(client) {
+ const chamadas = [
+  'reservar_criacao_grupo_whatsapp_multipla(null::uuid,null::uuid,240,2)',
+  'confirmar_criacao_grupo_whatsapp_multipla(null::uuid,null::uuid,null::uuid,null::jsonb)',
+  'reconciliar_criacao_grupo_whatsapp_multipla(null::uuid,null::jsonb)',
+  'recuperar_jid_criacao_whatsapp(null::uuid,null::uuid,null::text,null::jsonb,null::jsonb)',
+  'validar_primeira_concessao_antes_mutacao_whatsapp(null::uuid,null::uuid,null::uuid,null::text)',
+  'validar_renovacao_antes_mutacao_whatsapp(null::uuid,null::uuid,null::uuid)',
+  'proxima_compensacao_whatsapp()',
+  'preparar_correlacao_criacao_whatsapp(null::uuid,null::uuid,null::uuid,null::text,null::text,null::text,null::text)',
+  'transicionar_mutacao_whatsapp(null::uuid,null::uuid,null::uuid,null::text,null::text)'
+ ]
+ for(const papel of ['anon','authenticated']) {
+  for(const chamada of chamadas) {
+   await client.query('BEGIN')
+   try {
+    await client.query('SET LOCAL ROLE '+papel)
+    await assert.rejects(client.query('SELECT public.'+chamada), {code:'42501'})
+   } finally { await client.query('ROLLBACK') }
+  }
+ }
+ console.log('OK 18 negativas de execução por papéis não operacionais')
+}
+
 export async function ensaiarCandidato({client,connectionString,psql}) {
  for(const nome of migrations) executar(psql,'database/migrations/'+nome+'.sql')
  await verificarContratosWorkers(client,{modo:'candidato'})
  console.log('OK nove contratos candidatos: assinatura, retorno e ACL')
+ await negativasAutorizacao(client)
  for(const nome of ['fixtures_concorrencia_local','expiracao_lease_local','reentrada_token_criacao_grupo_local','criacao_multipla_local','correlacao_hibrida_criacao','renovacoes_sobreposicao_fixture','renovacoes_consolidadas','autorizacao_compensacao_whatsapp']) {
   executar(psql,'database/tests/'+nome+'.sql')
  }
