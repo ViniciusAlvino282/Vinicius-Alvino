@@ -1,6 +1,6 @@
 # Etapa 15 — Reconciliação de migrations
 
-**Status em 01/12/2026 — aceite pendente.** A recuperação do histórico, a comparação integral e as provas de divergência estão concluídas. A homologação da sequência integral depende de uma base inicial verificável.
+**Aceite técnico do recorte local com ressalva histórica.** O catálogo de 01/12/2026 é a base oficial versionada para novas validações de migrations do Magika CRM. A reprodução histórica integral segue sem comprovação. Veja o [registro de adoção e plano de implantação e reversão](base-oficial.md).
 
 ## Inventários e integridade
 
@@ -54,7 +54,7 @@ node database/tests/run_catalogo_crm_etapa14.mjs
 docker stop magika-etapa15-pg
 ```
 
-## Condições para o aceite
+## Condições para eventual comprovação histórica e implantação
 
 1. Recuperar o DDL ou backup verificável anterior a `20261115000058`, incluindo a definição de `public.operacoes_grupo_whatsapp` e demais dependências preexistentes. Registrar a proveniência e repetir a sequência remota com parada no primeiro erro.
 2. Mapear o efeito dos 36 arquivos locais e dos 49 registros remotos sem par para distinguir precedência, substituição posterior e alterações ainda necessárias. Validar o resultado por catálogo, incluindo funções, índices, constraints, triggers, RLS e privilégios.
