@@ -1,0 +1,13 @@
+# Auditoria estática Appsmith × catálogo — 01/12/2026
+
+Referências: Appsmith master 1485312e26bf902175fe77558884b8c3016f5118; catálogo oficial database/admin/catalogo-crm-20261201. Não equivale à inspeção do deploy.
+
+## Consultas
+32 referências Q_ recuperadas de PainelSeguro e ConfigPainel, todas REST com chave publishable. Três Auth (login, refresh, logout); 29 RPCs com Bearer dinâmico. Nenhum JDBC/service_role encontrado nesse conjunto. Não prova ausência de datasources órfãos ou outros consumidores. Chamadas diretas de cursos: crm_curso_salvar_mvp(p_dados), crm_curso_conteudo_mvp(p_curso_id), crm_curso_item_salvar_mvp(p_tipo,p_dados), crm_curso_item_atualizar_mvp(p_tipo,p_dados), compatíveis com catálogo e protegidas por perfil. Q_Cursos_Salvar legado envia p_dados a crm_curso_salvar_form_mvp; catálogo tem overload jsonb sem nome (fallback possível) e p_payload text. Não remover até confirmar ausência de consumidores. A leitura também usa REST direto por histórico PGRST202.
+
+## Matriz estática
+Ambos: dashboard_snapshot, dashboard_relatorios, cursos_listar_mvp, curso_salvar_mvp, curso_conteudo_mvp, curso_item_salvar_mvp, curso_item_atualizar_mvp, consultar_configuracoes_sistema, listar_bots, consultar_configuracoes_bot, consultar_sessoes_bot, listar_notificacoes_configuradas, salvar_configuracao_notificacao, previsualizar_modelo_mensagem, historico_modelo_mensagem, consultar_meu_perfil, consultar_minhas_sessoes, consultar_preferencias_pessoais, salvar_preferencias_pessoais, solicitar_reinicio_bot, listar_solicitacoes_reinicio_bot (operador somente próprias).
+Admin: curso_publicacao_mvp, atualizar_configuracoes_sistema, atualizar_parametros_gerais, cadastrar_bot, atualizar_bot, atualizar_configuracoes_bot, alterar_modelo_ativo, decidir_reinicio_bot, listar_usuarios_acesso, atualizar_usuario_acesso, consultar_auditoria_acessos, consultar_auditoria_configuracoes.
+Prefixo crm_ omitido acima. Wrappers curso_salvar_form_mvp delegam curso_salvar_mvp após validação de payload. perfil() centraliza identidade. P0 já identificado: crm_atualizar_usuario_acesso verifica perfil antes do advisory lock; correção local anterior não publicada no Supabase.
+## Limites
+Não comprovada implementação de histórico financeiro completo, reenvio, reinserção ou remoção manual via RPC autenticada do CRM. Não confundir concessões de service_role/integração com permissão de operador. Pendentes: autorização de todas as migrations de integração, testes dinâmicos, versão implantada, inventário de datasources órfãos, sessões e expiração. Não remover datasource nem alterar remoto/main/WhatsApp. INTEGRACAO bloqueada.
