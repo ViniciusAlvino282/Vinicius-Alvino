@@ -237,6 +237,49 @@ function compararReversaoSeguranca(antes,depois) {
   }
   console.log('Reversao funcional e estrutural aprovada; diferencas de representacao ACL:',JSON.stringify(representacao))
 }
+// Reversao pos-operacao: preservar revisoes independentes e dados de fixtures.
+const chavesSnapshot={
+  ...Object.fromEntries(Object.entries(criterios).map(([k,v])=>[k,v[1]])),
+  papeis:['rolname'],membros:['papel','membro','origem'],
+  tabelas:['rolname','nspname','relname','priv'],
+  funcoes:['rolname','nspname','proname','args'],
+  schemasEfetivos:['rolname','nspname','priv'],
+  colunasEfetivas:['rolname','nspname','relname','attname','priv'],
+  politicasCompletas:['schemaname','tablename','policyname']
+}
+function esperadoAposUso(base,aplicado,uso) {
+  const esperado={}
+  for(const tipo of Object.keys(base)) {
+    const chave=r=>JSON.stringify(chavesSnapshot[tipo].map(k=>r[k]))
+    const mapa=rows=>new Map(rows.map(r=>[chave(r),r]))
+    const a=mapa(base[tipo]),b=mapa(aplicado[tipo]),c=mapa(uso[tipo])
+    for(const k of new Set([...a.keys(),...b.keys()])) {
+      if(JSON.stringify(a.get(k))===JSON.stringify(b.get(k))) continue
+      assert.deepEqual(c.get(k),b.get(k),'Revisao independente sobre objeto de seguranca: '+tipo+' '+k)
+      if(a.has(k)) c.set(k,a.get(k))
+      else c.delete(k)
+    }
+    // A ordem e a comparacao serao normalizadas por chave.
+    esperado[tipo]=[...c.values()].sort((x,y)=>chave(x).localeCompare(chave(y)))
+  }
+  return esperado
+}
+function ordenarSnapshot(estado) {
+  return Object.fromEntries(Object.entries(estado).map(([tipo,rows])=>{
+    const chave=r=>JSON.stringify(chavesSnapshot[tipo].map(k=>r[k]))
+    return [tipo,[...rows].sort((a,b)=>chave(a).localeCompare(chave(b)))]
+  }))
+}
+async function snapshotDadosSinteticos(client) {
+  const {rows}=await client.query("SELECT n.nspname,c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','magika_private','auth') AND c.relkind='r' ORDER BY 1,2")
+  const resultado={}
+  for(const r of rows) {
+    const alvo=objeto(r.nspname,r.relname)
+    const {rows:[v]}=await client.query("SELECT count(*)::text AS total,md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' ORDER BY to_jsonb(t)::text),'')) AS digest FROM "+alvo+" t")
+    resultado[alvo]=v
+  }
+  return resultado
+}
 async function ensaiarScriptsSeguranca(client,psql,connectionString) {
   const lerScript=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
   const aplicar=lerScript('aplicar'),reverter=lerScript('reverter')
@@ -251,9 +294,18 @@ async function ensaiarScriptsSeguranca(client,psql,connectionString) {
   // Reversao antes dos contratos: estes aplicam revisoes comerciais independentes.
   psql(reverter)
   compararReversaoSeguranca(antes,await snapshotSeguranca(client))
+  const baseReaplicacao=await snapshotSeguranca(client)
   psql(aplicar)
+  const segundaAplicacao=await snapshotSeguranca(client)
   await homologarContratos(client,connectionString,psql,{executorAplicado:true})
   console.log('OK contratos funcionais com SQL candidato aplicado por COMMIT')
+  const uso=await snapshotSeguranca(client)
+  const dadosAntes=await snapshotDadosSinteticos(client)
+  const esperado=esperadoAposUso(baseReaplicacao,segundaAplicacao,uso)
+  psql(reverter)
+  compararReversaoSeguranca(ordenarSnapshot(esperado),ordenarSnapshot(await snapshotSeguranca(client)))
+  assert.deepEqual(await snapshotDadosSinteticos(client),dadosAntes,'Reversao alterou registros sinteticos')
+  console.log('OK reversao pos-contratos CRM: revisoes independentes e registros preservados')
 }
 
 async function aplicarAclCombinada(client, psql, database) {
