@@ -19,17 +19,22 @@ DECLARE
  oid_f oid;
  papel text;
  acesso boolean;
+ antes jsonb;
+ depois jsonb;
 BEGIN
  FOREACH assinatura IN ARRAY assinaturas LOOP
   oid_f := to_regprocedure(assinatura);
   IF oid_f IS NULL THEN RAISE EXCEPTION 'Assinatura ausente: %', assinatura; END IF;
-  FOREACH papel IN ARRAY ARRAY['authenticated','service_role'] LOOP
+  SELECT jsonb_object_agg(rolname,has_function_privilege(oid,oid_f,'EXECUTE')) INTO antes FROM pg_roles WHERE rolname<>'anon';
+  FOR papel IN SELECT rolname FROM pg_roles WHERE rolname<>'anon' AND has_function_privilege(oid,oid_f,'EXECUTE') AND NOT rolsuper LOOP
    acesso := has_function_privilege(papel,oid_f,'EXECUTE');
    IF acesso THEN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I',oid_f::regprocedure,papel);
    END IF;
   END LOOP;
   EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon',oid_f::regprocedure);
+  SELECT jsonb_object_agg(rolname,has_function_privilege(oid,oid_f,'EXECUTE')) INTO depois FROM pg_roles WHERE rolname<>'anon';
+  IF antes IS DISTINCT FROM depois THEN RAISE EXCEPTION 'ACL de outro papel mudou: %',assinatura; END IF;
   IF has_function_privilege('anon',oid_f,'EXECUTE') THEN
    RAISE EXCEPTION 'EXECUTE efetivo permanece: %', assinatura;
   END IF;
