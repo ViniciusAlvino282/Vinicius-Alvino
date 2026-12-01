@@ -7,6 +7,7 @@ DECLARE
   w uuid := gen_random_uuid();
   rival uuid := gen_random_uuid();
   token uuid;
+  periodo uuid;
   alvo uuid;
   ac text;
   caso integer;
@@ -21,13 +22,20 @@ BEGIN
       token:=gen_random_uuid();
       INSERT INTO public.alunos(id,nome,telefone)
       VALUES(aluno,'Fixture lease lote','+5581700099'||CASE WHEN ac='adicionar' THEN '1' ELSE '2' END||caso::text);
-      -- Sem matricula/participacao elegivel, a fila nao deve reivindicar o alvo.
+      -- Reinsercao com periodo vencido satisfaz a integridade da fila sem
+      -- tornar a inclusao elegivel. Remocao nao possui participacao.
+      periodo:=null;
+      IF ac='adicionar' THEN
+        INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em,status)
+        VALUES(aluno,grupo,now()-interval '3 days',now()-interval '2 days','vencido')
+        RETURNING id INTO periodo;
+      END IF;
       -- O insert direto representa estados historicos; nao simula chamada real.
       INSERT INTO public.operacoes_grupo_whatsapp(
-        aluno_id,grupo_id,acao,status,worker_id,lease_token,lease_expires_at,
+        aluno_id,grupo_id,acao,tipo_concessao,periodo_origem_id,status,worker_id,lease_token,lease_expires_at,
         chamada_externa_iniciada_em,mutacao_protocolo,mutacao_autorizada_em,
         mutacao_inicio_em,mutacao_titular,mutacao_credencial_hash)
-      VALUES(aluno,grupo,ac,'processando',w,token,now()-interval '1 second',
+      VALUES(aluno,grupo,ac,CASE WHEN ac='adicionar' THEN 'reinsercao' ELSE 'primeira_concessao' END,periodo,'processando',w,token,now()-interval '1 second',
         CASE WHEN caso IN (2,4) THEN now()-interval '2 seconds' END,
         caso IN (3,4),
         CASE WHEN caso=3 THEN now()-interval '3 seconds' END,
