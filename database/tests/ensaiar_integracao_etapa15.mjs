@@ -17,12 +17,14 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
  await client.query('CREATE ROLE authenticator NOLOGIN NOINHERIT; CREATE ROLE supabase_auth_admin NOLOGIN NOINHERIT')
  aplicar(integracao[0].path)
- aplicar('database/admin/etapa15/proposta-isolamento-crm-integracao.sql')
+ // A proposta ja possui BEGIN/COMMIT e comentarios iniciais.
+ psql(ler('database/admin/etapa15/proposta-isolamento-crm-integracao.sql'))
  if(modo==='integracao-identidade'){
   psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
   await auditarPapeisIntegracao(client)
   psql(ler('database/tests/autorizacao_integracao_catalogo_etapa15.sql'))
   psql(ler('database/tests/rpc_administrativas_negativas_etapa15.sql'))
+  psql(ler('database/tests/validar_sessoes_revogadas_etapa15.sql'))
   return
  }
  if(modo==='integracao-revogacao'){
