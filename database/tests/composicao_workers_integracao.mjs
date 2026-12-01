@@ -85,11 +85,21 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
   // Negativas sobre a operação correta e uma prova realmente produzida pelo simulador.
   const snapshotOperacao = (execucaoId,operacaoId) => consulta(`select to_jsonb(o) from public.operacoes_grupo_whatsapp o
     where id='${operacaoId}' and execucao_integracao_id='${execucaoId}';`)
+  const snapshotEfeitos = execucaoId => consulta(`select jsonb_build_object(
+    'operacoes',(select coalesce(jsonb_agg(to_jsonb(o) order by o.id),'[]'::jsonb) from public.operacoes_grupo_whatsapp o where execucao_integracao_id='${execucaoId}'),
+    'periodos',(select coalesce(jsonb_agg(to_jsonb(p) order by p.id),'[]'::jsonb) from public.periodos_acesso p where execucao_integracao_id='${execucaoId}'),
+    'participacoes',(select coalesce(jsonb_agg(to_jsonb(p) order by to_jsonb(p)::text),'[]'::jsonb) from public.participacoes_grupo p where execucao_integracao_id='${execucaoId}'),
+    'efeitos',(select coalesce(jsonb_agg(to_jsonb(e) order by to_jsonb(e)::text),'[]'::jsonb) from integracao_privada.efeitos_mudanca_simulada e where operacao_id in (select id from public.operacoes_grupo_whatsapp where execucao_integracao_id='${execucaoId}'))
+  );`)
   const verificarNegativas = async (tipo,execucaoId,r,provaAlheia) => {
     assert.match(r.operacaoId,/^[a-f0-9-]{36}$/)
     assert.match(r.observacaoId,/^[a-f0-9-]{36}$/)
     const antes=snapshotOperacao(execucaoId,r.operacaoId)
     assert.ok(antes)
+    const operacao=JSON.parse(antes)
+    assert.equal(operacao.acao,tipo==='inclusao'?'adicionar':'remover')
+    assert.equal(operacao.execucao_integracao_id,execucaoId)
+    const efeitosAntes=snapshotEfeitos(execucaoId)
     const confirmarComo = (ambiente,escopo,observacaoId) => confirmarWorkerIntegracao(tipo,{
       ambiente,execucaoId:escopo,operacaoId:r.operacaoId,observacaoId
     },carregar)
@@ -101,6 +111,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
       assert.equal(await confirmarComo(admin,execucaoId,provaAlheia),'indeterminada')
     }
     assert.equal(snapshotOperacao(execucaoId,r.operacaoId),antes,'Negativas alteraram operação')
+    assert.equal(snapshotEfeitos(execucaoId),efeitosAntes,'Negativas alteraram efeitos persistidos')
   }
   const processarVencidos = execucaoId => comClienteIntegracao(executor, async cliente => {
     const r = await cliente.rpc('processar_acessos_vencidos_integracao',{ p_execucao_id:execucaoId })
