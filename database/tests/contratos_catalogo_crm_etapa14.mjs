@@ -238,6 +238,52 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     }
   }
   console.log('OK trigger de preferencias: admin e operador, insert/update e idempotencia; cursos: duas sobrecargas, persistencia e negativas')
+  // Exercitar consumidores indiretos sob ACL reduzida, com fixtures revertidas.
+  for (const ator of [admin,operador]) {
+    await assert.rejects(como(client,'authenticated',ator,()=>sql("SELECT public.crm_previsualizar_modelo_mensagem('{variavel_invalida}')")),{code:'22023'})
+  }
+  await sql('BEGIN')
+  try {
+    const {rows:[b]} = await sql("INSERT INTO public.bots(nome,telefone,ativo,habilitado_operacao) VALUES ('Bot sintetico ACL','+558170000991',true,true) RETURNING id")
+    await sql("INSERT INTO public.configuracoes_notificacoes(bot_id,tipo_notificacao,mensagem,antecedencia_dias,ativo) VALUES ($1,'acesso_proximo_vencimento','Ola {nome_aluno} - {nome_grupo}',2,true)",[b.id])
+    const {rows:[a]} = await sql("INSERT INTO public.alunos(nome,telefone) VALUES ('Aluno notificacao ACL','+558170000992') RETURNING id")
+    const {rows:[g]} = await sql("INSERT INTO public.grupos_whatsapp(nome) VALUES ('Grupo notificacao ACL') RETURNING id")
+    const {rows:periodos} = await sql("INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em) SELECT $1,$2,now()-interval '1 day',now()+n*interval '1 day' FROM unnest(ARRAY[1,4]) n RETURNING id,termina_em",[a.id,g.id])
+    await sql('SET LOCAL ROLE service_role')
+    await sql('SELECT * FROM public.gerar_notificacoes_automaticas()')
+    await sql('SELECT * FROM public.gerar_notificacoes_automaticas()')
+    const {rows:primeiras} = await sql("SELECT mensagem FROM public.notificacoes WHERE aluno_id=$1 AND tipo='acesso_proximo_vencimento'",[a.id])
+    assert.deepEqual(primeiras,[{mensagem:'Ola Aluno notificacao ACL - Grupo notificacao ACL'}])
+    await sql('RESET ROLE')
+    await sql("UPDATE public.configuracoes_notificacoes SET ativo=false WHERE bot_id=$1",[b.id])
+    await sql('SET LOCAL ROLE service_role')
+    await sql('SELECT * FROM public.gerar_notificacoes_automaticas()')
+    const {rows:segundas} = await sql("SELECT mensagem FROM public.notificacoes WHERE aluno_id=$1 AND tipo='acesso_proximo_vencimento' ORDER BY mensagem",[a.id])
+    assert.equal(segundas.length,2)
+    assert.ok(segundas.some(x=>x.mensagem.includes('está próximo do vencimento')))
+    console.log('OK notificacoes: consumidor service_role, modelo, antecedencia, fallback e idempotencia')
+  } finally { await sql('ROLLBACK') }
+  await sql('BEGIN')
+  try {
+    const {rows:[c1]}=await sql("INSERT INTO public.cursos(nome,formato) VALUES ('Curso vinculo A','turma') RETURNING id")
+    const {rows:[c2]}=await sql("INSERT INTO public.cursos(nome,formato) VALUES ('Curso vinculo B','turma') RETURNING id")
+    const {rows:[m]}=await sql("INSERT INTO public.curso_modulos(curso_id,titulo) VALUES ($1,'Modulo A') RETURNING id",[c1.id])
+    const {rows:[a]}=await sql("INSERT INTO public.curso_aulas(modulo_id,titulo) VALUES ($1,'Aula A') RETURNING id",[m.id])
+    const {rows:[t1]}=await sql("INSERT INTO public.turmas(curso_id,nome,data_inicio,hora_inicio,inicio_em) VALUES ($1,'Turma A',current_date,'20:00',now()) RETURNING id",[c1.id])
+    const {rows:[t2]}=await sql("INSERT INTO public.turmas(curso_id,nome,data_inicio,hora_inicio,inicio_em) VALUES ($1,'Turma B',current_date,'20:00',now()) RETURNING id",[c2.id])
+    await sql('SET LOCAL ROLE service_role')
+    const material="INSERT INTO public.curso_materiais(curso_id,aula_id,titulo,tipo,url_externa) VALUES ($1,$2,'Material ACL','link','https://example.invalid/material')"
+    const encontro="INSERT INTO public.turma_encontros(turma_id,aula_id,titulo,inicio_em) VALUES ($1,$2,'Encontro ACL',now())"
+    await sql(material,[c1.id,a.id])
+    await sql(encontro,[t1.id,a.id])
+    for(const [consulta,params] of [[material,[c2.id,a.id]],[encontro,[t2.id,a.id]]]) {
+      await sql('SAVEPOINT vinculo_invalido')
+      await assert.rejects(sql(consulta,params),{code:'23514'})
+      await sql('ROLLBACK TO SAVEPOINT vinculo_invalido')
+      await sql('RELEASE SAVEPOINT vinculo_invalido')
+    }
+    console.log('OK trigger academico: materiais e encontros validos e negativas 23514 sob service_role')
+  } finally { await sql('ROLLBACK') }
   await praticarAcl(client,tabelasAdicionais)
   console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
 }
