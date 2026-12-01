@@ -1,0 +1,200 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { Client } from 'pg'
+
+const revisoes = new URL('../revisoes/',import.meta.url)
+const ids = Array.from({length:4}, (_,i) => '00000000-0000-4000-8000-00000000000'+(i+1))
+const [admin,adminB,operador,inativo] = ids
+const carregar = arquivo => readFileSync(new URL(arquivo+'.sql',revisoes),'utf8')
+
+async function como(client, role, id, teste) {
+  await client.query('BEGIN')
+  try {
+    await client.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:id,role})])
+    await client.query('SET LOCAL ROLE '+role)
+    return await teste()
+  } finally {
+    await client.query('ROLLBACK')
+  }
+}
+
+async function concorrencia(a,connectionString,esperado,{repetivel=false}={}) {
+  const b = new Client({connectionString,statement_timeout:8000})
+  let pendente
+  await b.connect()
+  try {
+    await a.query('BEGIN ISOLATION LEVEL READ COMMITTED')
+    await a.query('SELECT pg_advisory_xact_lock(991027011)')
+    await a.query("UPDATE magika_private.usuarios_perfis SET perfil='operador' WHERE usuario_id=$1",[admin])
+    await a.query("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",[adminB])
+
+    await b.query(repetivel ? 'BEGIN ISOLATION LEVEL REPEATABLE READ' : 'BEGIN ISOLATION LEVEL READ COMMITTED')
+    await b.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:admin,role:'authenticated'})])
+    await b.query('SET LOCAL ROLE authenticated')
+    const {rows:[antes]} = await b.query('SELECT magika_private.perfil() AS perfil')
+    assert.equal(antes.perfil,'administrador')
+    pendente = b.query("SELECT public.crm_atualizar_usuario_acesso($1,'operador',false,'Fixture concorrencia do catalogo') AS resultado",
+      [operador]).then(r=>({resultado:r.rows[0].resultado}),erro=>({code:erro.code}))
+    let esperou = false
+    for (let tentativa=0; tentativa<100; tentativa++) {
+      const {rows:[r]} = await a.query('SELECT $1::int=ANY(pg_blocking_pids($2::int)) AS espera',[a.processID,b.processID])
+      if (r.espera) { esperou = true; break }
+      await new Promise(resolve=>setTimeout(resolve,30))
+    }
+    assert.ok(esperou,'A RPC autenticada deve aguardar o lock da troca de titular')
+    await a.query('COMMIT')
+    if (esperado) assert.deepEqual(await pendente,{code:esperado})
+    else assert.deepEqual(await pendente,{resultado:{usuario_id:operador,perfil:'operador',ativo:false}})
+    await b.query('ROLLBACK')
+    const {rows:[estado]} = await a.query(`SELECT
+      (SELECT usuario_id FROM magika_private.usuarios_perfis WHERE perfil='administrador' AND ativo) titular,
+      (SELECT ativo FROM magika_private.usuarios_perfis WHERE usuario_id=$1) alvo_ativo,
+      (SELECT count(*)::int FROM magika_private.auditoria_acessos) auditoria`,[operador])
+    assert.deepEqual(estado,{titular:adminB,alvo_ativo:true,auditoria:0})
+  } finally {
+    await a.query('ROLLBACK')
+    await pendente
+    await b.end()
+  }
+  await a.query('BEGIN')
+  try {
+    await a.query("UPDATE magika_private.usuarios_perfis SET perfil='operador' WHERE usuario_id=$1",[adminB])
+    await a.query("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",[admin])
+    await a.query('COMMIT')
+  } catch (erro) { await a.query('ROLLBACK'); throw erro }
+}
+
+async function praticarAcl(client) {
+  const {rows} = await client.query(`SELECT count(*) FILTER (WHERE c.relrowsecurity)::int ativos,
+    count(*) FILTER (WHERE c.relforcerowsecurity)::int forcas,count(*)::int tabelas,
+    count(*) FILTER (WHERE has_table_privilege('anon',c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
+      OR has_table_privilege('authenticated',c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN'))::int concessoes
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE c.relkind='r' AND n.nspname IN ('public','magika_private');`)
+  assert.deepEqual(rows[0],{ativos:30,forcas:0,tabelas:30,concessoes:0})
+  for (const role of ['anon','authenticated']) {
+    await assert.rejects(como(client,role,operador,()=>client.query('SELECT 1 FROM public.pagamentos')), {code:'42501'})
+    await assert.rejects(como(client,role,operador,()=>client.query('SELECT 1 FROM magika_private.usuarios_perfis')), {code:'42501'})
+  }
+
+  await client.query('BEGIN')
+  try {
+    const {rows:[controle]} = await client.query('SELECT count(*)::int AS total FROM public.pagamentos')
+    assert.ok(controle.total>0)
+    await client.query('GRANT SELECT ON public.pagamentos TO authenticated')
+    await client.query('SET LOCAL ROLE authenticated')
+    const {rows:[rls]} = await client.query('SELECT count(*)::int AS total FROM public.pagamentos')
+    assert.equal(rls.total,0)
+  } finally { await client.query('ROLLBACK') }
+
+  for (const owner of ['postgres','supabase_admin']) {
+    await client.query('BEGIN')
+    try {
+      await client.query('GRANT CREATE ON SCHEMA public TO supabase_admin')
+      await client.query('SET LOCAL ROLE '+owner)
+      await client.query(`CREATE TABLE public.etapa14_acl_probe(x int);
+        CREATE SEQUENCE public.etapa14_acl_seq;
+        CREATE FUNCTION public.etapa14_acl_fn() RETURNS int LANGUAGE sql AS $$SELECT 1$$;`)
+      const {rows:[acl]} = await client.query(`SELECT has_table_privilege('anon','public.etapa14_acl_probe','select') AS tabela,
+        has_sequence_privilege('authenticated','public.etapa14_acl_seq','usage') AS sequencia,
+        has_function_privilege('anon','public.etapa14_acl_fn()','execute') AS funcao,
+        has_table_privilege('service_role','public.etapa14_acl_probe','select') AS servico`)
+      const mantido = owner === 'supabase_admin'
+      assert.deepEqual(acl,{tabela:mantido,sequencia:mantido,funcao:true,servico:true})
+    } finally { await client.query('ROLLBACK') }
+  }
+}
+
+export async function homologarContratos(client,connectionString,psql) {
+  const sql = (consulta,args)=>client.query(consulta,args)
+  await sql(`INSERT INTO auth.users(id) SELECT unnest($1::uuid[])`,[ids])
+  await sql(`INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo)
+    VALUES ($1,'administrador',true),($2,'operador',true),($3,'operador',true),($4,'administrador',false)`,ids)
+
+  await assert.rejects(sql("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",
+    [adminB]),{code:'23505',constraint:'magika_admin_unico'})
+  await concorrencia(client,connectionString,null)
+  console.log('Controle original: sess?o revogada autorizou a altera??o, revertida pela fixture.')
+
+  for (const arquivo of ['crm_atualizar_usuario_acesso_revalidacao','privilegios_api_defaults',
+    'crm_pagamentos_pagina','crm_indicadores_comerciais']) {
+    await sql(carregar(arquivo))
+  }
+
+  const alterar = (ator,alvo,perfil='operador',justificativa='  Motivo sintetico de homologacao  ') =>
+    como(client,'authenticated',ator,async ()=>{
+      const {rows:[r]} = await sql('SELECT public.crm_atualizar_usuario_acesso($1,$2,true,$3) AS resposta',[alvo,perfil,justificativa])
+      const {rows:[evento]} = await sql('RESET ROLE; SELECT justificativa FROM magika_private.auditoria_acessos ORDER BY created_at DESC LIMIT 1').then(result=>result.at(-1))
+      return [r.resposta,evento.justificativa]
+    })
+  assert.deepEqual(await alterar(admin,adminB),[{usuario_id:adminB,ativo:true,perfil:'operador'},'Motivo sintetico de homologacao'])
+  await assert.rejects(alterar(admin,admin),{code:'22023'})
+  await assert.rejects(alterar(admin,adminB,'superadmin'),{code:'22023'})
+  await assert.rejects(alterar(admin,adminB,'operador','curta'),{code:'22023'})
+  await assert.rejects(alterar(admin,'00000000-0000-4000-8000-000000000099'),{code:'P0002'})
+  await assert.rejects(alterar(operador,adminB),{code:'42501'})
+  await assert.rejects(alterar(inativo,adminB),{code:'42501'})
+  await assert.rejects(como(client,'anon',admin,()=>sql("SELECT public.crm_atualizar_usuario_acesso($1,'operador',true,'Motivo sintetico')",[adminB])),{code:'42501'})
+
+  await concorrencia(client,connectionString,'42501')
+  await concorrencia(client,connectionString,'40001',{repetivel:true})
+  console.log('RPC revisada: lock observado, SQLSTATE 42501 em READ COMMITTED e 40001 em REPEATABLE READ, alvo e auditoria preservados.')
+
+  await sql(`
+    INSERT INTO public.alunos(id,nome,telefone) VALUES
+      ('00000000-0000-4000-8000-000000001000','Aluno fixture comercial','+558170000900');
+    WITH mes AS (
+      SELECT date_trunc('month',now() AT TIME ZONE 'America/Sao_Paulo') AS inicio
+    ), casos AS (
+      SELECT * FROM mes CROSS JOIN LATERAL (VALUES
+        (1,'aprovado','BRL',inicio,10),
+        (2,'aprovado','BRL',inicio+interval '1 month -1 microsecond',30),
+        (3,'aprovado','BRL',inicio+interval '1 month',90),
+        (4,'aprovado','BRL',inicio-interval '1 microsecond',90),
+        (5,'aprovado','BRL',null,90),
+        (6,'aprovado','USD',inicio,90),
+        (7,'estornado','BRL',inicio,90)
+      ) x(n,status,moeda,pago_em,valor)
+    )
+    INSERT INTO public.pagamentos(aluno_id,valor,moeda,status,provedor,referencia_externa,pago_em,comprado_em)
+    SELECT '00000000-0000-4000-8000-000000001000',valor,moeda,status,'manual',
+      'fixture-comercial-'||n,pago_em AT TIME ZONE 'America/Sao_Paulo',now()+make_interval(days=>n)
+    FROM casos;
+  `)
+  psql(carregar('teste_negativas_rpc_comerciais'))
+  for (const ator of [admin,operador]) {
+    psql(carregar('teste_positivas_rpc_comerciais'),['-v','usuario_fixture='+ator])
+    await como(client,'authenticated',ator,async ()=>{
+      const {rows:[r]} = await sql('SELECT public.crm_indicadores_comerciais(100) AS dados')
+      const d=r.dados
+      assert.deepEqual([d.quantidade,d.recebimentos_aprovados_brl,d.ticket_medio_brl,d.percentual_meta],[2,40,20,40])
+      const {rows} = await sql(`SELECT public.crm_pagamentos_pagina(1,n)->'itens'->0->>'referencia_externa' AS ref
+        FROM generate_series(0,6) n ORDER BY n`)
+      assert.deepEqual(rows.map(x=>x.ref),[7,6,5,4,3,2,1].map(x=>'fixture-comercial-'+x))
+      const {rows:[wrapper]} = await sql("SELECT public.crm_previsualizar_modelo_mensagem('Ola {nome_aluno}', '{\"nome_aluno\":\"Fixture\"}') AS mensagem")
+      assert.equal(wrapper.mensagem,'Ola Fixture')
+      const {rows:[historico]} = await sql("SELECT public.crm_historico_modelo_mensagem($1) AS dados",[ator])
+      assert.deepEqual(historico.dados,[])
+    })
+  }
+  await assert.rejects(como(client,'authenticated',inativo,()=>sql('SELECT public.crm_pagamentos_pagina(1,0)')),{code:'42501'})
+  await assert.rejects(como(client,'authenticated',inativo,()=>sql('SELECT public.crm_indicadores_comerciais(100)')),{code:'42501'})
+
+  const {rows:[bot]} = await sql("INSERT INTO public.bots(nome) VALUES ('Fixture ACL') RETURNING id")
+  const {rows:[config]} = await sql(`INSERT INTO public.configuracoes_notificacoes(bot_id,tipo_notificacao,mensagem)
+    VALUES ($1,'mensagem_manual','Fixture ACL') RETURNING id`,[bot.id])
+  await como(client,'authenticated',admin,async ()=>{
+    const {rows:[r]} = await sql("SELECT public.crm_alterar_modelo_ativo($1,false)->>'ativo' AS ativo",[config.id])
+    assert.equal(r.ativo,'false')
+  })
+  await assert.rejects(como(client,'authenticated',operador,()=>sql('SELECT public.crm_alterar_modelo_ativo($1,false)',[config.id])),{code:'42501'})
+  await assert.rejects(como(client,'anon',admin,()=>sql("SELECT public.crm_previsualizar_modelo_mensagem('Fixture')")),{code:'42501'})
+
+  const {rows:[acl]} = await sql(`SELECT
+    has_function_privilege('anon','magika_private.crm_alterar_modelo_ativo(uuid,boolean)','execute') AS anon_alterar,
+    has_function_privilege('authenticated','magika_private.crm_alterar_modelo_ativo(uuid,boolean)','execute') AS autenticado_alterar,
+    has_function_privilege('authenticated','magika_private.auditar_preferencias_usuario()','execute') AS autenticado_auditar`)
+  assert.deepEqual(acl,{anon_alterar:false,autenticado_alterar:true,autenticado_auditar:false})
+  await praticarAcl(client)
+  console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
+}

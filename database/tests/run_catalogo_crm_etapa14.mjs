@@ -1,0 +1,243 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { Client } from 'pg'
+import { avaliarIndices, prepararIndices } from './indices_catalogo_crm_etapa14.mjs'
+import { homologarContratos } from './contratos_catalogo_crm_etapa14.mjs'
+
+const fonte = new URL('../admin/catalogo-crm-20261201/', import.meta.url)
+const ler = arquivo => JSON.parse(readFileSync(new URL(arquivo, fonte), 'utf8').replace(/^\uFEFF/, ''))
+const catalogo = Object.fromEntries(['schemas','relations','columns','constraints','indexes','triggers','policies','defaults']
+  .map(tipo => [tipo, ler(tipo+'.json')]))
+catalogo.functions = readdirSync(fonte).filter(arquivo => /^functions-\d+\.json$/.test(arquivo)).sort().flatMap(ler)
+
+const nome = valor => '"' + valor.replaceAll('"','""') + '"'
+const objeto = (schema, id) => nome(schema)+'.'+nome(id)
+const papel = valor => valor ? nome(valor) : 'PUBLIC'
+const relacao = r => objeto(r.nspname,r.relname)
+const schema = "n.nspname in ('public','magika_private')"
+const letras = {r:'SELECT',a:'INSERT',w:'UPDATE',d:'DELETE',D:'TRUNCATE',x:'REFERENCES',t:'TRIGGER',
+  m:'MAINTAIN',X:'EXECUTE',U:'USAGE',C:'CREATE'}
+const tipoDefault = {r:'TABLES',S:'SEQUENCES',f:'FUNCTIONS'}
+
+function entradasAcl(acl) {
+  if (!acl) return []
+  return acl.slice(1,-1).split(',').map(entrada => {
+    const partes = /^([a-z_0-9]*)=([a-zA-Z]*)(?:\/([a-z_0-9]+))$/.exec(entrada)
+    assert.ok(partes, 'ACL fora do formato do catálogo: '+entrada)
+    const [,destino,direitos,origem] = partes
+    return {destino,direitos,origem}
+  })
+}
+
+function grants(acl, prefixo, alvo) {
+  return entradasAcl(acl).flatMap(({destino,direitos}) => direitos
+    ? [prefixo+' GRANT '+[...direitos].map(direito => {
+      assert.ok(letras[direito], direito)
+      return letras[direito]
+    }).join(', ')+' ON '+alvo+' TO '+papel(destino)]
+    : [])
+}
+
+function aclObjeto(acl, owner, alvo) {
+  if (!acl) return []
+  return [
+    'SET ROLE '+nome(owner),
+    'REVOKE ALL ON '+alvo+' FROM PUBLIC, '+nome(owner),
+    ...grants(acl,'',alvo),
+    'RESET ROLE'
+  ]
+}
+
+function docker(args, input) {
+  const r = spawnSync('docker',args,{input,encoding:'utf8',timeout:30000})
+  if (r.status !== 0) throw Error(r.stderr || r.error?.message)
+  return r.stdout.trim()
+}
+
+async function restaurar(client) {
+  const executar = instrucoes => client.query(instrucoes.join(';\n')+';')
+  await executar([
+    'CREATE ROLE anon NOLOGIN',
+    'CREATE ROLE authenticated NOLOGIN',
+    'CREATE ROLE service_role NOLOGIN BYPASSRLS',
+    'CREATE ROLE supabase_admin NOLOGIN',
+    'CREATE SCHEMA auth',
+    'CREATE TABLE auth.users (id uuid PRIMARY KEY, email text)',
+    'CREATE TABLE auth.sessions (id uuid PRIMARY KEY, user_id uuid REFERENCES auth.users, created_at timestamptz, updated_at timestamptz, not_after timestamptz, aal text)',
+    `CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE SET search_path = '' AS $$
+      SELECT (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$`,
+    'GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role',
+    'CREATE SCHEMA extensions',
+    'CREATE SCHEMA magika_private',
+    'SET check_function_bodies = off'
+  ])
+
+  for (const r of catalogo.relations.filter(r => r.relkind === 'r')) {
+    const colunas = catalogo.columns.filter(c => relacao(c) === relacao(r)).sort((a,b)=>a.attnum-b.attnum)
+    const definicoes = colunas.map(c => {
+      assert.ok(!c.attidentity && !c.attgenerated && !c.acl,'Coluna requer DDL adicional')
+      return nome(c.attname)+' '+c.tipo+(c.default_expr ? ' DEFAULT '+c.default_expr : '')+
+        (c.attnotnull ? ' NOT NULL' : '')
+    })
+    await client.query('CREATE TABLE '+relacao(r)+' ('+definicoes.join(', ')+')')
+  }
+  for (const f of catalogo.functions) await client.query(f.definition)
+  await client.query('SET check_function_bodies = on')
+
+  for (const c of [...catalogo.constraints].sort((a,b) => Number(a.definition.startsWith('FOREIGN KEY')) -
+    Number(b.definition.startsWith('FOREIGN KEY')))) {
+    await client.query('ALTER TABLE '+relacao(c)+' ADD CONSTRAINT '+nome(c.conname)+' '+c.definition)
+  }
+  for (const i of catalogo.indexes) {
+    const existe = await client.query('SELECT to_regclass($1) AS indice',[objeto(i.schemaname,i.indexname)])
+    if (!existe.rows[0].indice) await client.query(i.indexdef)
+  }
+  let views = catalogo.relations.filter(r => r.relkind === 'v')
+  while (views.length) {
+    const faltantes = []
+    for (const v of views) {
+      try {
+        await client.query('CREATE VIEW '+relacao(v)+(v.reloptions ? ' WITH ('+v.reloptions.join(',')+')' : '')+' AS '+v.viewdef)
+      } catch (erro) {
+        if (erro.code !== '42P01') throw erro
+        faltantes.push(v)
+      }
+    }
+    assert.ok(faltantes.length < views.length,'Dependências de views ausentes: '+faltantes.map(relacao).join(', '))
+    views = faltantes
+  }
+  for (const f of catalogo.functions) {
+    try { await client.query(f.definition) } catch (erro) {
+      throw new Error('Dependencia de '+objeto(f.nspname,f.proname)+': '+erro.message,{cause:erro})
+    }
+  }
+  assert.deepEqual(catalogo.policies,[],'Restaurar políticas antes de continuar')
+  for (const r of catalogo.relations) {
+    if (r.relrowsecurity) await client.query('ALTER TABLE '+relacao(r)+' ENABLE ROW LEVEL SECURITY')
+    if (r.relforcerowsecurity) await client.query('ALTER TABLE '+relacao(r)+' FORCE ROW LEVEL SECURITY')
+    await executar(aclObjeto(r.acl,r.owner,'TABLE '+relacao(r)))
+  }
+  for (const t of catalogo.triggers) {
+    await client.query(t.definition)
+    assert.equal(t.tgenabled,'O')
+  }
+  for (const f of catalogo.functions) {
+    await executar(aclObjeto(f.acl,f.owner,'FUNCTION '+objeto(f.nspname,f.proname)+'('+f.args+')'))
+  }
+  for (const s of catalogo.schemas) await executar(aclObjeto(s.acl,s.owner,'SCHEMA '+nome(s.nspname)))
+  for (const d of catalogo.defaults) {
+    const prefixo = 'ALTER DEFAULT PRIVILEGES FOR ROLE '+nome(d.owner)+' IN SCHEMA '+nome(d.nspname)
+    await executar(grants(d.acl,prefixo,tipoDefault[d.defaclobjtype]))
+  }
+}
+
+const criterios = {
+  schemas: [`SELECT nspname,pg_get_userbyid(nspowner) owner,nspacl::text acl FROM pg_namespace n WHERE ${schema}`,['nspname']],
+  relations: [`SELECT nspname,relname,relkind,pg_get_userbyid(relowner) owner,relacl::text acl,relrowsecurity,
+    relforcerowsecurity,reloptions,CASE WHEN relkind='v' THEN pg_get_viewdef(c.oid,true) END viewdef
+    FROM pg_class c JOIN pg_namespace n ON n.oid=relnamespace WHERE ${schema} AND relkind IN ('r','v')`,['nspname','relname']],
+  columns: [`SELECT nspname,relname,attnum,attname,format_type(atttypid,atttypmod) tipo,attnotnull,attidentity,attgenerated,
+    attacl::text acl,pg_get_expr(adbin,adrelid) default_expr FROM pg_attribute a JOIN pg_class c ON c.oid=attrelid
+    JOIN pg_namespace n ON n.oid=relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=attrelid AND d.adnum=attnum
+    WHERE ${schema} AND relkind IN ('r','v') AND attnum>0 AND NOT attisdropped`,['nspname','relname','attnum']],
+  constraints: [`SELECT nspname,relname,conname,pg_get_constraintdef(k.oid,true) definition,convalidated
+    FROM pg_constraint k JOIN pg_class c ON c.oid=conrelid JOIN pg_namespace n ON n.oid=relnamespace
+    WHERE ${schema}`,['nspname','relname','conname']],
+  indexes: [`SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes
+    WHERE schemaname IN ('public','magika_private')`,['schemaname','tablename','indexname']],
+  triggers: [`SELECT nspname,relname,tgname,pg_get_triggerdef(t.oid,true) definition,tgenabled
+    FROM pg_trigger t JOIN pg_class c ON c.oid=tgrelid JOIN pg_namespace n ON n.oid=relnamespace
+    WHERE ${schema} AND NOT tgisinternal`,['nspname','relname','tgname']],
+  functions: [`SELECT nspname,proname,pg_get_function_identity_arguments(p.oid) args,pg_get_userbyid(proowner) owner,
+    proacl::text acl,pg_get_functiondef(p.oid) definition FROM pg_proc p JOIN pg_namespace n ON n.oid=pronamespace
+    WHERE ${schema}`,['nspname','proname','args']],
+  defaults: [`SELECT nspname,pg_get_userbyid(defaclrole) owner,defaclobjtype,defaclacl::text acl
+    FROM pg_default_acl JOIN pg_namespace n ON n.oid=defaclnamespace WHERE ${schema}`,['nspname','owner','defaclobjtype']],
+  policies: [`SELECT schemaname,tablename,policyname FROM pg_policies WHERE schemaname IN ('public','magika_private')`,
+    ['schemaname','tablename','policyname']]
+}
+
+function valorComparavel(campo, valor) {
+  if (campo === 'acl') return valor === null ? null : entradasAcl(valor).sort((a,b)=>a.destino.localeCompare(b.destino))
+  return typeof valor === 'string' ? valor.replaceAll('\r\n','\n').trim() : valor
+}
+
+async function comparar(client) {
+  const divergencias = []
+  for (const [tipo,[consulta,chave]] of Object.entries(criterios)) {
+    const id = r => chave.map(c=>r[c]).join('/')
+    const { rows } = await client.query(consulta)
+    const obtidos = new Map(rows.map(r=>[id(r),r]))
+    for (const esperado of catalogo[tipo]) {
+      const real = obtidos.get(id(esperado))
+      obtidos.delete(id(esperado))
+      if (!real) { divergencias.push([tipo,id(esperado),'ausente']); continue }
+      for (const campo of Object.keys(esperado)) {
+        const a = valorComparavel(campo,esperado[campo]), b = valorComparavel(campo,real[campo])
+        if (JSON.stringify(a) !== JSON.stringify(b)) {
+          divergencias.push([tipo,id(esperado),campo, String(esperado[campo]).slice(0,140),String(real[campo]).slice(0,140)])
+        }
+      }
+    }
+    for (const extra of obtidos.keys()) divergencias.push([tipo,extra,'extra'])
+    console.log(tipo,rows.length)
+  }
+  if (divergencias.length) {
+    console.error('Divergências:',divergencias.length,JSON.stringify(divergencias.slice(0,25),null,2))
+    throw Error('Catálogo reconstruído diverge da extração')
+  }
+  console.log('Equivalência estrutural confirmada nos campos exportados.')
+}
+
+const container = 'magika-catalogo-'+randomBytes(5).toString('hex')
+const database = 'magika_concorrencia_'+randomBytes(5).toString('hex')
+let iniciado = false
+let client
+try {
+  docker(['run','--detach','--rm','--name',container,'-e','POSTGRES_HOST_AUTH_METHOD=trust',
+    '-p','127.0.0.1::5432','postgres:17'])
+  iniciado = true
+  for (let i=0;;i++) {
+    try { docker(['exec',container,'pg_isready','-h','127.0.0.1','-U','postgres']); break }
+    catch (erro) { if (i===40) throw erro; await new Promise(resolve=>setTimeout(resolve,250)) }
+  }
+  docker(['exec',container,'createdb','-U','postgres',database])
+  const port = docker(['port',container,'5432/tcp']).split(':').pop()
+  const connectionString = 'postgresql://postgres@127.0.0.1:'+port+'/'+database
+  client = new Client({connectionString,statement_timeout:30000})
+  await client.connect()
+  await restaurar(client)
+  await comparar(client)
+  const psql = (input,args=[]) => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
+    '-v','ON_ERROR_STOP=1',...args],input)
+  await homologarContratos(client,connectionString,psql)
+  const amostras = await prepararIndices(client)
+  const {rows:[sessoes]} = await client.query("SELECT count(*)::int AS outras FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()")
+  assert.equal(sessoes.outras,0)
+  await client.end()
+  client = undefined
+  const urlControle = new URL(connectionString)
+  urlControle.pathname = '/postgres'
+  const controle = new Client({connectionString:urlControle.href,statement_timeout:30000})
+  await controle.connect()
+  try {
+    await avaliarIndices(amostras,async (modo,medir)=>{
+      const clone = database+'_'+modo
+      await controle.query('CREATE DATABASE '+nome(clone)+' TEMPLATE '+nome(database))
+      const url = new URL(connectionString)
+      url.pathname = '/'+clone
+      const conexao = new Client({connectionString:url.href,statement_timeout:30000})
+      try {
+        await conexao.connect()
+        return await medir(conexao)
+      } finally {
+        try { await conexao.end() } finally { await controle.query('DROP DATABASE '+nome(clone)) }
+      }
+    })
+  } finally { await controle.end() }
+  console.log('Sessoes do ensaio encerradas e clones de medicao removidos.')
+} finally {
+  try { await client?.end() } finally { if (iniciado) docker(['stop',container]) }
+}

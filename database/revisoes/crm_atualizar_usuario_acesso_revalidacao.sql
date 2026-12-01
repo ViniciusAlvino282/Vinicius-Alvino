@@ -19,8 +19,13 @@ begin
  end if;
  -- Serializar mudanças administrativas e evitar remoção do último administrador.
  perform pg_catalog.pg_advisory_xact_lock(991027011);
- -- Revalidar após espera pelo lock, antes de qualquer alteração.
- if auth.uid() is null or coalesce(magika_private.perfil(),'')<>'administrador' then
+ -- Revalidar e manter um lock na linha do autor ate o fim da transacao.
+ -- Em snapshot repetivel, uma alteracao concorrente do autor invalida a tentativa.
+ perform 1
+ from magika_private.usuarios_perfis
+ where usuario_id=auth.uid() and perfil='administrador' and ativo
+ for share;
+ if not found then
   raise exception 'Acesso negado' using errcode='42501';
  end if;
  select * into atual from magika_private.usuarios_perfis where usuario_id=p_usuario_id for update;

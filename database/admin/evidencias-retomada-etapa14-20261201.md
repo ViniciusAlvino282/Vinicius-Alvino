@@ -73,3 +73,51 @@ A regressão SQL local chegou até `cleanup_legacy_grupo.sql`. A primeira execu�
 O conector autenticado do GitHub retornou lista vazia de runs de pull request para a ponta anterior. Essa operação filtra runs de PR e não consulta pushes. A consulta web anterior sem autenticação retornou 404. A revisão automática recusou a tentativa de reutilizar a credencial do Git Credential Manager para consultar a API. A confirmação de runs de push depende de uma sessão GitHub que exponha Actions ou de um identificador de run acessível ao conector.
 
 A última execução dos ensaios persistentes e da sessão nativa passou. A comparação Windows antes/depois apontou zero novos processos do harness, listeners TCP e pipes com identificação Magika/Node IPC. O contêiner efêmero foi removido e os dois PostgreSQL preexistentes ficaram fora dessa contagem. A ferramenta de navegador não iniciou devido ao erro de inicialização do sandbox Windows.
+
+## Encerramento com o catálogo estrutural do CRM
+
+A branch recebeu o catálogo em `22c093cbfe93ab73e8a209523062b3afe156a3c8`. O comando `node database/tests/run_catalogo_crm_etapa14.mjs` restaurou o catálogo num PostgreSQL 17 descartável, ligado ao host apenas em loopback. Os ensaios anteriores dos workers, do IPC e da concorrência de renovação foram preservados sem reexecução.
+
+### Equivalência e dependências
+
+| Comparação antes das propostas | Itens equivalentes |
+| --- | ---: |
+| Schemas | 2 |
+| Relações | 37 |
+| Colunas | 375 |
+| Constraints | 169 |
+| Índices | 94 |
+| Triggers | 14 |
+| Rotinas | 91 |
+| ACLs padrão por proprietário e schema | 6 |
+| Políticas RLS | 0 |
+
+O verificador comparou os campos exportados, incluindo owners, ACLs, colunas, expressões padrão, definições de constraints, FKs, índices, views, triggers e rotinas. Todas as 91 definições foram submetidas novamente com a validação de corpos habilitada após a criação das dependências. As dependências externas encontradas foram `auth.users`, `auth.sessions` e `auth.uid()`. O laboratório usa identidades e tabelas mínimas do Auth, sem dados de negócio. A equivalência cobre a extração publicada e seus campos. O catálogo não registra estado transacional único, roles e ACLs globais da plataforma nem todo o schema Auth.
+
+### RPC administrativa e concorrência
+
+O índice parcial original `magika_admin_unico` recusou um segundo administrador ativo com SQLSTATE `23505`. O ensaio usou três identidades, duas sessões PostgreSQL e uma troca de titular sob o advisory lock da RPC, sem remover o índice. A chamada esperou com o papel `authenticated`. A versão original permitiu a alteração após a mudança de titular e a fixture reverteu a transação. A primeira proposta de revalidação ainda aceitou a tentativa com snapshot `REPEATABLE READ`.
+
+A correção revisada, em `database/revisoes/crm_atualizar_usuario_acesso_revalidacao.sql`, faz uma leitura bloqueante da linha do autor com `FOR SHARE` após adquirir o advisory lock. A chamada aguardou e recebeu `42501` em `READ COMMITTED` e `40001` em `REPEATABLE READ`. Nos dois casos o alvo permaneceu ativo e a auditoria não recebeu registro da tentativa recusada. Também passaram a atualização legítima e sua auditoria, autoalteração e parâmetros inválidos com `22023`, alvo ausente com `P0002` e recusas de anônimo, operador e usuário inativo. O harness sintético anterior de concorrência administrativa passou separadamente com a proposta revisada.
+
+### RPCs comerciais e permissões
+
+Os testes positivos passaram para administrador e operador, assim como o script de negativas e as recusas adicionais para usuário inativo. A paginação retornou as sete referências na ordem esperada. Os indicadores contaram dois pagamentos, R$ 40 de recebimentos e R$ 20 de ticket médio, com os limites inclusivo e exclusivo do mês local. Pagamentos fora do mês, em outra moeda, estornados ou sem `pago_em` ficaram fora do indicador. O pagamento sintético sem data permaneceu intacto.
+
+As 30 tabelas tinham RLS habilitada, sem FORCE e sem políticas. Anônimo e autenticado foram recusados no acesso direto às tabelas testadas. Com um GRANT temporário, a consulta autenticada ainda retornou zero linhas por RLS. As sete views eram `security_invoker`. Os wrappers reais de prévia e histórico continuaram disponíveis para os perfis previstos, e o wrapper de ativação de modelo autorizou somente o administrador. A proposta retirou os defaults explícitos de tabelas e sequências para os papéis de API quando o owner é `postgres`. Os defaults de `supabase_admin` continuaram ativos e funções novas ainda herdaram EXECUTE de PUBLIC. Essas duas superfícies ficaram fora da alteração de privilégios testada.
+
+### Índices no schema completo
+
+A medição usou três clones equivalentes, com as tabelas, FKs, triggers e índices originais. Foram inseridas 32.000 linhas sintéticas por tabela alvo. Foram feitas três buscas seletivas por candidato e um lote de 2.000 inserções por cada uma das 11 tabelas alvo, dentro de transação revertida.
+
+| Configuração | Blocos de leitura | WAL das inserções | Registros WAL | Tempo das inserções |
+| --- | ---: | ---: | ---: | ---: |
+| Catálogo original | 22.569 | 10.245.028 B | 93.867 | 518 ms |
+| 18 candidatos | 767 | 12.913.728 B | 130.794 | 600 ms |
+| 13 candidatos, com coberturas existentes reaproveitadas | 767 | 12.214.752 B | 120.782 | 655 ms |
+
+Cinco candidatos mantiveram nove blocos nas três buscas porque já havia índice com a coluna na primeira posição. Essas coberturas eram `idx_notificacoes_periodo`, `operacoes_grupo_whatsapp_periodo_base_idx`, `operacoes_grupo_whatsapp_periodo_origem_idx`, `pagamentos_grupo_id_idx` e `periodos_acesso_pagamento_grupo_uidx`. O conjunto de 13 manteve a leitura e emitiu menos WAL que o de 18. A medição única de tempo variou entre os clones. Os números descrevem o volume sintético e as consultas exercitadas. O arquivo dos 18 candidatos foi preservado como entrada reproduzível e os cinco índices redundantes foram excluídos somente do cenário reduzido.
+
+### CI e encerramento
+
+O conector autenticado retornou zero status e zero runs de pull request para o commit que trouxe o catálogo. Seu método de listagem filtra por pull request e não cobre os runs de push. A execução hospedada continua sem comprovação. A execução local concluiu os contratos e a medição, encerrou as sessões e removeu os clones e o contêiner. As propostas ficaram sob revisão no repositório. A main, o Supabase remoto e o histórico remoto de migrations ficaram intactos. INTEGRACAO continua bloqueada e nenhum teste usou WhatsApp real.
