@@ -216,7 +216,7 @@ async function main() {
 
 if (entradaDireta) {
   main().catch(erro => {
-    console.error('Erro no worker de criacao de grupos:', erro.message)
+    console.error('Erro no worker de criacao de grupos. Consulte o estado operacional.')
     process.exitCode = 1
   })
 }
