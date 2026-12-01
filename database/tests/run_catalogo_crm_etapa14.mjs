@@ -192,6 +192,70 @@ async function comparar(client) {
 }
 
 // Restricoes persistem entre conexoes somente dentro do container descartavel.
+// Snapshot de catálogo e ACL efetiva, sem dados pessoais.
+async function snapshotSeguranca(client) {
+  const estado={}
+  for(const [tipo,[consulta,chave]] of Object.entries(criterios)) {
+    const {rows}=await client.query(consulta)
+    estado[tipo]=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,valorComparavel(k,v)])))
+      .sort((a,b)=>JSON.stringify(chave.map(k=>a[k])).localeCompare(JSON.stringify(chave.map(k=>b[k]))))
+  }
+  const consultas={
+    papeis:"SELECT rolname,rolcanlogin,rolsuper,rolinherit,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles ORDER BY rolname",
+    membros:"SELECT pg_get_userbyid(roleid) papel,pg_get_userbyid(member) membro,pg_get_userbyid(grantor) origem,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY 1,2,3",
+    tabelas:`SELECT r.rolname,n.nspname,c.relname,p.priv,has_table_privilege(r.oid,c.oid,p.priv) permitido FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']) p(priv) WHERE n.nspname IN ('public','magika_private') AND c.relkind IN ('r','v') ORDER BY 1,2,3,4`,
+    funcoes:`SELECT r.rolname,n.nspname,p.proname,oidvectortypes(p.proargtypes) args,has_function_privilege(r.oid,p.oid,'EXECUTE') permitido FROM pg_roles r CROSS JOIN pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','magika_private') ORDER BY 1,2,3,4`,
+    schemasEfetivos:`SELECT r.rolname,n.nspname,p.priv,has_schema_privilege(r.oid,n.oid,p.priv) permitido FROM pg_roles r CROSS JOIN pg_namespace n CROSS JOIN unnest(ARRAY['USAGE','CREATE']) p(priv) WHERE n.nspname IN ('public','magika_private') ORDER BY 1,2,3`,
+    colunasEfetivas:`SELECT r.rolname,n.nspname,c.relname,a.attname,p.priv,has_column_privilege(r.oid,c.oid,a.attnum,p.priv) permitido FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','REFERENCES']) p(priv) WHERE n.nspname IN ('public','magika_private') AND c.relkind IN ('r','v') AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,2,3,4,5`,
+    politicasCompletas:"SELECT * FROM pg_policies WHERE schemaname IN ('public','magika_private') ORDER BY schemaname,tablename,policyname"
+  }
+  for(const [tipo,consulta] of Object.entries(consultas)) estado[tipo]=(await client.query(consulta)).rows
+  return estado
+}
+function compararReversaoSeguranca(antes,depois) {
+  const representacao=[]
+  for(const tipo of Object.keys(antes)) {
+    if(!['functions','columns','relations','schemas'].includes(tipo)) {
+      assert.deepEqual(depois[tipo],antes[tipo],'Divergencia apos reversao: '+tipo)
+      continue
+    }
+    assert.equal(depois[tipo].length,antes[tipo].length,tipo)
+    for(let i=0;i<antes[tipo].length;i++) {
+      const {acl:a,...x}=antes[tipo][i],{acl:b,...y}=depois[tipo][i]
+      assert.deepEqual(y,x,'Divergencia estrutural: '+tipo)
+      if(JSON.stringify(a)!==JSON.stringify(b)) {
+        // Aceitar exclusivamente ACL nula materializada com o default original.
+        const defaultFuncao=tipo==='functions' && x.nspname==='magika_private' && a===null &&
+          Array.isArray(b) && b.length===2 &&
+          b.some(v=>v.destino===''&&v.direitos==='X'&&v.origem===x.owner) &&
+          b.some(v=>v.destino===x.owner&&v.direitos==='X'&&v.origem===x.owner)
+        const colunaVazia=tipo==='columns' && a===null && Array.isArray(b) && b.length===0
+        assert.ok(defaultFuncao||colunaVazia,'ACL residual inesperada: '+JSON.stringify({tipo,x,a,b}))
+        representacao.push({tipo,objeto:x.proname||x.relname,coluna:x.attname,antes:a,depois:b})
+      }
+    }
+  }
+  console.log('Reversao funcional e estrutural aprovada; diferencas de representacao ACL:',JSON.stringify(representacao))
+}
+async function ensaiarScriptsSeguranca(client,psql,connectionString) {
+  const lerScript=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
+  const aplicar=lerScript('aplicar'),reverter=lerScript('reverter')
+  const antes=await snapshotSeguranca(client)
+  assert.match(aplicar,/COMMIT;\s*$/)
+  assert.throws(()=>psql(aplicar.replace(/COMMIT;\s*$/, 'SELECT 1/0;\nCOMMIT;')), /division by zero/)
+  assert.deepEqual(await snapshotSeguranca(client),antes,'Rollback transacional nao restaurou o catalogo')
+  console.log('OK rollback transacional integral do SQL candidato')
+  psql(aplicar)
+  const aplicado=await snapshotSeguranca(client)
+  assert.notDeepEqual(aplicado,antes)
+  // Reversao antes dos contratos: estes aplicam revisoes comerciais independentes.
+  psql(reverter)
+  compararReversaoSeguranca(antes,await snapshotSeguranca(client))
+  psql(aplicar)
+  await homologarContratos(client,connectionString,psql,{executorAplicado:true})
+  console.log('OK contratos funcionais com SQL candidato aplicado por COMMIT')
+}
+
 async function aplicarAclCombinada(client, psql, database) {
   assert.match(database, /^magika_concorrencia_[a-f0-9]{10}$/)
   const {rows:[identidade]} = await client.query('SELECT current_database() AS banco, current_user AS papel')
@@ -268,9 +332,7 @@ try {
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
     if (process.argv[2] === '--ensaiar-acl-base') {
       await ensaiarAcl(psql,()=>comparar(client))
-      const verificarAcl = await aplicarAclCombinada(client,psql,database)
-      await homologarContratos(client,connectionString,psql)
-      await verificarAcl()
+      await ensaiarScriptsSeguranca(client,psql,connectionString)
       console.log('Contratos CRM executados sob ACL combinada no laboratorio descartavel.')
     } else if (process.argv[2] === '--ensaiar-workers-candidato') {
       const verificarAcl = await aplicarAclCombinada(client,psql,database)
