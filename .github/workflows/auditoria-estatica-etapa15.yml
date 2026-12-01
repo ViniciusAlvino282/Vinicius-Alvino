@@ -1,0 +1,84 @@
+name: Auditoria estatica de assinaturas etapa 15
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/continuidade-etapa14]
+    paths:
+      - 'database/admin/etapa15/**'
+      - 'database/admin/catalogo-crm-20261201/**'
+      - 'database/migrations/**'
+      - 'database/tests/**'
+      - 'test/**'
+      - '.github/workflows/auditoria-estatica-etapa15.yml'
+permissions:
+  contents: read
+jobs:
+  auditoria:
+    if: github.ref == 'refs/heads/codex/continuidade-etapa14'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testes unitarios e reconstrucao lexical
+        shell: bash
+        run: |
+          mkdir -p evidencias
+          set +e
+          node --test test/processosHomologacaoEtapa15.test.js test/contratosWorkersEtapa15.test.js test/dependenciasLexicaisEtapa15.test.js test/ddlLexicalEtapa15.test.js test/grafoRotinasEtapa15.test.js test/reconstruirAssinaturasEtapa15.test.js > evidencias/testes.tap 2>&1
+          testes=$?
+          node database/admin/etapa15/auditar-assinaturas-candidatas.mjs evidencias/assinaturas.json > evidencias/auditoria.log 2>&1
+          auditoria=$?
+          export TESTES_EXIT="$testes" AUDITORIA_EXIT="$auditoria"
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          p = pathlib.Path('evidencias')
+          tap = (p / 'testes.tap').read_text()
+          counts = {}
+          for key in ('tests','pass','fail','cancelled','skipped','todo'):
+              matches = re.findall(r'^# '+key+r' (\d+)$', tap, re.M)
+              counts[key] = int(matches[-1]) if matches else None
+          report = None
+          try:
+              report = json.loads((p / 'assinaturas.json').read_text())
+          except (OSError, ValueError):
+              pass
+          result = {
+              'commit': os.environ['GITHUB_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'node': subprocess.check_output(['node','--version'],text=True).strip(),
+              'testes_exit': int(os.environ['TESTES_EXIT']),
+              'auditoria_exit': int(os.environ['AUDITORIA_EXIT']),
+              'contagens': counts,
+              'relatorio_presente': report is not None,
+              'escopo': 'analise estatica; nao equivale a homologacao PostgreSQL'
+          }
+          (p / 'resultado.json').write_text(json.dumps(result,indent=2)+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Auditoria estatica — '+result['commit']+'\n\n')
+              f.write('Testes: '+str(counts)+'\n\n')
+              f.write('Exit code testes: '+str(result['testes_exit'])+'; auditoria: '+str(result['auditoria_exit'])+'\n\n')
+              if report:
+                  f.write('Migrations: '+str(len(report.get('migrations',[])))+'; rotinas base: '+str(report.get('base'))+'; candidato: '+str(report.get('candidato'))+'\n\n')
+                  f.write('Pendencias de extracao: '+str(len(report.get('pendenciasExtracao',[])))+'; reconstrucao: '+str(len(report.get('pendenciasReconstrucao',[])))+'\n\n')
+                  f.write('Ambiguidades candidatas: '+str(len(report.get('grafoCandidato',{}).get('ambiguidades',[])))+'; ciclos lexicais: '+str(len(report.get('grafoCandidato',{}).get('ciclos',[])))+'\n')
+          ok = result['testes_exit']==0 and result['auditoria_exit']==0 and counts['tests']==37 and counts['pass']==37 and all(counts[k]==0 for k in ('fail','cancelled','skipped','todo')) and report is not None and report.get('completoLexical') is True and len(report.get('migrations',[]))==36 and report.get('base')==91
+          raise SystemExit(0 if ok else 1)
+          PY
+      - name: Publicar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-estatica-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            evidencias/resultado.json
+            evidencias/assinaturas.json
+            evidencias/testes.tap
+            evidencias/auditoria.log
+          if-no-files-found: error
+          retention-days: 14
