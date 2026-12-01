@@ -1,0 +1,35 @@
+-- Inventário de nomes literais dos três módulos. Não invoca RPCs.
+WITH contratos(nome,origem) AS (VALUES
+ ('autorizar_executor_integracao','20261126129000'),
+ ('criar_execucao_integracao','20261126129000'),
+ ('finalizar_inclusao_integracao','20261127061031'),
+ ('finalizar_remocao_integracao','20261127055544'),
+ ('limpar_fixture_integracao','20261128010500'),
+ ('localizar_efeito_criacao_integracao','20261127063143'),
+ ('marcar_falha_criacao_grupo_whatsapp_integracao','20261127055309'),
+ ('marcar_indeterminada_criacao_integracao','20261127061031'),
+ ('marcar_inicio_criacao_grupo_whatsapp_integracao','20261127055309'),
+ ('preparar_correlacao_criacao_whatsapp_integracao','20261127055309'),
+ ('previsualizar_limpeza_integracao','20261128010500'),
+ ('provisionar_fixture_integracao','20261128010500'),
+ ('proxima_compensacao_integracao','20261127061312'),
+ ('reconciliar_criacao_integracao','20261127234600'),
+ ('reconciliar_inclusao_integracao','20261127234500'),
+ ('reconciliar_remocao_integracao','20261127231200'),
+ ('recuperar_jid_criacao_integracao','20261127062053'),
+ ('registrar_grupo_criado_integracao','20261127060500'),
+ ('reivindicar_inclusao_integracao','20261127054515'),
+ ('reivindicar_notificacoes_integracao','20261127061312'),
+ ('reivindicar_remocao_integracao','20261127053107'),
+ ('reservar_criacao_grupo_whatsapp_integracao','20261127054234'),
+ ('reservar_criacao_grupo_whatsapp_multipla_integracao','20261127054234'),
+ ('revogar_executor_integracao','20261126129000'),
+ ('solicitar_encerramento_integracao','20261126129000'),
+ ('transicionar_inclusao_integracao','20261127055309'),
+ ('transicionar_notificacao_integracao','20261127061312'),
+ ('transicionar_remocao_integracao','20261127053107'),
+ ('validar_primeiro_aluno_criacao_grupo_whatsapp_integracao','20261127054234'),
+ ('verificar_execucao_integracao','20261126129000')
+)
+SELECT c.nome,c.origem,pg_get_function_identity_arguments(p.oid) AS argumentos,pg_get_function_result(p.oid) AS retorno,CASE WHEN p.oid IS NULL THEN 'AUSENTE' ELSE 'PRESENTE' END AS resultado
+FROM contratos c LEFT JOIN pg_proc p ON p.proname=c.nome AND p.pronamespace='public'::regnamespace ORDER BY c.nome,argumentos;
