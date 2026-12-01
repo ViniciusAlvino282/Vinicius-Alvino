@@ -123,6 +123,8 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    } finally {clearTimeout(timer)}
   }
   sql(banco,readFileSync(new URL('./isolamento_cruzado_etapa15.sql',import.meta.url),'utf8'))
+  sql(banco,readFileSync(new URL('./isolamento_academico_crm_etapa15.sql',import.meta.url),'utf8'))
+  console.log('OK isolamento academico CRM em tres escopos')
   await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
   assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
   assert.deepEqual(bloqueios(database),original)
