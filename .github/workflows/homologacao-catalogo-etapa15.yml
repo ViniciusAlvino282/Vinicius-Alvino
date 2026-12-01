@@ -12,6 +12,10 @@ jobs:
   catalogo:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,4 +23,4 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: docker pull postgres:17
-      - run: node database/tests/run_catalogo_crm_etapa14.mjs --preflight-workers-base
+      - run: node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }}
