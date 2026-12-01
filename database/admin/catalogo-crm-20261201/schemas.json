@@ -1,0 +1,12 @@
+[
+  {
+    "nspname": "public",
+    "owner": "pg_database_owner",
+    "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"
+  },
+  {
+    "nspname": "magika_private",
+    "owner": "postgres",
+    "acl": "{postgres=UC/postgres,authenticated=U/postgres}"
+  }
+]
