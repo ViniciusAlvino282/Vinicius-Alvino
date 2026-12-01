@@ -119,7 +119,7 @@ async function praticarAcl(client, tabelasAdicionais) {
   }
 }
 
-export async function homologarContratos(client,connectionString,psql,{tabelasAdicionais=[]}={}) {
+export async function homologarContratos(client,connectionString,psql,{tabelasAdicionais=[],executorAplicado=false}={}) {
   const sql = (consulta,args)=>client.query(consulta,args)
   await sql(`INSERT INTO auth.users(id) SELECT unnest($1::uuid[])`,[ids])
   await sql(`INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo)
@@ -250,8 +250,9 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
       FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure`)
     assert.deepEqual(acl,{schema_privado:false,anon:false,autenticado:false,servico:true,dono:'magika_executor_notificacoes',config:['search_path=""'],definer:true})
   }
-  // Papel exclusivo do laboratorio: sem login, sem bypass e sem privilegios destrutivos.
   const executor='magika_executor_notificacoes'
+  if (!executorAplicado) {
+  // Papel exclusivo do laboratorio: sem login, sem bypass e sem privilegios destrutivos.
   await sql(`CREATE ROLE ${executor} NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
     GRANT USAGE ON SCHEMA public,magika_private TO ${executor};
     GRANT EXECUTE ON FUNCTION public.processar_acessos_vencidos(),
@@ -287,6 +288,7 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
   await sql(`GRANT CREATE ON SCHEMA public TO ${executor};
     ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO ${executor};
     REVOKE CREATE ON SCHEMA public FROM ${executor}`)
+  }
   const {rows:[papel]}=await sql("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname=$1",[executor])
   assert.ok(papel && Object.values(papel).every(v=>v===false))
   const {rows:[destrutivos]}=await sql(`SELECT count(*)::int AS total FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -322,7 +324,7 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     console.log('OK executor: seis funcoes efetivas permitidas, sem CREATE nos schemas')
   }
   await auditarExecutor()
-  await sql('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER')
+  if (!executorAplicado) await sql('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER')
   await verificarNotificacoes()
   for(const [role,ator] of [['anon',admin],['authenticated',admin],['authenticated',operador]]) {
     await assert.rejects(como(client,role,ator,()=>sql('SELECT * FROM public.gerar_notificacoes_automaticas()')),{code:'42501'})
