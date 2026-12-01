@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { once } from 'node:events'
+import { observarProcesso, encerrarProcesso } from './processos_homologacao_etapa15.mjs'
 import { createInterface } from 'node:readline'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -31,7 +31,7 @@ function conectar(nome) {
     'exec', '-i', container, 'psql', '-X', '-Atq',
     '-U', 'postgres', '-d', db, '-v', 'VERBOSITY=terse'
   ], { stdio: ['pipe', 'pipe', 'pipe'] })
-  const saiu = once(processo, 'close')
+  const saiu = observarProcesso(processo)
   let pendente
   let sequencia = 0
   createInterface({ input: processo.stdout }).on('line', linha => {
@@ -54,12 +54,16 @@ function conectar(nome) {
     }
   })
   processo.stderr.on('data', trecho => log('postgres', { nome, mensagem: trecho.toString() }))
-  processo.once('error', erro => pendente?.reject(erro))
-  processo.once('close', () => {
-    if (!pendente) return
-    clearTimeout(pendente.timer)
-    pendente.reject(new Error('PostgreSQL encerrou antes da resposta de ' + nome))
-  })
+  function rejeitarPendente(erro) {
+    const aguardo = pendente
+    pendente = undefined
+    if (!aguardo) return
+    clearTimeout(aguardo.timer)
+    aguardo.reject(erro)
+  }
+  processo.stdin.on('error', rejeitarPendente)
+  processo.once('error', rejeitarPendente)
+  processo.once('close', () => rejeitarPendente(new Error('PostgreSQL encerrou antes da resposta de ' + nome)))
   return {
     nome,
     query(sql) {
@@ -67,18 +71,16 @@ function conectar(nome) {
       return new Promise((resolve, reject) => {
         const marcador = 'FIM_' + nome + '_' + (++sequencia)
         const timer = setTimeout(() => {
-          reject(new Error('Tempo limite em ' + nome))
-          processo.kill()
+          rejeitarPendente(new Error('Tempo limite em ' + nome))
+          processo.kill('SIGKILL')
         }, 16000)
         pendente = { marcador, linhas: [], timer, resolve, reject, consulta: sql }
         processo.stdin.write(sql + ';\n\\echo ' + marcador + ' :SQLSTATE\n')
       })
     },
     async close() {
-      processo.stdin.end('\\q\n')
-      const [codigo] = await saiu
+      const {codigo} = await encerrarProcesso(processo, saiu)
       log('conexao_encerrada', { nome, codigo })
-      assert.equal(codigo, 0)
     }
   }
 }
@@ -90,7 +92,7 @@ async function ok(conn, comando) {
 }
 
 async function comprovarContencao(a, b, comando) {
-  const pendente = b.query(comando)
+  const pendente = b.query(comando).then(valor=>({valor}),erro=>({erro}))
   let evid
   try {
     for (let i = 0; i < 60; i++) {
@@ -105,7 +107,9 @@ async function comprovarContencao(a, b, comando) {
   } finally {
     await ok(a, 'commit')
   }
-  const segundo = await pendente
+  const resposta = await pendente
+  if (resposta.erro) throw resposta.erro
+  const segundo = resposta.valor
   assert(evid, 'B não foi observado sob bloqueio de A')
   return segundo
 }
@@ -137,6 +141,7 @@ const reivindicar = (id,worker) => "select coalesce(jsonb_agg(to_jsonb(r)),'[]')
   [worker,id].map(q).join(',') + ',240) r'
 const estado = (conn,op) => ok(conn,"select jsonb_build_object('status',o.status,'iniciada',o.mutacao_inicio_em is not null," +
   "'revogada',o.mutacao_revogada_em is not null,'pagamento',o.mutacao_pagamento_conflitante,'compensacao',o.compensacao_operacao_id) from public.operacoes_grupo_whatsapp o where id="+q(op.id))
+let erroPrincipal
 try {
   for(const c of [a,b]){
     const info=await ok(c,"select jsonb_build_object('pid',pg_backend_pid(),'versao',current_setting('server_version'),'banco',current_database())")
@@ -190,6 +195,14 @@ try {
   assert.equal(comp.length,1)
   assert.deepEqual((await comprovarContencao(a,b,reivindicar(concessao,rival))).rows,[[]])
   log('resultado_final',{disputas:5,compensacoes:conta,reivindicacoesCompensacao:1,pagamentosAprovados:2})
+} catch (erro) {
+  erroPrincipal = erro
+  throw erro
 } finally {
-  await Promise.all([a.close(),b.close()])
+  const resultados = await Promise.allSettled([a.close(),b.close()])
+  const falhas = resultados.filter(r=>r.status==='rejected').map(r=>r.reason)
+  if (falhas.length) {
+    if (erroPrincipal) console.error('Falhas adicionais na limpeza:', falhas.map(e=>e.message))
+    else throw new AggregateError(falhas,'Falha ao encerrar conexões')
+  }
 }
