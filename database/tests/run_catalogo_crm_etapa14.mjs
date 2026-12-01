@@ -215,12 +215,12 @@ try {
     await verificarContratosWorkers(client, { modo: 'base' })
     console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
   }
-  if (process.argv[2] === '--ensaiar-workers-candidato' || process.argv[2] === '--ensaiar-acl-base') {
+  if (['--ensaiar-workers-candidato','--ensaiar-acl-base','--concorrencia-renovacao','--concorrencia-compensacao','--concorrencia-correlacao'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
     if (process.argv[2] === '--ensaiar-acl-base') await ensaiarAcl(psql,()=>comparar(client))
-    else await ensaiarCandidato({client,connectionString,psql})
+    else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
   } else if (process.argv[2] === '--ensaiar-reversao') {
     if (!process.argv[3]) throw new Error('Informe o arquivo de saída do ensaio.')
     await client.end()
