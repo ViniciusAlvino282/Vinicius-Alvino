@@ -29,7 +29,9 @@ declare
     'periodos_acesso', 'participacoes_grupo', 'grupos_whatsapp',
     'turmas_grupos_whatsapp', 'operacoes_criacao_grupo_whatsapp',
     'participantes_criacao_grupo_whatsapp', 'operacoes_grupo_whatsapp',
-    'investigacoes_criacao_whatsapp', 'notificacoes'
+    'investigacoes_criacao_whatsapp', 'notificacoes',
+    'curso_categorias', 'curso_modulos', 'curso_aulas',
+    'curso_materiais', 'curso_midias', 'turma_encontros'
   ];
   tabelas regclass[] := array[]::regclass[];
   objeto text;
