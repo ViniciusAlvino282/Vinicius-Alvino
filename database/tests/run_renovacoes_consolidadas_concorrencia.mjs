@@ -6,7 +6,13 @@ import { createInterface } from 'node:readline'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const db = process.argv[2]
-assert.match(db ?? '', /^magika_overlap_validacao_[0-9a-f]{8}$/)
+const container = process.argv[3] || 'magika-postgres-auditoria'
+if (process.argv[3]) {
+  assert.match(container, /^magika-catalogo-[0-9a-f]{10}$/)
+  assert.match(db ?? '', /^magika_concorrencia_[0-9a-f]{10}$/)
+} else {
+  assert.match(db ?? '', /^magika_overlap_validacao_[0-9a-f]{8}$/)
+}
 const grupo = 'a9000000-0000-4000-8000-000000000003'
 const outroGrupo = 'a9000000-0000-4000-8000-000000000004'
 const aluno = n => 'a9100000-0000-4000-8000-' + String(n).padStart(12, '0')
@@ -31,7 +37,7 @@ function registrarToken(token) {
 
 function conectar(nome) {
   const processo = spawn('docker', [
-    'exec', '-i', 'magika-postgres-auditoria', 'psql', '-X', '-Atq',
+    'exec', '-i', container, 'psql', '-X', '-Atq',
     '-U', 'postgres', '-d', db, '-v', 'VERBOSITY=terse'
   ], { stdio: ['pipe', 'pipe', 'pipe'] })
   const saiu = once(processo, 'close')
@@ -151,7 +157,7 @@ const wb = randomUUID()
 try {
   for (const c of [a, b]) {
     const info = await ok(c, "select jsonb_build_object('pid',pg_backend_pid(),'versao',current_setting('server_version'),'banco',current_database())")
-    assert.match(info.versao, /^17\.12\b/)
+    assert.match(info.versao, /^17\./)
     c.pid = info.pid
     await ok(c, "set statement_timeout='12s'")
     log('conexao', { nome: c.nome, ...info })
