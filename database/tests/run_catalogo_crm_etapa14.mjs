@@ -208,18 +208,31 @@ async function aplicarAclCombinada(client, psql, database) {
     assert.match(script,/ROLLBACK;\s*$/)
     psql(script.replace(/ROLLBACK;\s*$/, 'COMMIT;'))
   }
+  // DELETE: mesma lista de 18 tabelas, com comparacao integral dos demais direitos.
+  const deleteAntes = await client.query(`SELECT c.oid::regclass::text AS alvo FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname IN ('public','magika_private') AND c.relkind IN ('r','p')
+    AND has_table_privilege('service_role',c.oid,'DELETE') ORDER BY 1`)
+  assert.deepEqual(deleteAntes.rows,tabelas)
+  const scriptDelete = scripts[0].replaceAll('TRUNCATE','DELETE')
+    .replace("ARRAY['SELECT','INSERT','UPDATE','DELETE','DELETE','REFERENCES','TRIGGER']",
+      "ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']")
+  assert.ok(scriptDelete.includes("ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']"))
+  psql(scriptDelete.replace(/ROLLBACK;\s*$/, 'COMMIT;'))
   const assinaturas = [...scripts[1].matchAll(/'(magika_private\.[^']+\([^']*\))'/g)].map(m=>m[1])
   assert.equal(new Set(assinaturas).size,9)
   const verificar = async () => {
     for (const {alvo} of tabelas) {
       const {rows:[r]} = await client.query("SELECT has_table_privilege('service_role',$1,'TRUNCATE') AS permitido",[alvo])
       assert.equal(r.permitido,false,'TRUNCATE voltou: '+alvo)
+      const {rows:[d]} = await client.query("SELECT has_table_privilege('service_role',$1,'DELETE') AS permitido",[alvo])
+      assert.equal(d.permitido,false,'DELETE voltou: '+alvo)
     }
     for (const assinatura of assinaturas) {
       const {rows:[r]} = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') AS permitido",[assinatura])
       assert.equal(r.permitido,false,'EXECUTE anon voltou: '+assinatura)
     }
-    console.log('ACL combinada vigente: 18 TRUNCATE e 9 EXECUTE anon bloqueados')
+    console.log('ACL combinada vigente: 18 TRUNCATE, 18 DELETE e 9 EXECUTE anon bloqueados')
   }
   await verificar()
   return verificar
