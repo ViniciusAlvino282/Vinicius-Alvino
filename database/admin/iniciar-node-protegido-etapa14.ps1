@@ -3,10 +3,20 @@ param(
     [ValidateRange(5, 600)][int]$DuracaoSegundos = 300,
     [switch]$ComFilhoInerte,
     [switch]$ThreadsEstaveis,
-    [switch]$UsarExecutavelInexistente
+    [switch]$UsarExecutavelInexistente,
+    [ValidatePattern('^[0-9a-f]{32}$')][string]$EnsaioIpc,
+    [ValidateSet('bilateral','normal','abrupto','timeout','falha','supervisor')][string]$CenarioIpc = 'normal',
+    [switch]$SupervisorIpc,
+    [switch]$AcompanharSupervisor,
+    [string]$RaizDadosIpc
 )
 
 $ErrorActionPreference = 'Stop'
+$faseSupervisor = 20
+trap {
+    if ($SupervisorIpc) { exit $faseSupervisor }
+    throw $_
+}
 $identidade = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identidade)
 if ($identidade.Name -notmatch '^[^\\]+\\magika_(autoridade|executor)14$' -or
@@ -15,13 +25,38 @@ if ($identidade.Name -notmatch '^[^\\]+\\magika_(autoridade|executor)14$' -or
     throw 'Use o console de uma identidade dedicada sem associação a Administradores.'
 }
 
+if ($EnsaioIpc) {
+    $faseSupervisor = 23
+    . (Join-Path $PSScriptRoot 'observar-processo-ipc-etapa14.ps1')
+    $perfil = $identidade.Name.Split('\')[-1] -replace '^magika_|14$',''
+    if (!$SupervisorIpc) {
+        if ($RaizDadosIpc) { throw 'Raiz reservada ao supervisor.' }
+        $RaizDadosIpc = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonApplicationData)
+    }
+    $privado = Get-TemporarioIpcEtapa14 $RaizDadosIpc $perfil
+    $registro = Join-Path $privado "ipc-$EnsaioIpc.jsonl"
+    if ($SupervisorIpc) {
+        $faseSupervisor = 25
+        if ($env:TEMP -ine $privado -or $env:TMP -ine $privado) { throw 'Diretorio temporario divergente.' }
+        if ([IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') -ine $privado) { throw 'Temp efetivo divergente.' }
+        $pasta = Get-Item -LiteralPath $privado -Force
+        if (!$pasta.PSIsContainer -or ($pasta.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Temp privado invalido ou redirecionado.'
+        }
+        $prova = Join-Path $privado ("bootstrap-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        $teste = [IO.FileStream]::new($prova,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,
+            [IO.FileShare]::None,4096,[IO.FileOptions]::DeleteOnClose)
+        $teste.Dispose()
+    }
+}
+
 $fonte = @'
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class MagikaNodeProtegido_TIPO {
+public static partial class MagikaNodeProtegido_TIPO {
     [StructLayout(LayoutKind.Sequential)]
     struct SecurityAttributes {
         public int Length;
@@ -152,7 +187,51 @@ public static class MagikaNodeProtegido_TIPO {
         } finally { CloseHandle(parent); }
     }
 
-    public static uint[] Start(string node, string sid, string systemRoot, int seconds, bool withChild, bool stableThreads) {
+    public sealed class Launch : IDisposable {
+        readonly Microsoft.Win32.SafeHandles.SafeWaitHandle process;
+        public uint Pid { get; private set; }
+        public uint Tid { get; private set; }
+        public string CreatedUtc { get; private set; }
+        internal Launch(uint pid, uint tid, IntPtr handle, long created) {
+            Pid = pid; Tid = tid;
+            CreatedUtc = DateTime.FromFileTimeUtc(created).ToString("o");
+            process = new Microsoft.Win32.SafeHandles.SafeWaitHandle(handle, true);
+        }
+        public uint? ExitCode() {
+            IntPtr handle = process.DangerousGetHandle();
+            uint wait = WaitForSingleObject(handle, 0);
+            if (wait == 258) return null;
+            if (wait != 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+            uint code;
+            Check(GetExitCodeProcess(handle, out code));
+            return code;
+        }
+        public bool Wait(int milliseconds) {
+            uint result = WaitForSingleObject(process.DangerousGetHandle(), (uint)milliseconds);
+            if (result == 258) return false;
+            if (result != 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+            return true;
+        }
+        public uint Stop() {
+            IntPtr handle = process.DangerousGetHandle();
+            uint? code = ExitCode();
+            if (code.HasValue) return code.Value;
+            if (!TerminateProcess(handle, 26) && WaitForSingleObject(handle, 0) != 0)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (WaitForSingleObject(handle, 5000) != 0) throw new TimeoutException();
+            return ExitCode().Value;
+        }
+        public void Dispose() { process.Dispose(); }
+    }
+
+    public static uint[] Start(string node, string sid, string systemRoot, int seconds, bool withChild, bool stableThreads,
+        string supervisor = null, string arguments = null, string temp = null) {
+        using (var launch = StartTracked(node, sid, systemRoot, seconds, withChild, stableThreads, supervisor, arguments, temp))
+            return new uint[] { launch.Pid, launch.Tid };
+    }
+
+    public static Launch StartTracked(string node, string sid, string systemRoot, int seconds, bool withChild, bool stableThreads,
+        string supervisor = null, string arguments = null, string temp = null) {
         IntPtr descriptor;
         if (!ConvertStringSecurityDescriptorToSecurityDescriptor(
             "O:" + sid + "D:P(A;;GA;;;SY)(A;;GA;;;" + sid + ")", 1, out descriptor, IntPtr.Zero))
@@ -160,7 +239,8 @@ public static class MagikaNodeProtegido_TIPO {
 
         IntPtr environment = IntPtr.Zero;
         try {
-            environment = Marshal.StringToHGlobalUni("SystemRoot=" + systemRoot + "\0");
+            environment = Marshal.StringToHGlobalUni("SystemRoot=" + systemRoot + "\0" +
+                (temp == null ? "" : "TEMP=" + temp + "\0TMP=" + temp + "\0"));
             SecurityAttributes process = new SecurityAttributes {
                 Length = Marshal.SizeOf(typeof(SecurityAttributes)), Descriptor = descriptor
             };
@@ -177,6 +257,10 @@ public static class MagikaNodeProtegido_TIPO {
             string encoded = BitConverter.ToString(Encoding.UTF8.GetBytes(script)).Replace("-", "");
             var command = new StringBuilder("\"" + node + "\" --eval \"eval(Buffer.from('" + encoded +
                 "','hex').toString())\"");
+            if (supervisor != null) {
+                node = supervisor;
+                command = new StringBuilder("\"" + supervisor + "\" " + arguments);
+            }
             ProcessInformation result;
             const uint CreateNoWindow = 0x08000000;
             const uint CreateUnicodeEnvironment = 0x00000400;
@@ -189,13 +273,18 @@ public static class MagikaNodeProtegido_TIPO {
                 CreateNoWindow | CreateUnicodeEnvironment | CreateSuspended, environment,
                 System.IO.Path.Combine(systemRoot, "System32"), ref startup, out result))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
+            bool transferred = false;
             try {
                 VerifyNoInheritance(result.Process, markerHandle);
                 ProtectToken(result.Process, descriptor);
+                long created, exited, kernel, user;
+                Check(GetProcessTimes(result.Process, out created, out exited, out kernel, out user));
                 uint previous = ResumeThread(result.Thread);
                 if (previous == UInt32.MaxValue) throw new Win32Exception(Marshal.GetLastWin32Error());
                 if (previous != 1) throw new InvalidOperationException("Unexpected thread suspension count.");
-                return new uint[] { result.Pid, result.Tid };
+                var launch = new Launch(result.Pid, result.Tid, result.Process, created);
+                transferred = true;
+                return launch;
             } catch (Exception launchError) {
                 if (!TerminateProcess(result.Process, 1) && WaitForSingleObject(result.Process, 0) != 0)
                     throw new InvalidOperationException("Cannot terminate failed launch.", launchError);
@@ -203,7 +292,7 @@ public static class MagikaNodeProtegido_TIPO {
                     throw new InvalidOperationException("Cannot confirm failed launch exited.", launchError);
                 throw;
             }
-            finally { CloseHandle(result.Thread); CloseHandle(result.Process); }
+            finally { CloseHandle(result.Thread); if (!transferred) CloseHandle(result.Process); }
             }
         } finally {
             if (environment != IntPtr.Zero) Marshal.FreeHGlobal(environment);
@@ -212,19 +301,44 @@ public static class MagikaNodeProtegido_TIPO {
     }
 }
 '@
+$faseSupervisor = 21
+$fonte += [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ipc-protegido-etapa14.cs'))
 $sha = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($fonte))).Replace('-', '') }
 finally { $sha.Dispose() }
 $nomeTipo = "MagikaNodeProtegido_$hash"
 $tipo = $nomeTipo -as [type]
+$faseSupervisor = 22
 if (!$tipo) {
     Add-Type -TypeDefinition ($fonte.Replace('MagikaNodeProtegido_TIPO', $nomeTipo))
     $tipo = $nomeTipo -as [type]
 }
 
+$faseSupervisor = 23
 $node = 'C:\Program Files\nodejs\node.exe'
 if ($UsarExecutavelInexistente) { $node = Join-Path (Split-Path $node) ([guid]::NewGuid().ToString() + '.exe') }
 $systemRoot = Split-Path ([Environment]::SystemDirectory)
+if ($EnsaioIpc) {
+    if ($SupervisorIpc) {
+        if ($CenarioIpc -eq 'falha') { $node = Join-Path (Split-Path $node) ([guid]::NewGuid().ToString() + '.exe') }
+        $faseSupervisor = 24
+        $tipo::RunIpc($node, $identidade.User.Value, $systemRoot,
+            (Join-Path $PSScriptRoot 'ensaiar-ipc-etapa14.mjs'), $registro, $EnsaioIpc, $CenarioIpc)
+    } else {
+        if (Test-Path -LiteralPath $registro) { throw 'Use um identificador novo.' }
+        $ps = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+        $politica = (Get-ExecutionPolicy).ToString()
+        $argumentos = Get-ArgumentosSupervisorIpcEtapa14 $PSCommandPath "-EnsaioIpc $EnsaioIpc -CenarioIpc $CenarioIpc -SupervisorIpc -RaizDadosIpc `"$RaizDadosIpc`""
+        $lancamento = $tipo::StartTracked($node, $identidade.User.Value, $systemRoot, 5, $false, $false, $ps, $argumentos,
+            (Split-Path -Parent $registro))
+        $info = [pscustomobject]@{ Ensaio=$EnsaioIpc; SID=$identidade.User.Value; SupervisorPID=$lancamento.Pid
+            SupervisorCriadoUtc=$lancamento.CreatedUtc; Registro=$registro; PoliticaSolicitada=$politica; Controle=$null }
+        if ($AcompanharSupervisor) { $info.Controle = $lancamento } else { $lancamento.Dispose() }
+        $info
+    }
+    return
+}
+if ($SupervisorIpc) { throw 'Informe o identificador do ensaio IPC.' }
 $ids = $tipo::Start($node, $identidade.User.Value, $systemRoot, $DuracaoSegundos, $ComFilhoInerte.IsPresent, $ThreadsEstaveis.IsPresent)
 $processo = Get-CimInstance Win32_Process -Filter "ProcessId=$($ids[0])"
 if (!$processo) { throw 'Node exited before process verification.' }
