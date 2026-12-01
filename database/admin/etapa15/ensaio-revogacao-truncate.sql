@@ -29,5 +29,5 @@ BEGIN
   IF antes IS DISTINCT FROM depois THEN RAISE EXCEPTION 'Outro privilégio efetivo mudou: %',t; END IF;
  END LOOP;
  RAISE NOTICE 'Ensaio TRUNCATE: 18/18 tabelas verificadas; rollback a seguir';
-END $;
+END $$;
 ROLLBACK;
