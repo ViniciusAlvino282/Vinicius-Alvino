@@ -422,7 +422,7 @@ async function processarOperacao(op) {
         await finalizarOperacao(
           op,
           'indeterminada',
-          `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: ${erro.message}`,
+          `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: falha operacional`,
           { exige_reconciliacao: true }
         ).catch(erroFinalizacao => {
           // Um retorno tardio v?lido pode j? ter sido registrado ap?s o sweep.
@@ -445,7 +445,7 @@ async function processarOperacao(op) {
         await finalizarOperacao(
           op,
           'falha',
-          `Falha antes da chamada ao WhatsApp: ${erro.message}`,
+          `Falha antes da chamada ao WhatsApp: falha operacional`,
           { chamada_externa_iniciada: false },
           300
         )
@@ -453,7 +453,7 @@ async function processarOperacao(op) {
     } catch (erroFinalizacao) {
       console.error(
         'CRÍTICO: não foi possível registrar o resultado no Supabase:',
-        erroFinalizacao.message
+        'Falha no registro operacional.'
       )
     }
   }
