@@ -210,6 +210,11 @@ try {
   await client.connect()
   await restaurar(client)
   await comparar(client)
+  if (process.argv[2] === '--preflight-workers-base') {
+    const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
+    await verificarContratosWorkers(client, { modo: 'base' })
+    console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
+  }
   if (process.argv[2] === '--ensaiar-reversao') {
     if (!process.argv[3]) throw new Error('Informe o arquivo de saída do ensaio.')
     await client.end()
