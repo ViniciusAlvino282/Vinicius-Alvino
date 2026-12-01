@@ -6,7 +6,24 @@
       "p_usuario_id",
       "p_valida_ate"
     ],
-    "retorno": "uuid"
+    "retorno": "uuid",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_usuario_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_valida_ate",
+        "tipo": "timestamp with time zone",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "criar_execucao_integracao",
@@ -14,7 +31,19 @@
       "p_execucao_id",
       "p_nome"
     ],
-    "retorno": "uuid"
+    "retorno": "uuid",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_nome",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "finalizar_inclusao_integracao",
@@ -26,7 +55,49 @@
       "p_status",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_status",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_erro",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_resultado",
+        "tipo": "jsonb",
+        "opcional": true
+      },
+      {
+        "nome": "p_reagendar_em_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
+    ]
   },
   {
     "nome": "finalizar_remocao_integracao",
@@ -38,14 +109,63 @@
       "p_status",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_status",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_erro",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_resultado",
+        "tipo": "jsonb",
+        "opcional": true
+      },
+      {
+        "nome": "p_reagendar_em_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
+    ]
   },
   {
     "nome": "limpar_fixture_integracao",
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "jsonb"
+    "retorno": "jsonb",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "localizar_efeito_criacao_integracao",
@@ -53,7 +173,19 @@
       "p_execucao_id",
       "p_operacao_id"
     ],
-    "retorno": "jsonb"
+    "retorno": "jsonb",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "marcar_falha_criacao_grupo_whatsapp_integracao",
@@ -64,7 +196,34 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_motivo",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "marcar_indeterminada_criacao_integracao",
@@ -75,7 +234,34 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_motivo",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "marcar_inicio_criacao_grupo_whatsapp_integracao",
@@ -85,7 +271,29 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "preparar_correlacao_criacao_whatsapp_integracao",
@@ -99,14 +307,63 @@
       "p_referencia",
       "p_worker_id"
     ],
-    "retorno": "text"
+    "retorno": "text",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_referencia",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_nome",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_conta",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_ambiente",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "previsualizar_limpeza_integracao",
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "jsonb"
+    "retorno": "jsonb",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "processar_acessos_vencidos_integracao",
@@ -121,6 +378,13 @@
     "tipos_colunas": [
       "integer",
       "integer"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
     ]
   },
   {
@@ -128,14 +392,28 @@
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "jsonb"
+    "retorno": "jsonb",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "proxima_compensacao_integracao",
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "uuid"
+    "retorno": "uuid",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "reconciliar_criacao_integracao",
@@ -144,7 +422,24 @@
       "p_observacao_id",
       "p_operacao_id"
     ],
-    "retorno": "text"
+    "retorno": "text",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_observacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "reconciliar_inclusao_integracao",
@@ -153,7 +448,24 @@
       "p_observacao_id",
       "p_operacao_id"
     ],
-    "retorno": "text"
+    "retorno": "text",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_observacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "reconciliar_remocao_integracao",
@@ -162,7 +474,24 @@
       "p_observacao_id",
       "p_operacao_id"
     ],
-    "retorno": "text"
+    "retorno": "text",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_observacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "recuperar_jid_criacao_integracao",
@@ -172,7 +501,29 @@
       "p_namespace_id",
       "p_operacao_id"
     ],
-    "retorno": "text"
+    "retorno": "text",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_namespace_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_evento_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "registrar_grupo_criado_integracao",
@@ -185,7 +536,44 @@
       "p_whatsapp_group_jid",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_whatsapp_group_jid",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_referencia",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_conta",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "reivindicar_inclusao_integracao",
@@ -230,6 +618,28 @@
       "text",
       "uuid",
       "uuid"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
     ]
   },
   {
@@ -267,6 +677,28 @@
       "uuid",
       "uuid",
       "timestamp with time zone"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_limite",
+        "tipo": "integer",
+        "opcional": true
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": true
+      },
+      {
+        "nome": "p_lease_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
     ]
   },
   {
@@ -296,6 +728,28 @@
       "text",
       "uuid",
       "text"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
     ]
   },
   {
@@ -330,6 +784,28 @@
       "text",
       "text",
       "text"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_turma_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_segundos",
+        "tipo": "integer",
+        "opcional": true
+      }
     ]
   },
   {
@@ -341,7 +817,34 @@
       "p_turma_id",
       "p_worker_id"
     ],
-    "retorno": "jsonb"
+    "retorno": "jsonb",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_turma_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_segundos",
+        "tipo": "integer",
+        "opcional": false
+      },
+      {
+        "nome": "p_max_participantes",
+        "tipo": "integer",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "revogar_executor_integracao",
@@ -350,14 +853,38 @@
       "p_motivo",
       "p_usuario_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_usuario_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_motivo",
+        "tipo": "text",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "solicitar_encerramento_integracao",
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   },
   {
     "nome": "transicionar_inclusao_integracao",
@@ -369,7 +896,39 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_fase",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_jid",
+        "tipo": "text",
+        "opcional": true
+      }
+    ]
   },
   {
     "nome": "transicionar_notificacao_integracao",
@@ -380,7 +939,39 @@
       "p_notificacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_notificacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_fase",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_erro",
+        "tipo": "text",
+        "opcional": true
+      }
+    ]
   },
   {
     "nome": "transicionar_remocao_integracao",
@@ -392,7 +983,39 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_fase",
+        "tipo": "text",
+        "opcional": false
+      },
+      {
+        "nome": "p_jid",
+        "tipo": "text",
+        "opcional": true
+      }
+    ]
   },
   {
     "nome": "validar_primeiro_aluno_criacao_grupo_whatsapp_integracao",
@@ -412,6 +1035,28 @@
       "uuid",
       "text",
       "text"
+    ],
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_operacao_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_worker_id",
+        "tipo": "uuid",
+        "opcional": false
+      },
+      {
+        "nome": "p_lease_token",
+        "tipo": "uuid",
+        "opcional": false
+      }
     ]
   },
   {
@@ -419,6 +1064,13 @@
     "args": [
       "p_execucao_id"
     ],
-    "retorno": "boolean"
+    "retorno": "boolean",
+    "entrada": [
+      {
+        "nome": "p_execucao_id",
+        "tipo": "uuid",
+        "opcional": false
+      }
+    ]
   }
 ]
