@@ -209,6 +209,35 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     has_function_privilege('authenticated','magika_private.crm_alterar_modelo_ativo(uuid,boolean)','execute') AS autenticado_alterar,
     has_function_privilege('authenticated','magika_private.auditar_preferencias_usuario()','execute') AS autenticado_auditar`)
   assert.deepEqual(acl,{anon_alterar:false,autenticado_alterar:true,autenticado_auditar:false})
+  // Testar consumidores reais do trigger e adaptadores de curso com papeis autenticados.
+  for (const ator of [admin,operador]) {
+    await como(client,'authenticated',ator,async ()=>{
+      const {rows:[p]} = await sql("SELECT public.crm_salvar_preferencias_pessoais('escuro','grande') AS dados")
+      assert.deepEqual(p.dados,{tema:'escuro',tamanho_fonte:'grande'})
+      await sql("SELECT public.crm_salvar_preferencias_pessoais('claro','normal')")
+      await sql("SELECT public.crm_salvar_preferencias_pessoais('claro','normal')")
+      const {rows:[curso]} = await sql("SELECT public.crm_curso_salvar_form_mvp($1::jsonb) AS id",[JSON.stringify({nome:'Curso fixture ACL',formato:'turma'})])
+      assert.ok(curso.id)
+      const {rows:[edicao]} = await sql("SELECT public.crm_curso_salvar_form_mvp($1::text) AS id",[JSON.stringify({id:curso.id,nome:'Curso fixture editado',formato:'gravado'})])
+      assert.equal(edicao.id,curso.id)
+      await sql('RESET ROLE')
+      const {rows:[registro]} = await sql('SELECT nome,formato FROM public.cursos WHERE id=$1',[curso.id])
+      assert.deepEqual(registro,{nome:'Curso fixture editado',formato:'gravado'})
+      const {rows:[auditoria]} = await sql("SELECT count(*)::int AS total FROM magika_private.auditoria_preferencias_usuario WHERE usuario_id=$1",[ator])
+      assert.equal(auditoria.total,2)
+      const {rows:[final]} = await sql("SELECT tema,tamanho_fonte FROM magika_private.preferencias_usuario WHERE usuario_id=$1",[ator])
+      assert.deepEqual(final,{tema:'claro',tamanho_fonte:'normal'})
+    })
+    for (const tipo of ['jsonb','text']) {
+      await assert.rejects(como(client,'authenticated',ator,()=>sql('SELECT public.crm_curso_salvar_form_mvp($1::'+tipo+')',['{}'])),{code:'P0001'})
+    }
+  }
+  for (const tipo of ['jsonb','text']) {
+    for (const [role,ator] of [['anon',admin],['authenticated',inativo]]) {
+      await assert.rejects(como(client,role,ator,()=>sql('SELECT public.crm_curso_salvar_form_mvp($1::'+tipo+')',[JSON.stringify({nome:'Curso negado'})])),{code:'42501'})
+    }
+  }
+  console.log('OK trigger de preferencias: admin e operador, insert/update e idempotencia; cursos: duas sobrecargas, persistencia e negativas')
   await praticarAcl(client,tabelasAdicionais)
   console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
 }
