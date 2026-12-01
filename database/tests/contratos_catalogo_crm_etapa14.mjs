@@ -302,6 +302,26 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     const {rows:[membro]}=await sql("SELECT pg_has_role($1,$2,'MEMBER') AS permitido",[role,executor])
     assert.equal(membro.permitido,false)
   }
+  // Inventario efetivo inclui heranca de PUBLIC, nao apenas grants explicitos.
+  const auditarExecutor=async()=>{
+    const {rows:funcoes}=await sql(`SELECT n.nspname||'.'||p.proname AS nome,
+      oidvectortypes(p.proargtypes) AS argumentos
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE n.nspname IN ('public','magika_private') AND has_function_privilege($1,p.oid,'EXECUTE')
+      ORDER BY 1,2`,[executor])
+    assert.deepEqual(funcoes.map(f=>f.nome+'('+f.argumentos+')').sort(),[
+      'public.gerar_notificacoes_automaticas()',
+      'public.processar_acessos_vencidos()',
+      'magika_private.antecedencia_notificacao_futura(text, integer)',
+      'magika_private.modelo_notificacao_bot_unico(text)',
+      'magika_private.renderizar_notificacao_futura(text, text, text, text, text, text, timestamp with time zone)',
+      'magika_private.crm_validar_modelo_mensagem(text)'
+    ].sort())
+    const {rows:[schema]}=await sql("SELECT has_schema_privilege($1,'public','CREATE') AS publico,has_schema_privilege($1,'magika_private','CREATE') AS privado",[executor])
+    assert.deepEqual(schema,{publico:false,privado:false})
+    console.log('OK executor: seis funcoes efetivas permitidas, sem CREATE nos schemas')
+  }
+  await auditarExecutor()
   await sql('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER')
   await verificarNotificacoes()
   for(const [role,ator] of [['anon',admin],['authenticated',admin],['authenticated',operador]]) {
@@ -359,6 +379,7 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     console.log('OK trigger academico: materiais e encontros validos e negativas 23514 sob service_role')
   } finally { await sql('ROLLBACK') }
   await verificarNotificacoes()
+  await auditarExecutor()
   await praticarAcl(client,tabelasAdicionais)
   console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
 }
