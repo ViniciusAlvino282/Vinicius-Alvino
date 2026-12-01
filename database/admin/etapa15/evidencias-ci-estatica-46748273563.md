@@ -1,0 +1,13 @@
+# Evidências da auditoria estática — 01/12/2026
+
+Run [46748273563](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46748273563), tentativa 1, job 143003999983, commit 8b0433cfa0d17bb8f13a3b2fe9a50446914ebf72. Sucesso confirmado diretamente nos jobs e logs. Artefato [15542132668](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46748273563/artifacts/15542132668), 9092 bytes, SHA-256 verificado 81da6f43b973a6ac77a9e914bfa4e28b7f8a7d4b7ba837c2c6349b9947c566e3, expira 15/12/2026. Quatro arquivos inspecionados: resultado.json, assinaturas.json, testes.tap, auditoria.log (vazio).
+
+Node v22.23.5: 37/37 testes aprovados, zero falhas, cancelados, ignorados e todo; duração 240,388715 ms. Testes e auditoria exit 0. 36 migrations, 91 rotinas base, 196 candidatas, 105 novas assinaturas, 28 redefinidas da base, 0 removidas no estado final. 192 eventos (105 nova, 78 redefinida, 7 alterar, 2 renomear), zero pendências de extração/reconstrução. Grafo base 64 arestas e 30 referências a relações; candidato 211 arestas e 53 referências a relações. Zero ciclos nas arestas resolvidas em ambos; 17 ambiguidades candidatas.
+
+## Investigação das sobrecargas
+Conferidas chamadas nos sete arquivos 20261127053107, 20261127055309, 20261127060635, 20261127060808, 20261127234500, 20261127234600, 20261128010000. Os 17 pares origem/nome do relatório concentram-se em quatro nomes privados:
+- transicionar_mutacao_whatsapp: 4 pares, aridades 7 e 8; wrapper de 7 delega à de 8, com ação remover; inclusão usa 8 com adicionar.
+- confirmar_criacao_grupo_whatsapp: 4 pares, aridades 6 e 7; wrapper de 6 delega à de 7; reconciliação usa 7.
+- confirmar_criacao_grupo_whatsapp_multipla: 4 pares, aridades 6 e 7; wrapper de 6 delega à de 7; reconciliação usa 7.
+- confirmar_inclusao_grupo_whatsapp: 5 pares, aridades 8 e 9; wrapper de 8 delega à de 9; criação múltipla usa 8 e 9 em caminhos distintos; reconciliação usa 9.
+As chamadas examinadas são distinguíveis pela aridade declarada (sem defaults nessas sobrecargas privadas). Isso é evidência estática, não nova execução do grafo resolvido nem prova de resolução PostgreSQL. Próximo: incorporar aridade conservadora, manter ambiguidades não resolvidas, reexecutar grafo/testes e validar no laboratório PostgreSQL. Não confundir ausência de ciclos no subgrafo resolvido com ausência de ciclos no grafo completo. A reconstrução lexical não reproduz ACLs/owners, SQL dinâmico, tipos de chamadas ou search_path efetivo. Aviso CI: actions v4 baseadas em Node 20 foram forçadas a Node 24; planejar atualização separadamente. Nenhuma autorização de deploy, merge main ou INTEGRACAO. Este registro confirma a execução hospedada, independentemente de relatos anteriores de testes locais não verificados.
