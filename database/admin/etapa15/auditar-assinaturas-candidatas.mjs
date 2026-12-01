@@ -26,7 +26,7 @@ for(const m of migrations){
 const resultado=reconstruirAssinaturas(base,eventos,{tiposCompostos:[...nomesRelacoes]})
 const gBase=grafoRotinas(base,{relacoes})
 const gCandidato=grafoRotinas(resultado.rotinas,{relacoes:[...nomesRelacoes]})
-const resumoGrafo=g=>({arestas:g.arestas.length,referenciasRelacoes:g.referenciasRelacoes.length,ambiguidades:g.ambiguidades,ciclos:componentesCiclicos(g.arestas)})
+const resumoGrafo=g=>({arestas:g.arestas.length,referenciasRelacoes:g.referenciasRelacoes.length,ambiguidades:g.ambiguidades,resolvidasPorAridade:g.resolvidasPorAridade,ciclos:componentesCiclicos(g.arestas)})
 const relatorio={
  escopo:'Reconstrução lexical, não homologação PostgreSQL; SQL dinâmico e resolução de search_path não garantidos.',
  migrations:migrations.map(m=>m.version),base:base.length,candidato:resultado.rotinas.length,
