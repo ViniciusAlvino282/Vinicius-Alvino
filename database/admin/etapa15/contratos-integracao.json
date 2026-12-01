@@ -1,0 +1,261 @@
+[
+  {
+    "nome": "autorizar_executor_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_usuario_id",
+      "p_valida_ate"
+    ]
+  },
+  {
+    "nome": "criar_execucao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_nome"
+    ]
+  },
+  {
+    "nome": "finalizar_inclusao_integracao",
+    "args": [
+      "p_erro",
+      "p_execucao_id",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_status",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "finalizar_remocao_integracao",
+    "args": [
+      "p_erro",
+      "p_execucao_id",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_status",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "limpar_fixture_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  },
+  {
+    "nome": "localizar_efeito_criacao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_operacao_id"
+    ]
+  },
+  {
+    "nome": "marcar_falha_criacao_grupo_whatsapp_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_token",
+      "p_motivo",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "marcar_indeterminada_criacao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_token",
+      "p_motivo",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "marcar_inicio_criacao_grupo_whatsapp_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "preparar_correlacao_criacao_whatsapp_integracao",
+    "args": [
+      "p_ambiente",
+      "p_conta",
+      "p_execucao_id",
+      "p_lease_token",
+      "p_nome",
+      "p_operacao_id",
+      "p_referencia",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "previsualizar_limpeza_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  },
+  {
+    "nome": "provisionar_fixture_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  },
+  {
+    "nome": "proxima_compensacao_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  },
+  {
+    "nome": "reconciliar_criacao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_observacao_id",
+      "p_operacao_id"
+    ]
+  },
+  {
+    "nome": "reconciliar_inclusao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_observacao_id",
+      "p_operacao_id"
+    ]
+  },
+  {
+    "nome": "reconciliar_remocao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_observacao_id",
+      "p_operacao_id"
+    ]
+  },
+  {
+    "nome": "recuperar_jid_criacao_integracao",
+    "args": [
+      "p_evento_id",
+      "p_execucao_id",
+      "p_namespace_id",
+      "p_operacao_id"
+    ]
+  },
+  {
+    "nome": "registrar_grupo_criado_integracao",
+    "args": [
+      "p_conta",
+      "p_execucao_id",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_referencia",
+      "p_whatsapp_group_jid",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "reivindicar_inclusao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "reivindicar_notificacoes_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_limite",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "reivindicar_remocao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "reservar_criacao_grupo_whatsapp_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_segundos",
+      "p_turma_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "reservar_criacao_grupo_whatsapp_multipla_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_segundos",
+      "p_max_participantes",
+      "p_turma_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "revogar_executor_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_motivo",
+      "p_usuario_id"
+    ]
+  },
+  {
+    "nome": "solicitar_encerramento_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  },
+  {
+    "nome": "transicionar_inclusao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_fase",
+      "p_jid",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "transicionar_notificacao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_fase",
+      "p_lease_token",
+      "p_notificacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "transicionar_remocao_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_fase",
+      "p_jid",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "validar_primeiro_aluno_criacao_grupo_whatsapp_integracao",
+    "args": [
+      "p_execucao_id",
+      "p_lease_token",
+      "p_operacao_id",
+      "p_worker_id"
+    ]
+  },
+  {
+    "nome": "verificar_execucao_integracao",
+    "args": [
+      "p_execucao_id"
+    ]
+  }
+]
