@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,7 +64,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib
-          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata']
+          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos']
           resultados = []
           for modo in modos:
               p = pathlib.Path('resultados') / ('homologacao-'+modo) / 'resultado.json'
