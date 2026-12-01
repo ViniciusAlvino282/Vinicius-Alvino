@@ -78,6 +78,12 @@ begin
       'pagamentos',(select count(*) from public.pagamentos where execucao_integracao_id=p_execucao_id),
       'grupos',(select count(*) from public.grupos_whatsapp where execucao_integracao_id=p_execucao_id),
       'periodos',(select count(*) from public.periodos_acesso where execucao_integracao_id=p_execucao_id),
+      'turma_encontros',(select count(*) from public.turma_encontros where execucao_integracao_id=p_execucao_id),
+      'curso_materiais',(select count(*) from public.curso_materiais where execucao_integracao_id=p_execucao_id),
+      'curso_midias',(select count(*) from public.curso_midias where execucao_integracao_id=p_execucao_id),
+      'curso_aulas',(select count(*) from public.curso_aulas where execucao_integracao_id=p_execucao_id),
+      'curso_modulos',(select count(*) from public.curso_modulos where execucao_integracao_id=p_execucao_id),
+      'curso_categorias',(select count(*) from public.curso_categorias where execucao_integracao_id=p_execucao_id),
       'notificacoes',(select count(*) from public.notificacoes where execucao_integracao_id=p_execucao_id)));
 end;
 $$;
@@ -119,8 +125,14 @@ begin
   delete from public.grupos_whatsapp where execucao_integracao_id=p_execucao_id;
   delete from public.produtos where execucao_integracao_id=p_execucao_id;
   delete from public.alunos where execucao_integracao_id=p_execucao_id;
+  delete from public.turma_encontros where execucao_integracao_id=p_execucao_id;
+  delete from public.curso_materiais where execucao_integracao_id=p_execucao_id;
+  delete from public.curso_midias where execucao_integracao_id=p_execucao_id;
+  delete from public.curso_aulas where execucao_integracao_id=p_execucao_id;
+  delete from public.curso_modulos where execucao_integracao_id=p_execucao_id;
   delete from public.turmas where execucao_integracao_id=p_execucao_id;
   delete from public.cursos where execucao_integracao_id=p_execucao_id;
+  delete from public.curso_categorias where execucao_integracao_id=p_execucao_id;
   update integracao_privada.autorizacoes set revogada_em=clock_timestamp(),revogada_por=ator,
     motivo_revogacao='encerramento' where execucao_id=p_execucao_id and revogada_em is null;
   update integracao_privada.execucoes set status='encerrada' where id=p_execucao_id;
