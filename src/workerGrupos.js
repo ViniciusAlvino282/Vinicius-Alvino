@@ -415,7 +415,7 @@ async function processarOperacao(op) {
 
     console.log(`Remoção confirmada pelo WhatsApp e Supabase: ${rotulo}`)
   } catch (erro) {
-    console.error(`Erro na operação ${rotulo}:`, erro.message)
+    console.error(`Erro na operação ${rotulo}: falha no processamento.`)
 
     try {
       if (chamadaExternaIniciada || evidenciaExternaConcluida) {
@@ -561,7 +561,7 @@ async function main() {
 if (entradaDireta) {
   main()
     .catch(erro => {
-      console.error('Erro fatal no worker de grupos:', erro)
+      console.error('Erro fatal no worker de grupos. Consulte o estado operacional.')
       process.exitCode = 1
     })
     .finally(() => {
