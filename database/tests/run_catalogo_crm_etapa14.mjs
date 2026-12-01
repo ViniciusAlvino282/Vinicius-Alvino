@@ -250,8 +250,8 @@ try {
     await verificarContratosWorkers(client, { modo: 'base' })
     console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
   } else if (['--ensaiar-workers-candidato','--ensaiar-acl-base','--concorrencia-renovacao','--concorrencia-compensacao','--concorrencia-correlacao'].includes(process.argv[2])) {
-    const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
-      '-v','ON_ERROR_STOP=1','-f','-'],input)
+    const psql = (input,args=[]) => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
+      '-v','ON_ERROR_STOP=1',...args,'-f','-'],input)
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
     if (process.argv[2] === '--ensaiar-acl-base') {
       await ensaiarAcl(psql,()=>comparar(client))
