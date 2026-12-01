@@ -6,7 +6,7 @@ export async function verificarContratosIntegracao(client){
  assert.equal(new Set(contratos.map(c=>c.nome)).size,30)
  for(const c of contratos){
   const {rows}=await client.query(`SELECT p.oid::regprocedure::text AS assinatura,
-    p.proargnames[1:p.pronargs] AS argumentos, pg_get_function_result(p.oid) AS retorno, p.proretset AS conjunto, p.pronargs-p.pronargdefaults AS obrigatorios,
+    p.proargnames[1:p.pronargs] AS argumentos, ARRAY(SELECT p.proargnames[i] FROM generate_subscripts(p.proargmodes,1) AS s(i) WHERE p.proargmodes[i] IN ('o','b','t') ORDER BY i) AS colunas, pg_get_function_result(p.oid) AS retorno, p.proretset AS conjunto, p.pronargs-p.pronargdefaults AS obrigatorios,
     has_function_privilege('magika_integracao',p.oid,'EXECUTE') AS permitido,
     has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('service_role',p.oid,'EXECUTE') AS indevido
     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
@@ -18,6 +18,7 @@ export async function verificarContratosIntegracao(client){
   if(c.retorno==='table') {
    assert.equal(candidato.conjunto,true,'Retorno nao tabular: '+c.nome)
    assert.match(candidato.retorno,/^TABLE\(/i,'Retorno nao tabular: '+c.nome)
+   assert.deepEqual(candidato.colunas,c.colunas,'Colunas de retorno: '+c.nome)
   } else {
    assert.equal(candidato.conjunto,false,'Retorno conjunto inesperado: '+c.nome)
    assert.equal(candidato.retorno,c.retorno,'Tipo de retorno: '+c.nome)
