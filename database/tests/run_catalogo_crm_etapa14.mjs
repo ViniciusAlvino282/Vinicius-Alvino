@@ -221,6 +221,11 @@ try {
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
     if (process.argv[2] === '--ensaiar-acl-base') await ensaiarAcl(psql,()=>comparar(client))
     else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
+  } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos'].includes(process.argv[2])) {
+    const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
+      '-v','ON_ERROR_STOP=1','-f','-'],input)
+    const { ensaiarIntegracao } = await import('./ensaiar_integracao_etapa15.mjs')
+    await ensaiarIntegracao({client,psql,container,database,modo:process.argv[2].slice(2)})
   } else if (process.argv[2] === '--ensaiar-reversao-candidata') {
     if (!process.argv[3]) throw new Error('Informe o arquivo de evidência.')
     await client.end()
