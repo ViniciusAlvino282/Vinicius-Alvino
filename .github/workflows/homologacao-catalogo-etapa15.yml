@@ -45,6 +45,7 @@ jobs:
           path: |
             evidencias/resultado.json
             evidencias/reversao.json
+            evidencias/execucao.log
           if-no-files-found: warn
           retention-days: 14
   consolidar:
