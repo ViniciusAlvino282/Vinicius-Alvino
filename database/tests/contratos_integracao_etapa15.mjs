@@ -6,7 +6,7 @@ export async function verificarContratosIntegracao(client){
  assert.equal(new Set(contratos.map(c=>c.nome)).size,30)
  for(const c of contratos){
   const {rows}=await client.query(`SELECT p.oid::regprocedure::text AS assinatura,
-    p.proargnames[1:p.pronargs] AS argumentos, p.pronargs-p.pronargdefaults AS obrigatorios,
+    p.proargnames[1:p.pronargs] AS argumentos, pg_get_function_result(p.oid) AS retorno, p.proretset AS conjunto, p.pronargs-p.pronargdefaults AS obrigatorios,
     has_function_privilege('magika_integracao',p.oid,'EXECUTE') AS permitido,
     has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('service_role',p.oid,'EXECUTE') AS indevido
     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
@@ -14,6 +14,14 @@ export async function verificarContratosIntegracao(client){
   const candidatos=rows.filter(r=>c.args.every(a=>r.argumentos?.includes(a)) &&
     r.argumentos.slice(0,r.obrigatorios).every(a=>c.args.includes(a)))
   assert.equal(candidatos.length,1,'Contrato ausente ou ambiguo: '+c.nome)
+  const candidato=candidatos[0]
+  if(c.retorno==='table') {
+   assert.equal(candidato.conjunto,true,'Retorno nao tabular: '+c.nome)
+   assert.match(candidato.retorno,/^TABLE\(/i,'Retorno nao tabular: '+c.nome)
+  } else {
+   assert.equal(candidato.conjunto,false,'Retorno conjunto inesperado: '+c.nome)
+   assert.equal(candidato.retorno,c.retorno,'Tipo de retorno: '+c.nome)
+  }
   assert.equal(candidatos[0].permitido,true,'Sem EXECUTE: '+c.nome)
   assert.equal(candidatos[0].indevido,false,'EXECUTE indevido: '+c.nome)
  }
