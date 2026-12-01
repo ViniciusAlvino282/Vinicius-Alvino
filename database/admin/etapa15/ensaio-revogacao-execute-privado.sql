@@ -36,6 +36,14 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I',oid_f::regprocedure,papel);
    END IF;
   END LOOP;
+  -- Funcao de trigger: nao e RPC; nao preservar EXECUTE direto do authenticated.
+  IF assinatura='magika_private.auditar_preferencias_usuario()' THEN
+   EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM authenticated',oid_f::regprocedure);
+   IF has_function_privilege('authenticated',oid_f,'EXECUTE') THEN
+    RAISE EXCEPTION 'EXECUTE direto do trigger permanece';
+   END IF;
+   antes := jsonb_set(antes,'{authenticated}','false'::jsonb);
+  END IF;
   SELECT jsonb_object_agg(rolname,has_function_privilege(oid,oid_f,'EXECUTE')) INTO depois FROM pg_roles WHERE rolname<>'anon';
   -- Perdas de outros papéis precisam de revisão; não materializar grants gerais.
   SELECT coalesce(jsonb_object_agg(a.key,jsonb_build_object('antes',a.value,'depois',depois->a.key)),'{}'::jsonb)
