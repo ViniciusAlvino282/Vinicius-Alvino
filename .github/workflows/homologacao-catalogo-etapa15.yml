@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +28,11 @@ jobs:
         run: |
           mkdir -p evidencias
           set +e
-          node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }} > evidencias/execucao.log 2>&1
+          if [ '${{ matrix.modo }}' = 'ensaiar-reversao-candidata' ]; then
+            node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata evidencias/reversao.json > evidencias/execucao.log 2>&1
+          else
+            node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }} > evidencias/execucao.log 2>&1
+          fi
           resultado=$?
           printf '{"modo":"%s","exit_code":%s,"commit":"%s"}\n' '${{ matrix.modo }}' "$resultado" "$GITHUB_SHA" > evidencias/resultado.json
           echo "Modo: ${{ matrix.modo }}; exit code: $resultado" >> "$GITHUB_STEP_SUMMARY"
@@ -38,6 +42,52 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: homologacao-${{ matrix.modo }}
-          path: evidencias/resultado.json
+          path: |
+            evidencias/resultado.json
+            evidencias/reversao.json
+          if-no-files-found: warn
+          retention-days: 14
+  consolidar:
+    if: always()
+    needs: catalogo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: homologacao-*
+          path: resultados
+      - name: Consolidar
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata']
+          resultados = []
+          for modo in modos:
+              p = pathlib.Path('resultados') / ('homologacao-'+modo) / 'resultado.json'
+              try:
+                  r = json.loads(p.read_text())
+                  assert r['modo'] == modo and r['commit'] == os.environ['GITHUB_SHA']
+                  assert type(r['exit_code']) is int
+                  resultados.append(r)
+              except (OSError, ValueError, KeyError, AssertionError, TypeError):
+                  resultados.append({'modo':modo,'exit_code':None,'commit':os.environ['GITHUB_SHA']})
+          pathlib.Path('consolidado.json').write_text(json.dumps(resultados,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('| Modo | Resultado |\n|---|---|\n')
+              for r in resultados:
+                  estado = 'Sem evidencia' if r['exit_code'] is None else ('OK' if r['exit_code']==0 else 'Falha')
+                  f.write('| '+r['modo']+' | '+estado+' |\n')
+          if any(r['exit_code'] != 0 for r in resultados):
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homologacao-consolidada
+          path: consolidado.json
           if-no-files-found: warn
           retention-days: 14
