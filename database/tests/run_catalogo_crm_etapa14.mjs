@@ -195,6 +195,7 @@ const container = 'magika-catalogo-'+randomBytes(5).toString('hex')
 const database = 'magika_concorrencia_'+randomBytes(5).toString('hex')
 let iniciado = false
 let client
+let erroPrincipal
 try {
   docker(['run','--detach','--rm','--name',container,'-e','POSTGRES_HOST_AUTH_METHOD=trust',
     '-p','127.0.0.1::5432','postgres:17'])
@@ -214,8 +215,7 @@ try {
     const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
     await verificarContratosWorkers(client, { modo: 'base' })
     console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
-  }
-  if (['--ensaiar-workers-candidato','--ensaiar-acl-base','--concorrencia-renovacao','--concorrencia-compensacao','--concorrencia-correlacao'].includes(process.argv[2])) {
+  } else if (['--ensaiar-workers-candidato','--ensaiar-acl-base','--concorrencia-renovacao','--concorrencia-compensacao','--concorrencia-correlacao'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
@@ -285,6 +285,22 @@ try {
   } finally { await controle.end() }
   console.log('Sessoes do ensaio encerradas e clones de medicao removidos.')
   }
+} catch (erro) {
+  erroPrincipal = erro
+  throw erro
 } finally {
-  try { await client?.end() } finally { if (iniciado) docker(['stop',container]) }
+  const falhas = []
+  try { await client?.end() } catch (erro) { falhas.push(erro) }
+  try {
+    if (iniciado) docker(['stop',container])
+    else {
+      const existentes = docker(['ps','-a','--filter','name=^/'+container+'
+,'--format','{{.Names}}'])
+      if (existentes.split('\n').includes(container)) docker(['rm','-f',container])
+    }
+  } catch (erro) { falhas.push(erro) }
+  if (falhas.length) {
+    if (erroPrincipal) console.error('Falhas adicionais na limpeza:', falhas.map(e=>e.message))
+    else throw new AggregateError(falhas,'Falha de limpeza do laboratório')
+  }
 }
