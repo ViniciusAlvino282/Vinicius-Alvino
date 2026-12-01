@@ -3,6 +3,7 @@ import { randomBytes,randomUUID } from 'node:crypto'
 import { spawn,spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
+import { readFileSync } from 'node:fs'
 import { mkdtemp,rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -109,6 +110,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
     return {porta,token,execucao:execucaoId}
    } finally {clearTimeout(timer)}
   }
+  sql(banco,readFileSync(new URL('./isolamento_cruzado_etapa15.sql',import.meta.url),'utf8'))
   await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
   assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
   assert.deepEqual(bloqueios(database),original)
