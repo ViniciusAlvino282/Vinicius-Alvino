@@ -115,7 +115,7 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
   return
  }
  assert.equal(modo,'ensaiar-workers-candidato')
- for(const nome of ['fixtures_concorrencia_local','expiracao_lease_local','reentrada_token_criacao_grupo_local','criacao_multipla_local','correlacao_hibrida_criacao','renovacoes_sobreposicao_fixture','renovacoes_consolidadas','autorizacao_compensacao_whatsapp']) {
+ for(const nome of ['fixtures_concorrencia_local','expiracao_lease_local','expiracao_leases_lote_etapa15','reentrada_token_criacao_grupo_local','criacao_multipla_local','correlacao_hibrida_criacao','renovacoes_sobreposicao_fixture','renovacoes_consolidadas','autorizacao_compensacao_whatsapp']) {
   executar(psql,'database/tests/'+nome+'.sql')
  }
  await concorrenciaCriacao(client,connectionString)
