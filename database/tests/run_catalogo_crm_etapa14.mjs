@@ -294,8 +294,7 @@ try {
   try {
     if (iniciado) docker(['stop',container])
     else {
-      const existentes = docker(['ps','-a','--filter','name=^/'+container+'
-,'--format','{{.Names}}'])
+      const existentes = docker(['ps','-a','--filter','name=^/'+container+'$','--format','{{.Names}}'])
       if (existentes.split('\n').includes(container)) docker(['rm','-f',container])
     }
   } catch (erro) { falhas.push(erro) }
