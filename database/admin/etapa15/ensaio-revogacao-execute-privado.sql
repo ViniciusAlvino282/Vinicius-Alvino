@@ -3,8 +3,8 @@
 -- Uma redução adicional dos grants de authenticated/service_role exige inventário completo.
 BEGIN;
 DO $$
-DECLARE f record;
-DECLARE assinaturas text[] := ARRAY[
+DECLARE
+ assinaturas text[] := ARRAY[
  'magika_private.antecedencia_notificacao_futura(text,integer)',
  'magika_private.auditar_preferencias_usuario()',
  'magika_private.crm_alterar_modelo_ativo(uuid,boolean)',
@@ -15,10 +15,10 @@ DECLARE assinaturas text[] := ARRAY[
  'magika_private.renderizar_notificacao_futura(text,text,text,text,text,text,timestamp with time zone)',
  'magika_private.validar_vinculo_conteudo_mvp()'
 ];
-DECLARE assinatura text;
-DECLARE oid_f oid;
-DECLARE papel text;
-DECLARE acesso boolean;
+ assinatura text;
+ oid_f oid;
+ papel text;
+ acesso boolean;
 BEGIN
  FOREACH assinatura IN ARRAY assinaturas LOOP
   oid_f := to_regprocedure(assinatura);
