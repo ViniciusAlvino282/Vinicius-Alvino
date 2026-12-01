@@ -1,0 +1,27 @@
+name: Auditoria de dependencias e testes Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/continuidade-etapa14]
+permissions:
+  contents: read
+jobs:
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --package-lock-only --audit-level=high
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --test test/pipeRunnerEtapa14.test.js test/serializacaoRunnerEtapa14.test.js
