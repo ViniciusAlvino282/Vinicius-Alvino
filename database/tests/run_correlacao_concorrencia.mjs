@@ -8,8 +8,14 @@ import { createInterface } from 'node:readline'
 import { setTimeout as pause } from 'node:timers/promises'
 
 const db = process.argv[2]
-assert.match(db ?? '', /^magika_hibrida_[a-f0-9]{8}$/)
-const args = ['exec','-i','magika-postgres-auditoria','psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1']
+const container = process.argv[3] || 'magika-postgres-auditoria'
+if (process.argv[3]) {
+  assert.match(container, /^magika-catalogo-[0-9a-f]{10}$/)
+  assert.match(db ?? '', /^magika_concorrencia_[0-9a-f]{10}$/)
+} else {
+  assert.match(db ?? '', /^magika_hibrida_[a-f0-9]{8}$/)
+}
+const args = ['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1']
 const quote = valor => "'" + String(valor).replaceAll("'", "''") + "'"
 const source = readFileSync(new URL('./correlacao_hibrida_criacao.sql', import.meta.url), 'utf8')
 const setup = source.split('  if public.recuperar_jid_criacao_whatsapp')[0] +
