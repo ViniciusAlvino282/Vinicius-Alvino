@@ -16,10 +16,10 @@ const modulos = {
   '@supabase/supabase-js': transporte + [
     'export function createClient() { return {',
     '  rpc(nome, args) { return enviar({tipo:"rpc", nome, args}); },',
-    '  from(tabela) { let colunas, filtro;',
-    '    const q = {select(c){ colunas=c; return q; }, eq(...f){ filtro??=f; return q; },',
-    '      limit(){return q;}, maybeSingle(){return q.single();}, single(){ return enviar({tipo:"select",tabela,colunas,filtro}); },',
-    '      order(ordem){ return enviar({tipo:"select",tabela,colunas,filtro,ordem}); }};',
+    '  from(tabela) { let colunas, filtro, ordem; const filtros=[];',
+    '    const q = {select(c){ colunas=c; return q; }, eq(...f){ filtro??=f; filtros.push(["eq",...f]); return q; },',
+    '      in(...f){filtros.push(["in",...f]);return q;}, gt(...f){filtros.push(["gt",...f]);return q;}, then(ok,fail){return enviar({tipo:"select",tabela,colunas,filtro,filtros,ordem,lista:true}).then(ok,fail);}, limit(){return q;}, maybeSingle(){return q.single();}, single(){ return enviar({tipo:"select",tabela,colunas,filtro,filtros,ordem}); },',
+    '      order(coluna){ ordem??=coluna; return q; }};',
     '    return q;',
     '  }',
     '}; }'
@@ -31,6 +31,7 @@ const modulos = {
     '    groupFetchAllParticipating() { return enviar({tipo:"listar"}); },',
 
     '    async onWhatsApp(telefone) {return [{exists:true,jid:telefone+"@s.whatsapp.net"}];},',
+    '    groupParticipantsUpdate(id, participantes, acao) { return enviar({tipo:"mutar",id,participantes,acao}); },',
     '    groupCreate(nome, participantes) { return enviar({tipo:"criar",nome,participantes}); } };',
     '  return {start(){if(process.env.MAGIKA_TESTE_INCLUSAO==="SIM") process.send({tipo:"abrir_sessao"});}, waitOpen:async()=>{}, stop:async()=>{}, isOpen:()=>true, socket:()=>socket};',
     '}'
@@ -53,7 +54,7 @@ registerHooks({
         process.env.MAGIKA_TESTE_JOURNAL==='SIM') {
       return {url:'data:text/javascript,'+encodeURIComponent(fsComBarreira),shortCircuit:true}
     }
-    if (['recuperarCriacaoGrupo','workerCriacaoGrupos','workerInclusaoGrupos'].some(nome=>context.parentURL?.endsWith('/src/'+nome+'.js')) && Object.hasOwn(modulos,specifier)) {
+    if (['recuperarCriacaoGrupo','workerCriacaoGrupos','workerInclusaoGrupos','workerGrupos'].some(nome=>context.parentURL?.endsWith('/src/'+nome+'.js')) && Object.hasOwn(modulos,specifier)) {
       return {url:'data:text/javascript,'+encodeURIComponent(modulos[specifier]),shortCircuit:true}
     }
     return next(specifier,context)

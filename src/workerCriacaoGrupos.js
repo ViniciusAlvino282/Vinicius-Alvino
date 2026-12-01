@@ -13,17 +13,19 @@ const modo = (process.env.WORKER_CRIACAO_MODE || 'SIMULACAO')
 const turmaId = (process.env.WORKER_CRIACAO_TURMA_ID || '').trim()
 const workerId = randomUUID()
 
+class ErroConfiguracao extends Error {}
+
 function lerMaxParticipantes() {
   const max = Number(process.env.WORKER_CRIACAO_MAX_PARTICIPANTES ?? '1')
   if (!Number.isInteger(max) || max < 1 || max > 5) {
-    throw new Error('WORKER_CRIACAO_MAX_PARTICIPANTES deve ser um inteiro de 1 a 5.')
+    throw new ErroConfiguracao('WORKER_CRIACAO_MAX_PARTICIPANTES deve ser um inteiro de 1 a 5.')
   }
   return max
 }
 
 function exigirUuid(valor, campo) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor || '')) {
-    throw new Error(`${campo} precisa ser um UUID valido.`)
+    throw new ErroConfiguracao(`${campo} precisa ser um UUID valido.`)
   }
 }
 
@@ -127,14 +129,14 @@ async function executarProducao(maxParticipantes) {
     process.env.WA_PESSOAL_AUTORIZADO === 'SIM'
   )
   ) {
-    throw new Error(
+    throw new ErroConfiguracao(
       'Execucao bloqueada. Exija confirmacao explicita e uma sessao WhatsApp autorizada.'
     )
   }
 
   const authDir = (process.env.WA_AUTH_DIR || '').trim()
   if (!authDir || !isAbsolute(authDir) || authDir === './auth_info_baileys') {
-    throw new Error(
+    throw new ErroConfiguracao(
       'WA_AUTH_DIR deve apontar para uma pasta absoluta da sessao autorizada.'
     )
   }
@@ -142,7 +144,7 @@ async function executarProducao(maxParticipantes) {
   const supabaseUrl = process.env.SUPABASE_URL
   const supabaseKey = process.env.SUPABASE_SECRET_KEY
   if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no ambiente do worker.')
+    throw new ErroConfiguracao('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no ambiente do worker.')
   }
 
   // Imports tardios: o modo de simulacao nunca carrega nem inicia o Baileys.
@@ -197,11 +199,11 @@ async function executarProducao(maxParticipantes) {
 
 async function main() {
   if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(modo)) {
-    throw new Error('WORKER_CRIACAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
+    throw new ErroConfiguracao('WORKER_CRIACAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
   }
 
   if (modo === 'INTEGRACAO') {
-    throw new Error('INTEGRACAO bloqueada ate existir autorizacao de banco restrita por execucao.')
+    throw new ErroConfiguracao('INTEGRACAO bloqueada ate existir autorizacao de banco restrita por execucao.')
   }
 
   console.log('Worker ID:', workerId)
@@ -216,7 +218,9 @@ async function main() {
 
 if (entradaDireta) {
   main().catch(erro => {
-    console.error('Erro no worker de criacao de grupos. Consulte o estado operacional.')
+    console.error(erro instanceof ErroConfiguracao
+      ? erro.message
+      : 'Erro no worker de criacao de grupos. Consulte o estado operacional.')
     process.exitCode = 1
   })
 }

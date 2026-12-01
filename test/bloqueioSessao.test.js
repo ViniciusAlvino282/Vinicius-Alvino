@@ -26,7 +26,7 @@ function iniciar(pasta) {
   const filho = fork(new URL('./bloqueioSessao.test.js', import.meta.url), [
     new URL('../src/bloqueioSessao.js', import.meta.url).href, pasta
   ], { execArgv: ['--input-type=module', '--eval', codigoFilho], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] })
-  const saiu = once(filho, 'exit')
+  const saiu = once(filho, 'close')
   const resposta = Promise.race([
     once(filho, 'message').then(([status]) => status),
     saiu.then(() => { throw new Error('Subprocesso encerrou antes da resposta') })
@@ -43,12 +43,13 @@ test('bloqueio nativo exclui rivais e recupera após morte com um único vencedo
   const segunda = iniciar(pasta)
   assert.equal(await segunda.resposta, 'bloqueada')
   await segunda.saiu
-  const protocolo = await readFile(caminho, 'utf8').catch(() => null)
   titular.filho.kill('SIGKILL')
   const [codigo, sinal] = await titular.saiu
   assert(codigo !== 0 || sinal)
-  assert.match(await readFile(caminho, 'utf8'), /^magika-session-lock:v1:/)
-  if (protocolo) assert.equal(await readFile(caminho, 'utf8'), protocolo)
+  const protocolo = await readFile(caminho, 'utf8')
+  assert.match(protocolo, /^magika-session-lock:v1:/)
+  assert.equal(titular.filho.connected, false)
+  assert.equal(segunda.filho.connected, false)
 
   const rivais = [iniciar(pasta), iniciar(pasta)]
   t.after(() => { for (const rival of rivais) rival.filho.kill() })
@@ -56,6 +57,8 @@ test('bloqueio nativo exclui rivais e recupera após morte com um único vencedo
   assert.deepEqual([...respostas].sort(), ['bloqueada', 'titular'])
   rivais[respostas.indexOf('titular')].filho.send('liberar')
   await Promise.all(rivais.map(r => r.saiu))
+  assert(rivais.every(r => !r.filho.connected))
+  assert.equal(await readFile(caminho, 'utf8'), protocolo)
   const liberar = await bloquearSessao(pasta)
   await liberar()
 })
@@ -87,7 +90,7 @@ test('arquivo legado, corrompido e PID declarado sem identidade comprovada são 
 })
 
 
-test('interrup??o antes ou logo depois da publica??o do protocolo n?o cria titular falso', async t => {
+test('publicacao interrompida do protocolo nao cria titular falso', async t => {
   const antes = await pastaDeTeste(t)
   const temporario = join(antes, '.magika-session.lock.incompleto.tmp')
   await writeFile(temporario, 'protocolo incompleto')

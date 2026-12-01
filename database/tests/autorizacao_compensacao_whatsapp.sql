@@ -19,7 +19,8 @@ declare
   produto constant uuid := 'a9000000-0000-4000-8000-000000000031';
   produto_matricula uuid := gen_random_uuid();
   matricula uuid;
-  pn constant text := '558191000001@s.whatsapp.net';
+  telefone text;
+  pn text;
   w uuid := gen_random_uuid();
   rival uuid := gen_random_uuid();
   aluno uuid;
@@ -36,13 +37,17 @@ declare
   outcome text;
   prazo timestamptz;
 begin
+  -- A turma base iniciou ha 30 dias; a concessao de compensacao precisa estar vigente.
   insert into public.produtos(id,curso_id,turma_id,nome,tipo,preco,duracao_dias)
-  select produto_matricula,t.curso_id,t.id,'Fixture primeira concessao compensatoria','matricula_turma',10,30
+  select produto_matricula,t.curso_id,t.id,'Fixture primeira concessao compensatoria','matricula_turma',10,60
   from public.turmas_grupos_whatsapp tg join public.turmas t on t.id=tg.turma_id
   where tg.grupo_whatsapp_id=grupo and tg.ativo;
   for i in 1..12 loop
     aluno:=gen_random_uuid();
-    insert into public.alunos(id,nome,telefone) values(aluno,'Fixture mutacao '||i,'+558191000001');
+    -- Evita identidade ambigua com as fixtures de renovacoes_consolidadas da mesma turma.
+    telefone:='+5581700011'||lpad(i::text,2,'0');
+    pn:=substring(telefone from 2)||'@s.whatsapp.net';
+    insert into public.alunos(id,nome,telefone) values(aluno,'Fixture mutacao '||i,telefone);
     insert into public.participacoes_grupo(aluno_id,grupo_id,status)
       values(aluno,grupo,'remocao_pendente');
     insert into public.operacoes_grupo_whatsapp(aluno_id,grupo_id,acao,status)
@@ -102,7 +107,7 @@ begin
       select aluno,curso_id,turma_id,produto_matricula,'solicitada' from public.produtos where id=produto_matricula
       returning id into matricula;
       insert into public.pagamentos(aluno_id,produto_id,matricula_id,valor,status,provedor,duracao_dias_contratada)
-      values(aluno,produto_matricula,matricula,10,'aprovado','manual',30) returning id into pagamento;
+      values(aluno,produto_matricula,matricula,10,'aprovado','manual',60) returning id into pagamento;
       select id into strict destino from public.operacoes_grupo_whatsapp where pagamento_id=pagamento;
     end if;
     if i=6 or i=7 then
@@ -192,7 +197,11 @@ begin
     end if;
     select * into strict estado from public.operacoes_grupo_whatsapp where id=op;
     if i in (3,12) and estado.compensacao_operacao_id is distinct from destino then
-      raise exception 'Renovacao existente nao reutilizada';
+      raise exception 'Concessao existente nao reutilizada na fixture % (status %, tipo %, elegivel %, pendencia %)',
+        i, (select status from public.operacoes_grupo_whatsapp where id=destino),
+        (select tipo_concessao from public.operacoes_grupo_whatsapp where id=destino),
+        (select public.inclusao_elegivel_para_mutacao(o) from public.operacoes_grupo_whatsapp o where id=destino),
+        estado.resultado->>'pendencia_compensacao';
     elsif i=6 then
       select * into strict destino_row from public.operacoes_grupo_whatsapp where id=estado.compensacao_operacao_id;
       if destino_row.tipo_concessao<>'reinsercao' or destino_row.periodo_origem_id is distinct from periodo then

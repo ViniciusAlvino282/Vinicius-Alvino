@@ -158,8 +158,8 @@ async function registrarFalha(n, motivo, esperaSeg = 300) {
     }
 
     return true
-  } catch (erro) {
-    console.error('Erro ao registrar falha:', erro.message)
+  } catch {
+    console.error('Erro ao registrar falha da notificacao.', n.notificacao_id)
     return false
   }
 }
@@ -187,11 +187,10 @@ async function registrarIndeterminada(n, motivo) {
     )
 
     return true
-  } catch (erro) {
+  } catch {
     console.error(
       'CRITICO: erro ao registrar resultado indeterminado.',
-      n.notificacao_id,
-      erro.message
+      n.notificacao_id
     )
     return false
   }
@@ -252,9 +251,9 @@ async function processarNotificacao(n) {
 
   try {
     jid = await resolverDestinatario(n)
-  } catch (erro) {
-    console.error(`Falha antes do envio ${rotulo}:`, erro.message)
-    await registrarFalha(n, `Falha antes do envio: ${erro.message}`)
+  } catch {
+    console.error(`Falha ao resolver destinatario antes do envio ${rotulo}.`)
+    await registrarFalha(n, 'Falha ao resolver destinatario antes do envio.')
     return
   }
 
@@ -273,11 +272,8 @@ async function processarNotificacao(n) {
 
   try {
     iniciado = await iniciarEnvio(n)
-  } catch (erro) {
-    console.error(
-      `Nao foi possivel confirmar o inicio do envio ${rotulo}:`,
-      erro.message
-    )
+  } catch {
+    console.error(`Nao foi possivel confirmar o inicio do envio ${rotulo}.`)
     return
   }
 
@@ -295,12 +291,12 @@ async function processarNotificacao(n) {
     resultado = await wa.socket().sendMessage(jid, {
       text: n.mensagem
     })
-  } catch (erro) {
+  } catch {
     // A chamada externa foi iniciada.
     // Nao sabemos com certeza se o WhatsApp aceitou a mensagem.
     await registrarIndeterminada(
       n,
-      `Erro durante sendMessage: ${erro.message}`
+      'Erro durante o envio pelo WhatsApp.'
     )
     return
   }
@@ -325,10 +321,10 @@ async function processarNotificacao(n) {
       )
       return
     }
-  } catch (erro) {
+  } catch {
     await registrarIndeterminada(
       n,
-      `Mensagem aceita pelo WhatsApp, mas houve erro ao atualizar o banco: ${erro.message}`
+      'Mensagem aceita pelo WhatsApp, mas houve erro ao atualizar o banco.'
     )
     return
   }
@@ -410,8 +406,8 @@ async function main() {
   while (!encerrando) {
     try {
       await ciclo()
-    } catch (erro) {
-      console.error('Erro no ciclo:', erro.message)
+    } catch {
+      console.error('Erro no ciclo de notificacoes.')
     }
 
     if (!encerrando) {
@@ -424,8 +420,8 @@ async function main() {
 }
 
 if (entradaDireta) {
-  main().catch(erro => {
-    console.error('Erro fatal no worker:', erro)
+  main().catch(() => {
+    console.error('Erro fatal no worker de notificacoes.')
     process.exit(1)
   })
 }
