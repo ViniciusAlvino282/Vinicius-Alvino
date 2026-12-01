@@ -1,5 +1,7 @@
 // Grafo conservador por nome de rotina; não resolve tipos de argumentos de chamadas.
-export function grafoRotinas(rotinas) {
+export function grafoRotinas(rotinas, {relacoes=[]}={}) {
+ const nomesRelacoes=new Set(relacoes.map(r=>typeof r==='string'?r:r.nspname+'.'+r.relname))
+ const referenciasRelacoes=[]
  const porNome=new Map()
  const ids=new Set()
  for(const r of rotinas){
@@ -20,11 +22,13 @@ export function grafoRotinas(rotinas) {
   const nomes=new Set([...m[2].matchAll(/\b((?:public|magika_private|integracao_privada)\.[a-z_][a-z_0-9]*)\s*\(/gi)].map(x=>x[1].toLowerCase()))
   for(const nome of nomes){
    const destinos=porNome.get(nome)||[]
+   if(nomesRelacoes.has(nome)&&destinos.length===0){referenciasRelacoes.push({origem,nome});continue}
+   if(nomesRelacoes.has(nome)&&destinos.length){ambiguidades.push({origem,nome,candidatos:destinos,motivo:'relacao_e_rotina'});continue}
    if(destinos.length===1)arestas.push({origem,destino:destinos[0]})
    else ambiguidades.push({origem,nome,candidatos:destinos,motivo:destinos.length?'sobrecarga':'nao_resolvida'})
   }
  }
- return {arestas,ambiguidades}
+ return {arestas,ambiguidades,referenciasRelacoes}
 }
 export function componentesCiclicos(arestas) {
  const adj=new Map()
