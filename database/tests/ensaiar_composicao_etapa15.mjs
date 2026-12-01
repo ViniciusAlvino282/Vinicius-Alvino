@@ -44,7 +44,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   origem=r.origem+'/'+(isIP(r.origem)===4?32:128)
  } finally {await controle.end()}
  const original=bloqueios(database)
- assert.equal(original.length,15)
+ assert.equal(original.length,21)
  assert.ok(original.every(x=>x.validada))
  assert.equal(exec(['port',container,'5432/tcp']),'127.0.0.1:'+portaBanco)
  let clone=false,login=false,hba=false,diretorio,autoridade
@@ -69,7 +69,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   assert.equal(sql(banco,'select count(*) from integracao_privada.execucoes'),'0')
   sql(banco,`begin;
    do $$ declare t record; begin
-    if current_database() <> '${banco}' or (select count(*) from pg_constraint where conname='integracao_bloqueada' and convalidated)<>15 then raise exception 'Clone invalido'; end if;
+    if current_database() <> '${banco}' or (select count(*) from pg_constraint where conname='integracao_bloqueada' and convalidated)<>21 then raise exception 'Clone invalido'; end if;
     for t in select conrelid::regclass as nome from pg_constraint where conname='integracao_bloqueada' loop
       execute format('alter table %s drop constraint integracao_bloqueada',t.nome);
     end loop;
