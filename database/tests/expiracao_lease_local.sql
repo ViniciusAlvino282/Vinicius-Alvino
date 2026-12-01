@@ -245,7 +245,12 @@ begin
   if (select count(*) from public.operacoes_grupo_whatsapp
       where id in (inclusao, remocao) and status = 'indeterminada'
         and worker_id is null and lease_token is null and lease_expires_at is null) <> 2 then
-    raise exception 'Inclusao/remocao: esperadas duas operacoes indeterminadas sem lease';
+    raise exception 'Inclusao/remocao: esperadas duas operacoes indeterminadas sem lease; estados: %',
+      (select jsonb_agg(jsonb_build_object('acao',acao,'status',status,
+        'tem_worker',worker_id is not null,'tem_token',lease_token is not null,
+        'tem_vencimento',lease_expires_at is not null,
+        'inicio_externo',chamada_externa_iniciada_em is not null) order by acao)
+       from public.operacoes_grupo_whatsapp where id in (inclusao,remocao));
   end if;
   raise notice 'Inclusao/remocao aprovadas: expiram em indeterminada sem nova reivindicacao';
 end $$;
