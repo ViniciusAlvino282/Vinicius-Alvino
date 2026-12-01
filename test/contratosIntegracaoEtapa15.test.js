@@ -15,6 +15,7 @@ function catalogo(alvo, alterar=rows=>rows){
   const c=contratos.find(x=>x.nome===nome)
   assert.ok(c)
   const row={argumentos:c.entrada.map(e=>e.nome),tipos_entrada:c.entrada.map(e=>e.tipo),
+   valores_padrao:c.entrada.filter(e=>e.opcional).map(e=>e.padrao).join(', ')||null,
    obrigatorios:c.entrada.filter(e=>!e.opcional).length,conjunto:c.retorno==='table',
    retorno:c.retorno==='table'?'TABLE('+c.colunas.join(',')+')':c.retorno,
    colunas:c.colunas||[],tipos_colunas:c.tipos_colunas||[],permitido:true,indevido:false}
@@ -39,6 +40,9 @@ for(const [nome,alvo,alterar,erro] of [
  ['opcional adicionado',tabular,editar(r=>{r.argumentos.push('p_extra');r.tipos_entrada.push('text')}),/Ordem e nomes/],
  ['obrigatorio virou opcional',escalar,editar(r=>r.obrigatorios--),/Obrigatoriedade/],
  ['opcional virou obrigatorio',tabular,editar(r=>r.obrigatorios++),/ausente ou ambiguo/],
+ ['default alterado',tabular,editar(r=>r.valores_padrao='999'),/Valores padrao/],
+ ['default ausente',tabular,editar(r=>r.valores_padrao=null),/Valores padrao/],
+ ['default inesperado',escalar,editar(r=>r.valores_padrao='1'),/Valores padrao/],
  ['retorno escalar',escalar,editar(r=>r.retorno='text'),/Tipo de retorno/],
  ['escalar virou conjunto',escalar,editar(r=>r.conjunto=true),/Retorno conjunto/],
  ['tabela virou escalar',tabular,editar(r=>r.conjunto=false),/Retorno nao tabular/],
