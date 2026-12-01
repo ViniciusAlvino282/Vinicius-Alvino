@@ -22,6 +22,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
   await auditarPapeisIntegracao(client)
   psql(ler('database/tests/autorizacao_integracao_catalogo_etapa15.sql'))
+  psql(ler('database/tests/rpc_administrativas_negativas_etapa15.sql'))
   return
  }
  if(modo==='integracao-revogacao'){
