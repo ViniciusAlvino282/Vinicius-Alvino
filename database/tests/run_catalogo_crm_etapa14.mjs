@@ -259,6 +259,16 @@ function esperadoAposUso(base,aplicado,uso) {
       if(a.has(k)) c.set(k,a.get(k))
       else c.delete(k)
     }
+    // Papéis introduzidos exclusivamente pela aplicação também desaparecem
+    // das ACLs efetivas de objetos criados posteriormente pelas revisões.
+    const papeisOriginais=new Set(base.papeis.map(r=>r.rolname))
+    const papeisTemporarios=new Set(aplicado.papeis.map(r=>r.rolname).filter(n=>!papeisOriginais.has(n)))
+    for(const [k,r] of c) {
+      if(papeisTemporarios.has(r.rolname)) {
+        assert.equal(r.permitido,false,'Permissao adicional do papel temporario em objeto novo: '+tipo+' '+k)
+        c.delete(k)
+      }
+    }
     // A ordem e a comparacao serao normalizadas por chave.
     esperado[tipo]=[...c.values()].sort((x,y)=>chave(x).localeCompare(chave(y)))
   }
