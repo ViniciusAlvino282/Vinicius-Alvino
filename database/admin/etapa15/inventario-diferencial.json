@@ -1,0 +1,362 @@
+[
+  {
+    "filename": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+    "status": "added",
+    "additions": 248,
+    "deletions": 0,
+    "changes": 248,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+    "status": "added",
+    "additions": 175,
+    "deletions": 0,
+    "changes": 175,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261116231000_index_periodo_origem.sql",
+    "status": "added",
+    "additions": 8,
+    "deletions": 0,
+    "changes": 8,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+    "status": "added",
+    "additions": 160,
+    "deletions": 0,
+    "changes": 160,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+    "status": "added",
+    "additions": 132,
+    "deletions": 0,
+    "changes": 132,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+    "status": "added",
+    "additions": 446,
+    "deletions": 0,
+    "changes": 446,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+    "status": "added",
+    "additions": 1215,
+    "deletions": 0,
+    "changes": 1215,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+    "status": "added",
+    "additions": 1401,
+    "deletions": 0,
+    "changes": 1401,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+    "status": "added",
+    "additions": 750,
+    "deletions": 0,
+    "changes": 750,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+    "status": "added",
+    "additions": 27,
+    "deletions": 0,
+    "changes": 27,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+    "status": "added",
+    "additions": 352,
+    "deletions": 0,
+    "changes": 352,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+    "status": "added",
+    "additions": 603,
+    "deletions": 0,
+    "changes": 603,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+    "status": "added",
+    "additions": 250,
+    "deletions": 0,
+    "changes": 250,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+    "status": "added",
+    "additions": 320,
+    "deletions": 0,
+    "changes": 320,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+    "status": "added",
+    "additions": 983,
+    "deletions": 0,
+    "changes": 983,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+    "status": "added",
+    "additions": 827,
+    "deletions": 0,
+    "changes": 827,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+    "status": "added",
+    "additions": 366,
+    "deletions": 0,
+    "changes": 366,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+    "status": "added",
+    "additions": 156,
+    "deletions": 0,
+    "changes": 156,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+    "status": "added",
+    "additions": 6,
+    "deletions": 0,
+    "changes": 6,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+    "status": "added",
+    "additions": 837,
+    "deletions": 0,
+    "changes": 837,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+    "status": "added",
+    "additions": 247,
+    "deletions": 0,
+    "changes": 247,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+    "status": "added",
+    "additions": 111,
+    "deletions": 0,
+    "changes": 111,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+    "status": "added",
+    "additions": 260,
+    "deletions": 0,
+    "changes": 260,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+    "status": "added",
+    "additions": 333,
+    "deletions": 0,
+    "changes": 333,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+    "status": "added",
+    "additions": 336,
+    "deletions": 0,
+    "changes": 336,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+    "status": "added",
+    "additions": 232,
+    "deletions": 0,
+    "changes": 232,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  },
+  {
+    "filename": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "previous_filename": null
+  }
+]
