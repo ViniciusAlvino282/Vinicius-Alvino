@@ -397,10 +397,23 @@ try {
       await ensaiarScriptsSeguranca(client,psql,connectionString)
       console.log('Contratos CRM executados sob ACL combinada no laboratorio descartavel.')
     } else if (process.argv[2] === '--ensaiar-workers-candidato') {
-      const verificarAcl = await aplicarAclCombinada(client,psql,database)
-      await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2),verificarAcl})
-      await verificarAcl()
-      console.log('Contratos candidatos dos workers executados sob ACL combinada.')
+      // Aplicar o SQL independente, incluindo executor dedicado, antes das
+      // migrations e das operacoes dos workers; reverter somente a seguranca.
+      const lerScript=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
+      const base=await snapshotSeguranca(client)
+      psql(lerScript('aplicar'))
+      const aplicado=await snapshotSeguranca(client)
+      await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
+      const uso=await snapshotSeguranca(client)
+      const dados=await snapshotDadosSinteticos(client)
+      // Falhar se migrations alterarem os objetos de seguranca em conflito.
+      const esperado=esperadoAposUso(base,aplicado,uso)
+      psql(lerScript('reverter'))
+      compararReversaoSeguranca(ordenarSnapshot(esperado),ordenarSnapshot(await snapshotSeguranca(client)))
+      assert.deepEqual(await snapshotDadosSinteticos(client),dados,'Reversao alterou registros dos workers')
+      const {verificarContratosWorkers}=await import('./contratos_workers_etapa15.mjs')
+      await verificarContratosWorkers(client,{modo:'candidato'})
+      console.log('OK reversao pos-workers: migrations, contratos e registros preservados.')
     } else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
   } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
