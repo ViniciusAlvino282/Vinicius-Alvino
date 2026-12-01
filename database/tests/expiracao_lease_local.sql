@@ -238,6 +238,22 @@ begin
       chamada_externa_iniciada_em = now() - interval '2 seconds'
   where id = remocao;
 
+  -- A transicao pendente -> processando inicializa e limpa as fases novas.
+  -- A fixture precisa representar o marcador do protocolo vigente, nao
+  -- somente a coluna legada; simula estado persistido antes da expiracao.
+  update public.operacoes_grupo_whatsapp
+  set mutacao_autorizada_em = now() - interval '3 seconds',
+      mutacao_inicio_em = now() - interval '2 seconds',
+      mutacao_titular = worker_a,
+      mutacao_credencial_hash = encode(sha256(convert_to(lease_token::text,'UTF8')),'hex')
+  where id = remocao;
+
+  if not exists (select 1 from public.operacoes_grupo_whatsapp
+    where id=remocao and mutacao_protocolo and mutacao_inicio_em is not null
+      and mutacao_autorizada_em <= mutacao_inicio_em and mutacao_revogada_em is null) then
+    raise exception 'Fixture de remocao nao representa inicio do protocolo vigente';
+  end if;
+
   if exists (select 1 from public.reivindicar_remocao_especifica_grupo_whatsapp(worker_b, remocao, 30)) then
     raise exception 'Remocao apos inicio externo nao pode ser reivindicada';
   end if;
@@ -249,7 +265,8 @@ begin
       (select jsonb_agg(jsonb_build_object('acao',acao,'status',status,
         'tem_worker',worker_id is not null,'tem_token',lease_token is not null,
         'tem_vencimento',lease_expires_at is not null,
-        'inicio_externo',chamada_externa_iniciada_em is not null) order by acao)
+        'inicio_externo',chamada_externa_iniciada_em is not null,
+        'protocolo',mutacao_protocolo,'inicio_mutacao',mutacao_inicio_em is not null) order by acao)
        from public.operacoes_grupo_whatsapp where id in (inclusao,remocao));
   end if;
   raise notice 'Inclusao/remocao aprovadas: expiram em indeterminada sem nova reivindicacao';
