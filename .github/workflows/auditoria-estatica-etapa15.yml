@@ -67,7 +67,7 @@ jobs:
                   f.write('Migrations: '+str(len(report.get('migrations',[])))+'; rotinas base: '+str(report.get('base'))+'; candidato: '+str(report.get('candidato'))+'\n\n')
                   f.write('Pendencias de extracao: '+str(len(report.get('pendenciasExtracao',[])))+'; reconstrucao: '+str(len(report.get('pendenciasReconstrucao',[])))+'\n\n')
                   f.write('Ambiguidades candidatas: '+str(len(report.get('grafoCandidato',{}).get('ambiguidades',[])))+'; ciclos lexicais: '+str(len(report.get('grafoCandidato',{}).get('ciclos',[])))+'\n')
-          ok = result['testes_exit']==0 and result['auditoria_exit']==0 and counts['tests']==37 and counts['pass']==37 and all(counts[k]==0 for k in ('fail','cancelled','skipped','todo')) and report is not None and report.get('completoLexical') is True and len(report.get('migrations',[]))==36 and report.get('base')==91
+          ok = result['testes_exit']==0 and result['auditoria_exit']==0 and counts['tests']==43 and counts['pass']==43 and all(counts[k]==0 for k in ('fail','cancelled','skipped','todo')) and report is not None and report.get('completoLexical') is True and len(report.get('migrations',[]))==36 and report.get('base')==91
           raise SystemExit(0 if ok else 1)
           PY
       - name: Publicar evidencias
