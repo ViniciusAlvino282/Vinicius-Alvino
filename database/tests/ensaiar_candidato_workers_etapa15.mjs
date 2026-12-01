@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { Client } from 'pg'
+import { verificarContratosWorkers } from './contratos_workers_etapa15.mjs'
+
+const base = new URL('../../', import.meta.url)
+const migrations = [
+ '20261120120000_idempotencia_inicio_criacao_grupo',
+ '20261120121000_criacao_grupo_multiplos_participantes',
+ '20261126120000_restringe_renovacao_grupo_contratado',
+ '20261126121000_restringe_exposicao_lease_criacao_grupo',
+ '20261126122000_encadeia_periodos_renovacao',
+ '20261126123000_consolida_regras_renovacao',
+ '20261126124000_unifica_elegibilidade_operacional',
+ '20261126125000_autoriza_mutacoes_e_compensacao',
+ '20261126126000_correlacao_hibrida_criacao',
+ '20261126127000_protege_jid_insercao_criacao',
+ '20261126128000_restringe_reinsercao_vigencia_efetiva'
+]
+const ler = path => readFileSync(new URL(path,base),'utf8')
+const executar = (psql,path) => { console.log('INICIO '+path); psql(ler(path)); console.log('OK '+path) }
+
+export async function ensaiarAcl(psql, comparar) {
+ for (const nome of ['ensaio-revogacao-truncate','ensaio-revogacao-execute-privado']) {
+  executar(psql,'database/admin/etapa15/'+nome+'.sql')
+  await comparar()
+ }
+}
+
+async function concorrenciaCriacao(a,connectionString) {
+ const b = new Client({connectionString,statement_timeout:12000})
+ const turma = '33333333-3333-4333-8333-333333333301'
+ const sql = 'select status, operacao_id, lease_token from public.reservar_criacao_grupo_whatsapp($1,$2,240)'
+ const wa = randomUUID(), wb = randomUUID()
+ let pendente
+ await b.connect()
+ try {
+  await a.query('BEGIN')
+  const {rows:[primeira]} = await a.query(sql,[turma,wa])
+  assert.equal(primeira.status,'reserva_adquirida')
+  assert.ok(primeira.lease_token)
+  const {rows:[pid]} = await b.query('select pg_backend_pid() as id')
+  pendente = b.query(sql,[turma,wb]).then(r=>({r}),e=>({e}))
+  let bloqueada = false
+  for(let i=0;i<40;i++){
+   const {rows:[estado]} = await a.query('select pg_backend_pid()=any(pg_blocking_pids($1)) as bloqueada',[pid.id])
+   if(estado.bloqueada){ bloqueada=true; break }
+   await sleep(100)
+  }
+  assert.ok(bloqueada,'Segunda reserva não aguardou a primeira')
+  await a.query('COMMIT')
+  const resultado = await pendente
+  if(resultado.e) throw resultado.e
+  const [segunda] = resultado.r.rows
+  assert.equal(segunda.status,'processando')
+  assert.equal(segunda.operacao_id,primeira.operacao_id)
+  assert.equal(segunda.lease_token,null)
+  console.log('OK concorrência de reservas: uma operação, sem exposição do token')
+ } finally {
+  await a.query('ROLLBACK')
+  if(pendente) await pendente
+  await b.end()
+ }
+}
+
+export async function ensaiarCandidato({client,connectionString,psql}) {
+ for(const nome of migrations) executar(psql,'database/migrations/'+nome+'.sql')
+ await verificarContratosWorkers(client,{modo:'candidato'})
+ console.log('OK nove contratos candidatos: assinatura, retorno e ACL')
+ for(const nome of ['fixtures_concorrencia_local','expiracao_lease_local','reentrada_token_criacao_grupo_local','criacao_multipla_local','correlacao_hibrida_criacao','renovacoes_sobreposicao_fixture','renovacoes_consolidadas','autorizacao_compensacao_whatsapp']) {
+  executar(psql,'database/tests/'+nome+'.sql')
+ }
+ await concorrenciaCriacao(client,connectionString)
+ console.log('Ensaio candidato concluído; não representa autorização de implantação.')
+}
