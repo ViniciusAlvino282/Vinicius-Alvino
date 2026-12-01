@@ -1,0 +1,100 @@
+[
+  {
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "tgname": "audit_magika_preferencias",
+    "definition": "CREATE TRIGGER audit_magika_preferencias AFTER INSERT OR UPDATE ON magika_private.preferencias_usuario FOR EACH ROW EXECUTE FUNCTION magika_private.auditar_preferencias_usuario()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "bots",
+    "tgname": "magika_config_audit",
+    "definition": "CREATE TRIGGER magika_config_audit AFTER INSERT OR DELETE OR UPDATE ON bots FOR EACH ROW EXECUTE FUNCTION magika_config_auditar()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "bots",
+    "tgname": "magika_config_timestamp",
+    "definition": "CREATE TRIGGER magika_config_timestamp BEFORE UPDATE ON bots FOR EACH ROW EXECUTE FUNCTION magika_config_atualizar_timestamp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "tgname": "magika_config_audit",
+    "definition": "CREATE TRIGGER magika_config_audit AFTER INSERT OR DELETE OR UPDATE ON configuracoes_bot FOR EACH ROW EXECUTE FUNCTION magika_config_auditar()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "tgname": "magika_config_timestamp",
+    "definition": "CREATE TRIGGER magika_config_timestamp BEFORE UPDATE ON configuracoes_bot FOR EACH ROW EXECUTE FUNCTION magika_config_atualizar_timestamp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "tgname": "magika_config_audit",
+    "definition": "CREATE TRIGGER magika_config_audit AFTER INSERT OR DELETE OR UPDATE ON configuracoes_notificacoes FOR EACH ROW EXECUTE FUNCTION magika_config_auditar()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "tgname": "magika_config_timestamp",
+    "definition": "CREATE TRIGGER magika_config_timestamp BEFORE UPDATE ON configuracoes_notificacoes FOR EACH ROW EXECUTE FUNCTION magika_config_atualizar_timestamp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "tgname": "magika_config_audit",
+    "definition": "CREATE TRIGGER magika_config_audit AFTER INSERT OR DELETE OR UPDATE ON configuracoes_sistema FOR EACH ROW EXECUTE FUNCTION magika_config_auditar()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "tgname": "magika_config_timestamp",
+    "definition": "CREATE TRIGGER magika_config_timestamp BEFORE UPDATE ON configuracoes_sistema FOR EACH ROW EXECUTE FUNCTION magika_config_atualizar_timestamp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "tgname": "validar_material_curso_mvp",
+    "definition": "CREATE TRIGGER validar_material_curso_mvp BEFORE INSERT OR UPDATE ON curso_materiais FOR EACH ROW EXECUTE FUNCTION magika_private.validar_vinculo_conteudo_mvp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "pagamentos",
+    "tgname": "trg_ativar_matricula_apos_pagamento",
+    "definition": "CREATE TRIGGER trg_ativar_matricula_apos_pagamento AFTER INSERT OR UPDATE ON pagamentos FOR EACH ROW WHEN (new.status = 'aprovado'::text) EXECUTE FUNCTION ativar_matricula_apos_pagamento()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "tgname": "magika_config_audit",
+    "definition": "CREATE TRIGGER magika_config_audit AFTER INSERT OR DELETE OR UPDATE ON sessoes_bot FOR EACH ROW EXECUTE FUNCTION magika_config_auditar()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "tgname": "magika_config_timestamp",
+    "definition": "CREATE TRIGGER magika_config_timestamp BEFORE UPDATE ON sessoes_bot FOR EACH ROW EXECUTE FUNCTION magika_config_atualizar_timestamp()",
+    "tgenabled": "O"
+  },
+  {
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "tgname": "validar_encontro_curso_mvp",
+    "definition": "CREATE TRIGGER validar_encontro_curso_mvp BEFORE INSERT OR UPDATE ON turma_encontros FOR EACH ROW EXECUTE FUNCTION magika_private.validar_vinculo_conteudo_mvp()",
+    "tgenabled": "O"
+  }
+]
