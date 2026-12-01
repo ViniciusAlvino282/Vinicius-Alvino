@@ -1,0 +1,423 @@
+[
+  {
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "alunos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "bots",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_midias",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "cursos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "matriculas",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "notificacoes",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=ar/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "pagamentos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "produtos",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "turmas",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "relkind": "r",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": true,
+    "relforcerowsecurity": false,
+    "reloptions": null,
+    "viewdef": null
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT pa.id AS periodo_acesso_id,\n    a.id AS aluno_id,\n    a.nome AS aluno,\n    a.telefone,\n    g.id AS grupo_id,\n    g.nome AS grupo,\n    pa.inicio_em,\n    pa.termina_em,\n    pa.termina_em::date - CURRENT_DATE AS dias_para_vencer\n   FROM periodos_acesso pa\n     JOIN alunos a ON a.id = pa.aluno_id\n     JOIN grupos_whatsapp g ON g.id = pa.grupo_id\n  WHERE pa.status = 'ativo'::text AND pa.termina_em > now() AND pa.termina_em <= (now() + '7 days'::interval);"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT pa.id AS periodo_acesso_id,\n    a.id AS aluno_id,\n    a.nome AS aluno,\n    a.telefone,\n    g.id AS grupo_id,\n    g.nome AS grupo,\n    pa.termina_em,\n    pa.status AS status_periodo,\n    part.status AS status_participacao\n   FROM periodos_acesso pa\n     JOIN alunos a ON a.id = pa.aluno_id\n     JOIN grupos_whatsapp g ON g.id = pa.grupo_id\n     LEFT JOIN participacoes_grupo part ON part.aluno_id = pa.aluno_id AND part.grupo_id = pa.grupo_id\n  WHERE pa.status = 'vencido'::text OR pa.status = 'ativo'::text AND pa.termina_em <= now();"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT m.id AS matricula_id,\n    a.id AS aluno_id,\n    a.nome AS aluno,\n    c.nome AS curso,\n    t.nome AS turma,\n    m.data_matricula,\n    m.status AS status_matricula,\n    ultimo_pagamento.status AS status_ultimo_pagamento,\n    ultimo_pagamento.provedor,\n    ultimo_pagamento.valor AS valor_ultimo_pagamento\n   FROM matriculas m\n     JOIN alunos a ON a.id = m.aluno_id\n     JOIN cursos c ON c.id = m.curso_id\n     LEFT JOIN turmas t ON t.id = m.turma_id\n     LEFT JOIN LATERAL ( SELECT pg.status,\n            pg.provedor,\n            pg.valor\n           FROM pagamentos pg\n          WHERE pg.matricula_id = m.id\n          ORDER BY pg.created_at DESC\n         LIMIT 1) ultimo_pagamento ON true\n  WHERE m.status = 'solicitada'::text;"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT n.id,\n    n.aluno_id,\n    a.nome AS aluno,\n    a.telefone,\n    n.grupo_id,\n    g.nome AS grupo,\n    n.periodo_acesso_id,\n    n.tipo,\n    n.canal,\n    n.status,\n    n.mensagem,\n    n.agendada_para,\n    n.tentativas,\n    n.ultimo_erro,\n    n.created_at\n   FROM notificacoes n\n     JOIN alunos a ON a.id = n.aluno_id\n     LEFT JOIN grupos_whatsapp g ON g.id = n.grupo_id\n  WHERE (n.status = ANY (ARRAY['pendente'::text, 'falha'::text])) AND n.agendada_para <= now();"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT pg.id AS pagamento_id,\n    a.id AS aluno_id,\n    a.nome AS aluno,\n    p.nome AS produto,\n    pg.valor,\n    pg.moeda,\n    pg.provedor,\n    pg.referencia_externa,\n    pg.created_at AS registrado_em\n   FROM pagamentos pg\n     JOIN alunos a ON a.id = pg.aluno_id\n     LEFT JOIN produtos p ON p.id = pg.produto_id\n  WHERE pg.status = 'pendente'::text;"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT part.id AS participacao_id,\n    a.id AS aluno_id,\n    a.nome AS aluno,\n    a.telefone,\n    g.id AS grupo_id,\n    g.nome AS grupo,\n    part.entrou_em,\n    part.status AS status_participacao\n   FROM participacoes_grupo part\n     JOIN alunos a ON a.id = part.aluno_id\n     JOIN grupos_whatsapp g ON g.id = part.grupo_id\n  WHERE part.status = 'remocao_pendente'::text;"
+  },
+  {
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "relkind": "v",
+    "owner": "postgres",
+    "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+    "relrowsecurity": false,
+    "relforcerowsecurity": false,
+    "reloptions": [
+      "security_invoker=true"
+    ],
+    "viewdef": " SELECT ( SELECT count(*) AS count\n           FROM vw_pagamentos_pendentes) AS pagamentos_pendentes,\n    ( SELECT count(*) AS count\n           FROM vw_matriculas_solicitadas) AS matriculas_solicitadas,\n    ( SELECT count(*) AS count\n           FROM vw_acessos_proximos_vencimento) AS acessos_vencendo_em_7_dias,\n    ( SELECT count(*) AS count\n           FROM vw_acessos_vencidos) AS acessos_vencidos,\n    ( SELECT count(*) AS count\n           FROM vw_remocoes_pendentes) AS remocoes_pendentes;"
+  }
+]
