@@ -13,3 +13,6 @@ Executar mutacaoCredencialEtapa14, retomadaMutacaoEtapa14, recuperacaoCriacaoEta
 Inventariar consultas Appsmith, substituir JDBC postgres por RPC autenticada, testar paridade admin/operador e logout. Código dos widgets ainda não recuperado. Não retirar datasource prematuramente. Revisar erros brutos persistidos e logs restantes.
 ## Critério de encerramento
 Relatório com commit, ambiente, resultados reais e skips; nenhum segredo. Não liberar INTEGRACAO até aceite. Migrations divergentes documentadas, reparo de histórico pendente.
+
+## Complemento final
+Executar também teste_positivas_rpc_comerciais.sql com usuario_fixture de administrador e operador. Conferir pagamentos aprovados sem matrícula (2) e sem pago_em (1), sem correção automática. CI: consultas de status e runs PR do commit 772ccca retornaram vazias; verificar diretamente Actions, incluindo push. Controle de integração revisado: origem loopback exata, publishable key, rejeição de quatro variáveis privilegiadas, sessão não persistente; não constitui validação de todas as variáveis dos workers. Registrar resultados e falhas em uma única entrega.
