@@ -248,7 +248,59 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
       has_function_privilege('service_role','public.gerar_notificacoes_automaticas()','EXECUTE') AS servico,
       pg_get_userbyid(proowner) AS dono, proconfig AS config, prosecdef AS definer
       FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure`)
-    assert.deepEqual(acl,{schema_privado:false,anon:false,autenticado:false,servico:true,dono:'postgres',config:['search_path=""'],definer:true})
+    assert.deepEqual(acl,{schema_privado:false,anon:false,autenticado:false,servico:true,dono:'magika_executor_notificacoes',config:['search_path=""'],definer:true})
+  }
+  // Papel exclusivo do laboratorio: sem login, sem bypass e sem privilegios destrutivos.
+  const executor='magika_executor_notificacoes'
+  await sql(`CREATE ROLE ${executor} NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+    GRANT USAGE ON SCHEMA public,magika_private TO ${executor};
+    GRANT EXECUTE ON FUNCTION public.processar_acessos_vencidos(),
+      magika_private.antecedencia_notificacao_futura(text,integer),
+      magika_private.modelo_notificacao_bot_unico(text),
+      magika_private.renderizar_notificacao_futura(text,text,text,text,text,text,timestamptz),
+      magika_private.crm_validar_modelo_mensagem(text) TO ${executor};`)
+  const leitura={
+    alunos:'id,nome', cursos:'id,nome', matriculas:'id,curso_id', turmas:'id,nome,curso_id',
+    grupos_whatsapp:'id,nome,turma_id', bots:'id,ativo,habilitado_operacao',
+    configuracoes_notificacoes:'bot_id,tipo_notificacao,mensagem,antecedencia_dias,ativo',
+    periodos_acesso:'id,aluno_id,grupo_id,matricula_id,status,termina_em',
+    participacoes_grupo:'id,aluno_id,grupo_id,status',
+    notificacoes:'chave_evento', operacoes_grupo_whatsapp:'aluno_id,grupo_id,acao,status'
+  }
+  for(const [tabela,colunas] of Object.entries(leitura)) {
+    await sql(`GRANT SELECT (${colunas}) ON public.${tabela} TO ${executor};
+      CREATE POLICY etapa15_executor_leitura ON public.${tabela} FOR SELECT TO ${executor} USING (true)`)
+  }
+  for(const tabela of ['periodos_acesso','participacoes_grupo']) {
+    const filtro=tabela==='periodos_acesso'?"status='ativo' AND termina_em<=now()":"status='membro'"
+    const novo=tabela==='periodos_acesso'?"status='vencido'":"status='remocao_pendente'"
+    await sql(`GRANT UPDATE (status) ON public.${tabela} TO ${executor};
+      CREATE POLICY etapa15_executor_atualizacao ON public.${tabela} FOR UPDATE TO ${executor} USING (${filtro}) WITH CHECK (${novo})`)
+  }
+  for(const [tabela,colunas,filtro] of [
+    ['notificacoes','aluno_id,grupo_id,periodo_acesso_id,tipo,canal,status,chave_evento,mensagem,dados,agendada_para',"canal='whatsapp' AND status='pendente' AND tipo IN ('acesso_proximo_vencimento','acesso_vencido','remocao_pendente')"],
+    ['operacoes_grupo_whatsapp','pagamento_id,matricula_id,aluno_id,grupo_id,acao,status,agendada_para',"acao='remover' AND status='pendente' AND pagamento_id IS NULL AND matricula_id IS NULL"]
+  ]) {
+    await sql(`GRANT INSERT (${colunas}) ON public.${tabela} TO ${executor};
+      CREATE POLICY etapa15_executor_insercao ON public.${tabela} FOR INSERT TO ${executor} WITH CHECK (${filtro})`)
+  }
+  await sql(`GRANT CREATE ON SCHEMA public TO ${executor};
+    ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO ${executor};
+    REVOKE CREATE ON SCHEMA public FROM ${executor}`)
+  const {rows:[papel]}=await sql("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname=$1",[executor])
+  assert.ok(papel && Object.values(papel).every(v=>v===false))
+  const {rows:[destrutivos]}=await sql(`SELECT count(*)::int AS total FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname IN ('public','magika_private') AND c.relkind IN ('r','p')
+    AND has_table_privilege($1,c.oid,'DELETE,TRUNCATE')`,[executor])
+  assert.equal(destrutivos.total,0)
+  for(const consulta of ['SELECT * FROM public.pagamentos','SELECT * FROM magika_private.usuarios_perfis',
+    'SELECT telefone FROM public.alunos','UPDATE public.periodos_acesso SET termina_em=now()',
+    'DELETE FROM public.notificacoes','TRUNCATE public.notificacoes']) {
+    await assert.rejects(como(client,executor,null,()=>sql(consulta)),{code:'42501'})
+  }
+  for(const role of ['anon','authenticated','service_role']) {
+    const {rows:[membro]}=await sql("SELECT pg_has_role($1,$2,'MEMBER') AS permitido",[role,executor])
+    assert.equal(membro.permitido,false)
   }
   await sql('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER')
   await verificarNotificacoes()
@@ -266,6 +318,7 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     const {rows:[a]} = await sql("INSERT INTO public.alunos(nome,telefone) VALUES ('Aluno notificacao ACL','+558170000992') RETURNING id")
     const {rows:[g]} = await sql("INSERT INTO public.grupos_whatsapp(nome) VALUES ('Grupo notificacao ACL') RETURNING id")
     const {rows:periodos} = await sql("INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em) SELECT $1,$2,now()-interval '1 day',now()+n*interval '1 day' FROM unnest(ARRAY[1,4]) n RETURNING id,termina_em",[a.id,g.id])
+    const {rows:[vencido]}=await sql("INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em) VALUES ($1,$2,now()-interval '3 days',now()-interval '1 day') RETURNING id",[a.id,g.id])
     await sql('SET LOCAL ROLE service_role')
     await sql('SELECT * FROM public.gerar_notificacoes_automaticas()')
     await sql('SELECT * FROM public.gerar_notificacoes_automaticas()')
@@ -278,6 +331,10 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     const {rows:segundas} = await sql("SELECT mensagem FROM public.notificacoes WHERE aluno_id=$1 AND tipo='acesso_proximo_vencimento' ORDER BY mensagem",[a.id])
     assert.equal(segundas.length,2)
     assert.ok(segundas.some(x=>x.mensagem.includes('está próximo do vencimento')))
+    const {rows:[estado]}=await sql("SELECT status FROM public.periodos_acesso WHERE id=$1",[vencido.id])
+    assert.equal(estado.status,'vencido')
+    const {rows:[aviso]}=await sql("SELECT count(*)::int AS total FROM public.notificacoes WHERE periodo_acesso_id=$1 AND tipo='acesso_vencido'",[vencido.id])
+    assert.equal(aviso.total,1)
     console.log('OK notificacoes: consumidor service_role, modelo, antecedencia, fallback e idempotencia')
   } finally { await sql('ROLLBACK') }
   await sql('BEGIN')
