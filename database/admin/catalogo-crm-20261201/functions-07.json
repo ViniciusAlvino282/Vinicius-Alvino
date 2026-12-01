@@ -1,0 +1,66 @@
+[
+  {
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_curso_salvar_mvp(p_dados jsonb)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_id uuid; v_nome text; v_formato text; v_descricao text; v_slug text; v_horas int; v_categoria uuid;\nbegin\n if (select auth.uid()) is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador')\n then raise exception 'Acesso negado' using errcode='42501'; end if;\n if p_dados is null or jsonb_typeof(p_dados)<>'object' then raise exception 'Dados invalidos'; end if;\n v_nome := nullif(btrim(p_dados->>'nome'),'');\n if v_nome is null or length(v_nome)>180 then raise exception 'Nome obrigatorio (max 180)'; end if;\n v_formato := coalesce(nullif(p_dados->>'formato',''),'turma');\n if v_formato not in ('gravado','turma','hibrido') then raise exception 'Formato invalido'; end if;\n v_descricao := p_dados->>'descricao';\n v_slug := nullif(lower(btrim(p_dados->>'slug')),'');\n if v_slug is not null and v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'Slug invalido'; end if;\n v_horas := nullif(p_dados->>'carga_horaria_minutos','')::int;\n if v_horas is not null and v_horas<=0 then raise exception 'Carga horaria invalida'; end if;\n v_categoria := nullif(p_dados->>'categoria_id','')::uuid;\n v_id := nullif(p_dados->>'id','')::uuid;\n if v_id is null then\n  insert into public.cursos(nome,descricao,formato,subtitulo,descricao_curta,slug,carga_horaria_minutos,categoria_id,status_publicacao)\n  values (v_nome,v_descricao,v_formato,p_dados->>'subtitulo',p_dados->>'descricao_curta',v_slug,v_horas,v_categoria,'rascunho')\n  returning id into v_id;\n else\n  update public.cursos set nome=v_nome,descricao=v_descricao,formato=v_formato,\n   subtitulo=p_dados->>'subtitulo',descricao_curta=p_dados->>'descricao_curta',slug=v_slug,\n   carga_horaria_minutos=v_horas,categoria_id=v_categoria,updated_at=now()\n  where id=v_id and status_publicacao<>'arquivado';\n  if not found then raise exception 'Curso nao encontrado ou arquivado'; end if;\n end if;\n return v_id;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_cursos_listar_mvp()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n if (select auth.uid()) is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador')\n then raise exception 'Acesso negado' using errcode='42501'; end if;\n return coalesce(\n  (select jsonb_agg(to_jsonb(c) order by c.nome) from public.cursos c),\n  '[]'::jsonb\n );\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_dashboard_relatorios()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_perfil text;\n  v_result jsonb;\nbegin\n  if auth.uid() is null then\n    raise exception 'Acesso negado' using errcode = '42501';\n  end if;\n  v_perfil := magika_private.perfil();\n  if coalesce(v_perfil,'') not in ('administrador','operador') then\n    raise exception 'Acesso negado' using errcode = '42501';\n  end if;\n  select pg_catalog.jsonb_build_object(\n    'perfil',v_perfil,\n    'gerado_em',pg_catalog.now(),\n    'matriculas_por_curso',(\n      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(\n        'curso',x.nome,'total',x.total,'ativas',x.ativas) order by x.total desc,x.nome),'[]'::jsonb)\n      from (\n        select c.nome,pg_catalog.count(m.id)::integer as total,\n          pg_catalog.count(m.id) filter(where m.status='ativa')::integer as ativas\n        from public.cursos c\n        left join public.matriculas m on m.curso_id=c.id\n        group by c.id,c.nome\n        order by total desc,c.nome\n        limit 12\n      ) x\n    ),\n    'matriculas_mensais',(\n      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(\n        'mes',pg_catalog.to_char(periodo.mes,'YYYY-MM'),\n        'total',coalesce(qtd.total,0)) order by periodo.mes),'[]'::jsonb)\n      from pg_catalog.generate_series(\n        pg_catalog.date_trunc('month',pg_catalog.now() at time zone 'America/Sao_Paulo') - interval '5 months',\n        pg_catalog.date_trunc('month',pg_catalog.now() at time zone 'America/Sao_Paulo'),\n        interval '1 month'\n      ) periodo(mes)\n      left join (\n        select pg_catalog.date_trunc('month',coalesce(m.data_matricula::timestamp,m.created_at at time zone 'America/Sao_Paulo')) mes,\n               pg_catalog.count(*)::integer total\n        from public.matriculas m\n        group by 1\n      ) qtd on qtd.mes=periodo.mes\n    ),\n    'pagamentos_mensais',(\n      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(\n        'mes',pg_catalog.to_char(periodo.mes,'YYYY-MM'),\n        'valor_brl',coalesce(qtd.valor_brl,0),\n        'quantidade',coalesce(qtd.quantidade,0)) order by periodo.mes),'[]'::jsonb)\n      from pg_catalog.generate_series(\n        pg_catalog.date_trunc('month',pg_catalog.now() at time zone 'America/Sao_Paulo') - interval '5 months',\n        pg_catalog.date_trunc('month',pg_catalog.now() at time zone 'America/Sao_Paulo'),\n        interval '1 month'\n      ) periodo(mes)\n      left join (\n        select pg_catalog.date_trunc('month',coalesce(p.pago_em,p.comprado_em,p.created_at) at time zone 'America/Sao_Paulo') mes,\n          pg_catalog.sum(p.valor) as valor_brl,pg_catalog.count(*)::integer quantidade\n        from public.pagamentos p\n        where p.status='aprovado' and p.moeda='BRL'\n        group by 1\n      ) qtd on qtd.mes=periodo.mes\n    ),\n    'acessos_a_vencer',(\n      select pg_catalog.jsonb_build_object(\n        'ate_7_dias',pg_catalog.count(*) filter (where p.termina_em<=pg_catalog.now()+interval '7 days'),\n        'ate_15_dias',pg_catalog.count(*) filter (where p.termina_em<=pg_catalog.now()+interval '15 days'),\n        'ate_30_dias',pg_catalog.count(*) filter (where p.termina_em<=pg_catalog.now()+interval '30 days'))\n      from public.periodos_acesso p\n      where p.status='ativo' and p.termina_em>pg_catalog.now()\n    ),\n    'operacoes_whatsapp',(\n      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(\n        'status',x.status,'total',x.total) order by x.status),'[]'::jsonb)\n      from (select coalesce(o.status,'nao_informado') status,pg_catalog.count(*)::integer total\n        from public.operacoes_grupo_whatsapp o group by 1) x\n    ),\n    'notificacoes',(\n      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(\n        'status',x.status,'total',x.total) order by x.status),'[]'::jsonb)\n      from (select coalesce(n.status,'nao_informado') status,pg_catalog.count(*)::integer total\n        from public.notificacoes n group by 1) x\n    )\n  ) into v_result;\n  return v_result;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_dashboard_snapshot()\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  select magika_private.crm_dashboard_snapshot()\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_decidir_reinicio_bot(p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'')<>'administrador' then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n if p_solicitacao_id is null or p_aprovar is null then\n  raise exception 'Parâmetros obrigatórios' using errcode='22023';\n end if;\n update magika_private.solicitacoes_reinicio_bot\n set status=case when p_aprovar then 'aprovada' else 'rejeitada' end,\n     decidido_por=auth.uid(),decisao_em=now(),motivo_decisao=nullif(btrim(p_justificativa),'')\n where id=p_solicitacao_id and status='pendente_aprovacao'\n returning jsonb_build_object('id',id,'status',status,'decisao_em',decisao_em) into v;\n if v is null then raise exception 'Solicitação não pendente ou não encontrada' using errcode='P0002'; end if;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_historico_modelo_mensagem(p_configuracao_id uuid, p_limite integer DEFAULT 30)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  select magika_private.crm_historico_modelo_mensagem(p_configuracao_id, p_limite);\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_listar_bots()\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_listar_bots() $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_listar_notificacoes_configuradas(p_bot_id uuid)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_listar_notificacoes_configuradas(p_bot_id) $function$\n"
+  }
+]
