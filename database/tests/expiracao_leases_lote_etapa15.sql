@@ -51,7 +51,7 @@ BEGIN
           RAISE EXCEPTION 'Estado misto alterado: %',ac;
         END IF;
       ELSE
-        IF estado.status IS DISTINCT FROM CASE WHEN caso=1 THEN 'pendente' ELSE 'indeterminada' END
+        IF estado.status IS DISTINCT FROM (CASE WHEN caso=1 THEN 'pendente' ELSE 'indeterminada' END)
           OR estado.worker_id IS NOT NULL OR estado.lease_token IS NOT NULL OR estado.lease_expires_at IS NOT NULL THEN
           RAISE EXCEPTION 'Expiracao em lote divergente: %, caso %, status %',ac,caso,estado.status;
         END IF;
