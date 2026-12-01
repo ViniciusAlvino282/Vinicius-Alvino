@@ -1,0 +1,35 @@
+{
+  "source": "edd2cddb2490f284569863fd33e77b47426df506",
+  "server": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "paths": [
+    "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+    "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+    "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+    "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql"
+  ],
+  "before": {
+    "schema": "9e346fc16c719a6d0095d17eae92e85f8924306b67f3a492c7525698c462fd1e",
+    "data": "d35161640ce9f0a826f05c072b36a175bce4360a7093671466b0ad8990095ae3"
+  },
+  "checkpoint": {
+    "schema": "7dc612bb3d0cc88166cac539d8621dcf9e7ff725021d8f646e2e6ac28105bdb8",
+    "data": "d35161640ce9f0a826f05c072b36a175bce4360a7093671466b0ad8990095ae3"
+  },
+  "deployed": {
+    "schema": "c0a78c20778bfdd0fc06acfd4fcdd503089941c9ab28a234d5d052ec6c4c5e23",
+    "data": "17616763689c7f83efbe4b9818bbec67908a8b0d4030a1a03184a0c1e11d7eac"
+  },
+  "tests": [
+    "criacao_grupo_whatsapp",
+    "concessoes_grupos_whatsapp",
+    "fixtures_concorrencia_local",
+    "reentrada_token_criacao_grupo_local",
+    "criacao_multipla_local"
+  ],
+  "interruptedStep": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+  "interruptionSqlstate": "22012",
+  "resumedFrom": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+  "compensationMatchesBackup": true,
+  "restoredBackupMatches": true,
+  "compensationBlockedWithNewRows": true
+}

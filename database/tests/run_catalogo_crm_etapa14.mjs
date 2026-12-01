@@ -210,6 +210,13 @@ try {
   await client.connect()
   await restaurar(client)
   await comparar(client)
+  if (process.argv[2] === '--ensaiar-reversao') {
+    if (!process.argv[3]) throw new Error('Informe o arquivo de saída do ensaio.')
+    await client.end()
+    client = undefined
+    const { ensaiarReversao } = await import('../admin/etapa15/ensaiar-reversao.mjs')
+    ensaiarReversao({ docker, container, database, output: process.argv[3] })
+  } else {
   const psql = (input,args=[]) => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
     '-v','ON_ERROR_STOP=1',...args],input)
   const tabelasAdicionais = []
@@ -255,6 +262,7 @@ try {
     })
   } finally { await controle.end() }
   console.log('Sessoes do ensaio encerradas e clones de medicao removidos.')
+  }
 } finally {
   try { await client?.end() } finally { if (iniciado) docker(['stop',container]) }
 }

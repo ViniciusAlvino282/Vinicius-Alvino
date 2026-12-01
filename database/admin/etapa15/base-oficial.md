@@ -41,4 +41,18 @@ Cinco arquivos de verificação passaram nessa sequência, além dos contratos d
 - **Após commit, antes de uso dos novos objetos.** Preparar uma migration compensatória com o catálogo capturado imediatamente antes da janela. A ordem inversa restaura as rotinas de reserva, as rotinas de renovação e seus privilégios, remove o helper de fuso após verificar dependências, retira trigger, rotinas e tabela de criação múltipla se a tabela estiver vazia e sem dependências externas, e restaura a rotina de início de criação. Verificar novamente grants, RLS e filas. O catálogo versionado de 01/12 é referência de teste. As definições capturadas do alvo governam a reversão.
 - **Após gravações ou consumo das operações.** Preservar as linhas e reconciliar operações, reservas e pagamentos antes de qualquer compensação. Preferir correção incremental que conserve os registros criados. Se for necessária recuperação de backup, restaurar primeiro em instância isolada, medir perdas desde a cópia e revisar a reconciliação antes de uma decisão sobre troca do ambiente.
 
-A reversão acima é um plano para ensaio futuro. Nesta adoção, os bancos descartáveis foram removidos após os testes. Nenhuma restauração de produção foi executada. A `main`, o Supabase remoto e seu histórico permanecem preservados. Nenhum teste utilizou WhatsApp real.
+## Evidência do ensaio de implantação e reversão
+
+O ensaio usou PostgreSQL descartável reconstituído do catálogo oficial, com dados sintéticos. A [evidência](evidencia-reversao.json) registra os hashes dos dumps de esquema e dados e a ordem executada.
+
+- A primeira migration foi comprometida. Uma falha induzida antes do commit da segunda interrompeu a sessão, e os hashes continuaram iguais aos do estado após a primeira. A retomada começou na segunda migration e terminou com os cinco arquivos de verificação aprovados.
+- Antes de gravar participantes, a compensação desfez o delta e recuperou os hashes iniciais de esquema e dados. Em outra cópia, a mesma compensação recusou a reversão após a gravação de um participante sintético. Os hashes dessa cópia permaneceram iguais aos de antes da tentativa.
+- A cópia de segurança gerada antes da primeira migration foi restaurada separadamente. Os hashes de esquema e dados também coincidiram com os originais.
+
+```powershell
+node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao database/admin/etapa15/evidencia-reversao.json
+```
+
+Antes de qualquer implantação, ainda é necessário comparar o ambiente vigente com a base, confirmar a recuperabilidade do backup desse ambiente e ensaiar o delta efetivo caso haja divergência. A compensação após uso real exige reconciliação dos registros. A comprovação da sequência histórica integral continua condicionada à recuperação da base anterior a `20261115000058`.
+
+A `main`, o Supabase remoto e seu histórico permanecem preservados. Nenhum teste utilizou WhatsApp real. `INTEGRACAO` continua bloqueada.
