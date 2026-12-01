@@ -1,0 +1,66 @@
+[
+  {
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_atualizar_usuario_acesso(p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare atual magika_private.usuarios_perfis%rowtype; v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'')<>'administrador' then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n if p_usuario_id is null or p_usuario_id=auth.uid() or\n    p_perfil is null or p_perfil not in ('administrador','operador') or p_ativo is null or\n    p_justificativa is null or char_length(btrim(p_justificativa)) not between 10 and 500 then\n  raise exception 'Parâmetros inválidos ou alteração de perfil próprio proibida' using errcode='22023';\n end if;\n -- Serializar mudanças administrativas e evitar remoção do último administrador.\n perform pg_catalog.pg_advisory_xact_lock(991027011);\n select * into atual from magika_private.usuarios_perfis where usuario_id=p_usuario_id for update;\n if not found then raise exception 'Usuário não encontrado' using errcode='P0002'; end if;\n if atual.perfil='administrador' and atual.ativo and\n    (p_perfil<>'administrador' or not p_ativo) and\n    (select count(*) from magika_private.usuarios_perfis where perfil='administrador' and ativo)<=1 then\n  raise exception 'Não é permitido desativar o último administrador' using errcode='42501';\n end if;\n update magika_private.usuarios_perfis\n set perfil=p_perfil,ativo=p_ativo,updated_at=now()\n where usuario_id=p_usuario_id;\n insert into magika_private.auditoria_acessos(\n  administrador_id,usuario_alvo_id,perfil_anterior,perfil_novo,ativo_anterior,ativo_novo,justificativa)\n values(auth.uid(),p_usuario_id,atual.perfil,p_perfil,atual.ativo,p_ativo,btrim(p_justificativa));\n select jsonb_build_object('usuario_id',p_usuario_id,'perfil',p_perfil,'ativo',p_ativo) into v;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_cadastrar_bot(p_nome text, p_telefone text)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_cadastrar_bot(p_nome,p_telefone) $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_auditoria_acessos()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'')<>'administrador' then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into v\n from(\n  select a.created_at,'usuarios_perfis'::text tabela,\n    ('ALTERAR PERFIL: '||a.perfil_anterior||' → '||a.perfil_novo) as operacao,\n    a.administrador_id as usuario_id,a.usuario_alvo_id as alvo_id\n  from magika_private.auditoria_acessos a\n  union all\n  select p.alterado_em,'preferencias_usuario',\n    ('PREFERÊNCIAS: '||p.tema_novo||' / '||p.fonte_nova),\n    p.usuario_id,p.usuario_id\n  from magika_private.auditoria_preferencias_usuario p\n )x;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_auditoria_configuracoes()\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_consultar_auditoria_configuracoes() $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_configuracoes_bot(p_bot_id uuid)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_consultar_configuracoes_bot(p_bot_id) $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_configuracoes_sistema()\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_consultar_configuracoes_sistema() $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_meu_perfil()\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_consultar_meu_perfil() $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_consultar_minhas_sessoes()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) into v from(\n  select s.created_at,s.updated_at,s.not_after,s.aal::text as nivel_autenticacao\n  from auth.sessions s where s.user_id=auth.uid()\n  order by s.updated_at desc limit 20\n )x;\n return v;\nend $function$\n"
+  }
+]
