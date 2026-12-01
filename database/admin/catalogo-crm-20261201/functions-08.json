@@ -1,0 +1,66 @@
+[
+  {
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_listar_solicitacoes_reinicio_bot(p_limite integer DEFAULT 50)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n if p_limite is null or p_limite < 1 or p_limite>100 then\n  raise exception 'Limite inválido' using errcode='22023';\n end if;\n select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) into v from (\n  select s.id,s.bot_id,b.nome as bot,s.status,s.justificativa,s.created_at,\n    s.decisao_em,s.motivo_decisao,s.solicitante_id,s.decidido_por\n  from magika_private.solicitacoes_reinicio_bot s\n  join public.bots b on b.id=s.bot_id\n  where magika_private.perfil()='administrador' or s.solicitante_id=auth.uid()\n  order by s.created_at desc limit p_limite\n )t;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_listar_usuarios_acesso()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'')<>'administrador' then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) into v from (\n   select p.usuario_id, u.email, p.perfil,p.ativo,p.updated_at\n   from magika_private.usuarios_perfis p join auth.users u on u.id=p.usuario_id\n   order by u.email limit 200\n )x;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_previsualizar_modelo_mensagem(p_mensagem text, p_variaveis jsonb DEFAULT '{}'::jsonb)\n RETURNS text\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  select magika_private.crm_previsualizar_modelo_mensagem(p_mensagem, p_variaveis);\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_salvar_configuracao_notificacao(p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select magika_private.crm_salvar_configuracao_notificacao(p_bot_id,p_tipo,p_mensagem,p_antecedencia) $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_salvar_preferencias_pessoais(p_tema text, p_tamanho_fonte text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n if p_tema is null or p_tema not in ('claro','escuro') or\n    p_tamanho_fonte is null or p_tamanho_fonte not in ('normal','grande','extra_grande') then\n  raise exception 'Preferências inválidas' using errcode='22023';\n end if;\n insert into magika_private.preferencias_usuario(usuario_id,tema,tamanho_fonte)\n values(auth.uid(),p_tema,p_tamanho_fonte)\n on conflict(usuario_id) do update set tema=excluded.tema,tamanho_fonte=excluded.tamanho_fonte,updated_at=now()\n where (magika_private.preferencias_usuario.tema,magika_private.preferencias_usuario.tamanho_fonte)\n is distinct from (excluded.tema,excluded.tamanho_fonte);\n return public.crm_consultar_preferencias_pessoais();\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.crm_solicitar_reinicio_bot(p_bot_id uuid, p_justificativa text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v jsonb;\nbegin\n if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then\n  raise exception 'Acesso negado' using errcode='42501';\n end if;\n if p_bot_id is null or p_justificativa is null or char_length(btrim(p_justificativa)) not between 10 and 500 then\n  raise exception 'Informe bot e justificativa entre 10 e 500 caracteres' using errcode='22023';\n end if;\n insert into magika_private.solicitacoes_reinicio_bot(bot_id,solicitante_id,justificativa)\n values(p_bot_id,auth.uid(),btrim(p_justificativa))\n returning jsonb_build_object('id',id,'bot_id',bot_id,'status',status,'created_at',created_at) into v;\n return v;\nend $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.finalizar_operacao_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb DEFAULT '{}'::jsonb, p_reagendar_em_segundos integer DEFAULT 60)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_atualizadas integer;\n  v_erro text;\n  v_evento jsonb;\nbegin\n  if p_status not in ('falha','indeterminada') then\n    raise exception 'Status final inválido; use falha ou indeterminada.';\n  end if;\n\n  if p_status = 'falha'\n     and (p_reagendar_em_segundos is null\n          or p_reagendar_em_segundos < 0\n          or p_reagendar_em_segundos > 86400) then\n    raise exception 'Intervalo de reagendamento inválido.';\n  end if;\n\n  v_erro := left(coalesce(p_erro, 'Falha sem descrição.'), 2000);\n\n  v_evento := jsonb_build_object(\n    'registrada_em', pg_catalog.now(),\n    'status', p_status,\n    'erro', v_erro,\n    'resultado', coalesce(p_resultado, '{}'::jsonb)\n  );\n\n  update public.operacoes_grupo_whatsapp\n  set status = p_status,\n      ultimo_erro = v_erro,\n      resultado =\n        (case\n          when pg_catalog.jsonb_typeof(resultado) = 'object'\n            then resultado\n          else jsonb_build_object('resultado_anterior', resultado)\n        end)\n        || jsonb_build_object(\n          'finalizacoes',\n          (case\n            when pg_catalog.jsonb_typeof(resultado->'finalizacoes') = 'array'\n              then resultado->'finalizacoes'\n            else '[]'::jsonb\n          end) || jsonb_build_array(v_evento)\n        ),\n      agendada_para = case\n        when p_status = 'falha'\n          then pg_catalog.now() + pg_catalog.make_interval(secs => p_reagendar_em_segundos)\n        else agendada_para\n      end,\n      worker_id = null,\n      lease_token = null,\n      lease_expires_at = null,\n      updated_at = pg_catalog.now()\n  where id = p_operacao_id\n    and status = 'processando'\n    and worker_id = p_worker_id\n    and lease_token = p_lease_token\n    and lease_expires_at > pg_catalog.now();\n\n  get diagnostics v_atualizadas = row_count;\n\n  if v_atualizadas = 0 then\n    raise exception 'Lease inválido, expirado ou operação não está em processamento.';\n  end if;\n\n  return true;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.finalizar_remocao_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb DEFAULT '{}'::jsonb, p_reagendar_em_segundos integer DEFAULT 300)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_atualizadas integer;\n  v_erro text;\n  v_evento jsonb;\nbegin\n  if p_status not in ('falha','indeterminada') then\n    raise exception 'Status final inválido; use falha ou indeterminada.';\n  end if;\n  if p_status = 'falha'\n     and (p_reagendar_em_segundos is null\n       or p_reagendar_em_segundos < 0\n       or p_reagendar_em_segundos > 86400) then\n    raise exception 'Intervalo de reagendamento inválido.';\n  end if;\n\n  v_erro := left(coalesce(p_erro, 'Falha sem descrição.'), 2000);\n  v_evento := pg_catalog.jsonb_build_object(\n    'registrada_em', pg_catalog.now(),\n    'status', p_status,\n    'erro', v_erro,\n    'resultado', coalesce(p_resultado, '{}'::jsonb)\n  );\n\n  update public.operacoes_grupo_whatsapp\n  set status = p_status,\n      ultimo_erro = v_erro,\n      resultado =\n        (case\n          when pg_catalog.jsonb_typeof(resultado) = 'object'\n            then resultado\n          else pg_catalog.jsonb_build_object('resultado_anterior', resultado)\n        end)\n        || pg_catalog.jsonb_build_object(\n          'finalizacoes',\n          (case\n            when pg_catalog.jsonb_typeof(resultado->'finalizacoes') = 'array'\n              then resultado->'finalizacoes'\n            else '[]'::jsonb\n          end) || pg_catalog.jsonb_build_array(v_evento)\n        ),\n      agendada_para = case\n        when p_status = 'falha'\n        then pg_catalog.now()\n          + pg_catalog.make_interval(secs => p_reagendar_em_segundos)\n        else agendada_para\n      end,\n      worker_id = null,\n      lease_token = null,\n      lease_expires_at = null,\n      updated_at = pg_catalog.now()\n  where id = p_operacao_id\n    and acao = 'remover'\n    and status = 'processando'\n    and worker_id = p_worker_id\n    and lease_token = p_lease_token\n    and lease_expires_at > pg_catalog.now();\n\n  get diagnostics v_atualizadas = row_count;\n  if v_atualizadas = 0 then\n    raise exception 'Lease inválido, expirado ou operação de remoção não está em processamento.';\n  end if;\n\n  return true;\nend;\n$function$\n"
+  }
+]
