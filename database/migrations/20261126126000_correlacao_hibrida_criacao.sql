@@ -57,6 +57,8 @@ begin
   end if;
   return new;
 end $$;
+-- Funcao exclusiva de trigger: nao conceder EXECUTE por heranca de PUBLIC.
+revoke execute on function public.proteger_correlacao_criacao_whatsapp() from public, anon, authenticated;
 create trigger proteger_correlacao_criacao_whatsapp before update
   on public.operacoes_criacao_grupo_whatsapp for each row execute function public.proteger_correlacao_criacao_whatsapp();
 
