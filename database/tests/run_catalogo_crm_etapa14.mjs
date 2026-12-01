@@ -191,6 +191,40 @@ async function comparar(client) {
   console.log('Equivalência estrutural confirmada nos campos exportados.')
 }
 
+// Restricoes persistem entre conexoes somente dentro do container descartavel.
+async function aplicarAclCombinada(client, psql, database) {
+  assert.match(database, /^magika_concorrencia_[a-f0-9]{10}$/)
+  const {rows:[identidade]} = await client.query('SELECT current_database() AS banco, current_user AS papel')
+  assert.deepEqual(identidade,{banco:database,papel:'postgres'})
+  const {rows:tabelas} = await client.query(`SELECT c.oid::regclass::text AS alvo FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname IN ('public','magika_private') AND c.relkind IN ('r','p')
+    AND has_table_privilege('service_role',c.oid,'TRUNCATE') ORDER BY 1`)
+  assert.equal(tabelas.length,18)
+  const arquivos = ['ensaio-revogacao-truncate','ensaio-revogacao-execute-privado']
+  const scripts = arquivos.map(n => readFileSync(new URL('../admin/etapa15/'+n+'.sql',import.meta.url),'utf8'))
+  // Reutiliza exatamente os ensaios aprovados, sem alterar seus arquivos ou a base remota.
+  for (const script of scripts) {
+    assert.match(script,/ROLLBACK;\s*$/)
+    psql(script.replace(/ROLLBACK;\s*$/, 'COMMIT;'))
+  }
+  const assinaturas = [...scripts[1].matchAll(/'(magika_private\.[^']+\([^']*\))'/g)].map(m=>m[1])
+  assert.equal(new Set(assinaturas).size,9)
+  const verificar = async () => {
+    for (const {alvo} of tabelas) {
+      const {rows:[r]} = await client.query("SELECT has_table_privilege('service_role',$1,'TRUNCATE') AS permitido",[alvo])
+      assert.equal(r.permitido,false,'TRUNCATE voltou: '+alvo)
+    }
+    for (const assinatura of assinaturas) {
+      const {rows:[r]} = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') AS permitido",[assinatura])
+      assert.equal(r.permitido,false,'EXECUTE anon voltou: '+assinatura)
+    }
+    console.log('ACL combinada vigente: 18 TRUNCATE e 9 EXECUTE anon bloqueados')
+  }
+  await verificar()
+  return verificar
+}
+
 const container = 'magika-catalogo-'+randomBytes(5).toString('hex')
 const database = 'magika_concorrencia_'+randomBytes(5).toString('hex')
 let iniciado = false
@@ -219,8 +253,18 @@ try {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
     const { ensaiarCandidato, ensaiarAcl } = await import('./ensaiar_candidato_workers_etapa15.mjs')
-    if (process.argv[2] === '--ensaiar-acl-base') await ensaiarAcl(psql,()=>comparar(client))
-    else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
+    if (process.argv[2] === '--ensaiar-acl-base') {
+      await ensaiarAcl(psql,()=>comparar(client))
+      const verificarAcl = await aplicarAclCombinada(client,psql,database)
+      await homologarContratos(client,connectionString,psql)
+      await verificarAcl()
+      console.log('Contratos CRM executados sob ACL combinada no laboratorio descartavel.')
+    } else if (process.argv[2] === '--ensaiar-workers-candidato') {
+      const verificarAcl = await aplicarAclCombinada(client,psql,database)
+      await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2),verificarAcl})
+      await verificarAcl()
+      console.log('Contratos candidatos dos workers executados sob ACL combinada.')
+    } else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
   } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
