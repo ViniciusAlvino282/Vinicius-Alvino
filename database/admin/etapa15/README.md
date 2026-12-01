@@ -61,3 +61,32 @@ docker stop magika-etapa15-pg
 3. Fixar a regra de negócio para vínculos inativos e grupos com vínculo canônico. Se o catálogo vigente exigir correção, preparar uma migration incremental em revisão e repetir os testes de concessão, renovação, reentrada e concorrência. A implantação exige sequência reproduzível, regressão aprovada e revisão do plano.
 
 A auditoria preservou a `main` e usou somente leitura no Supabase. Nenhum teste usou WhatsApp real. `INTEGRACAO` continua bloqueada.
+
+## Validação incremental a partir do catálogo
+
+O painel do Supabase indicou que o projeto está no plano gratuito, sem backups agendados ou recuperação pontual disponível. A cópia local mais antiga encontrada continua sendo o snapshot de 17/11/2026. O catálogo estrutural já validado de 01/12 foi escolhido como base para o ensaio incremental em PostgreSQL descartável.
+
+A [avaliação por arquivo](avaliacao-catalogo.json) executou cada uma das 45 migrations em uma cópia nova do catálogo restaurado. O comparativo usou os dumps de esquema e de dados da cópia, sem linhas reais de negócio. Um arquivo não produziu alteração observável, 17 alteraram a cópia e 27 pararam no primeiro erro. Os erros incluem constraint duplicada e dependências de colunas, funções e schemas ausentes. Uma alteração observada em uma cópia isolada é evidência de efeito. A necessidade de incluí-la na sequência foi decidida pelos testes de comportamento.
+
+Reproduza a avaliação a partir da raiz do repositório, com Docker e dependências Node instaladas.
+
+```powershell
+node database/tests/run_catalogo_crm_etapa14.mjs --avaliar-migrations database/admin/etapa15/avaliacao-catalogo.json
+```
+
+O runner reconstrói e compara o catálogo antes dos ensaios. Ele testa a base original, duas variantes de criação, a sequência de criação e renovação e as omissões individuais. Os testes usam fixtures locais. O resultado não autoriza aplicar migrations em produção ou promover o modo `INTEGRACAO`. A reprodução das 58 migrations desde a origem continua dependente da base histórica.
+
+### Sequência selecionada para o laboratório
+
+| Ordem | Versão | Comportamento coberto |
+| --- | --- | --- |
+| 1 | `20261120120000` | Recusa reentrada com o mesmo token depois do início da criação. |
+| 2 | `20261120121000` | Cria a tabela de participantes e as rotinas de criação múltipla. |
+| 3 | `20261126120000` | Restringe a renovação ao grupo contratado e resolve o fuso pelo vínculo operacional. |
+| 4 | `20261126121000` | Retém o token do titular em chamadas que apenas consultam uma reserva já ocupada. |
+
+Os cinco arquivos de verificação passaram na sequência selecionada, incluindo criação individual, criação múltipla, reentrada e concessões. A base original falhou em três desses arquivos. A remoção de `20261126122000` e `20261126123000` preservou o resultado no recorte executado. As duas versões ficam fora da sequência candidata. O arquivo de evidência registra a ordem de aplicação e os resultados de cada omissão.
+
+A regressão SQL completa da branch foi repetida no snapshot legado e executou os 63 arquivos com sucesso. A suíte JavaScript teve 183 aprovações, duas verificações opcionais puladas e zero falhas. A suíte legada cobre um caminho de instalação separado. Os cinco arquivos da comparação acima foram executados diretamente na base derivada do catálogo.
+
+Os contratos do CRM passaram sobre a sequência selecionada, incluindo a concorrência administrativa com a correção em revisão e os testes de RLS e de privilégios. A primeira execução do contrato estrutural ainda esperava as 30 tabelas originais. O teste atualizado exige a tabela de participantes pelo nome, RLS ativo nas 31 tabelas e ausência de privilégios diretos de tabela para `anon`, `authenticated` e `service_role` na nova tabela. A execução padrão do contrato continua exigindo as 30 tabelas do catálogo inicial.

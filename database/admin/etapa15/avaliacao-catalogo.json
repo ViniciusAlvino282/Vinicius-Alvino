@@ -1,0 +1,891 @@
+{
+  "base": "7f818849ee773f5c7c64e4349439debec5ec01f9",
+  "schema": "9e346fc16c719a6d0095d17eae92e85f8924306b67f3a492c7525698c462fd1e",
+  "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+  "migrations": [
+    {
+      "path": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:54: ERROR:  42710: constraint \"operacoes_grupo_whatsapp_tipo_concessao_check\" for relation \"operacoes_grupo_whatsapp\" already exists"
+    },
+    {
+      "path": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+      "status": "altera_base",
+      "schema": "658eef152b82d31df6dbe7be76611f2270db519eb760b2e3f384806dce8e7e86",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 54,
+      "addedLines": 105,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261116231000_index_periodo_origem.sql",
+      "status": "sem_alteracao",
+      "schema": "9e346fc16c719a6d0095d17eae92e85f8924306b67f3a492c7525698c462fd1e",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 0,
+      "addedLines": 0,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+      "status": "altera_base",
+      "schema": "90b2894b2b723b1681a420e5242be82424783d3af6f3d94f5e2300bdf0561116",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 75,
+      "addedLines": 114,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+      "status": "altera_base",
+      "schema": "6f84bfd3bf010093ee0b81e13db28db61def636aa6a2a0afec15e563b6c486c0",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 33,
+      "addedLines": 100,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+      "status": "altera_base",
+      "schema": "76e6411ece5398d1c77c4d8117c73cfbf30097a3d58340094987071c7a6db6c5",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 119,
+      "addedLines": 258,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "status": "altera_base",
+      "schema": "d183d70ca3da7cfb844ce73864d01193309bdb5cfdf80f55d1a16a4cf41167fc",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 515,
+      "addedLines": 598,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "status": "altera_base",
+      "schema": "d21aab49a31c355518d5c2a5b4990826931f411e7d7704634f9724a63ac1e50f",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 561,
+      "addedLines": 781,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+      "status": "altera_base",
+      "schema": "9bc26f13c131d93a09acf5a84cf30e791e4e582f042fa7dcfaf3147691b6ebc4",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 353,
+      "addedLines": 433,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "status": "altera_base",
+      "schema": "7dc612bb3d0cc88166cac539d8621dcf9e7ff725021d8f646e2e6ac28105bdb8",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 1,
+      "addedLines": 14,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "status": "altera_base",
+      "schema": "3e0ba074069209d1635b7fce2fdeaa7d4dd4bab94f5fd50e27253f581424ad15",
+      "data": "4eac67bd20c3f55fa7259135dfb8826004f6cd3ba57b3c89c8b6a57cad6aac05",
+      "removedLines": 0,
+      "addedLines": 304,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.confirmar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb) RETURNS text",
+        "ALTER FUNCTION public.confirmar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb) OWNER TO postgres;",
+        "CREATE FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) RETURNS TABLE(aluno_id uuid, matricula_id uuid, pagamento_id uuid, jid text, pago_em timestamp with time zone)",
+        "ALTER FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) OWNER TO postgres;",
+        "CREATE FUNCTION public.proteger_criacao_grupo_multipla() RETURNS trigger",
+        "ALTER FUNCTION public.proteger_criacao_grupo_multipla() OWNER TO postgres;",
+        "CREATE FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) RETURNS text",
+        "ALTER FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) OWNER TO postgres;",
+        "CREATE FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) RETURNS jsonb",
+        "ALTER FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) OWNER TO postgres;",
+        "CREATE TABLE public.participantes_criacao_grupo_whatsapp (",
+        "ALTER TABLE public.participantes_criacao_grupo_whatsapp OWNER TO postgres;",
+        "ALTER TABLE ONLY public.participantes_criacao_grupo_whatsapp",
+        "CREATE TRIGGER proteger_criacao_grupo_multipla BEFORE UPDATE ON public.operacoes_criacao_grupo_whatsapp FOR EACH ROW EXECUTE FUNCTION public.proteger_criacao_grupo_multipla();",
+        "ALTER TABLE public.participantes_criacao_grupo_whatsapp ENABLE ROW LEVEL SECURITY;",
+        "REVOKE ALL ON FUNCTION public.confirmar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.confirmar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.proteger_criacao_grupo_multipla() FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "status": "altera_base",
+      "schema": "da6106b9671bac940a2ff07297d528ea7d7dc4583666c9f499e32c4616a26a0c",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 343,
+      "addedLines": 397,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.fuso_renovacao_grupo_whatsapp(p_grupo uuid, p_produto uuid) RETURNS text",
+        "ALTER FUNCTION public.fuso_renovacao_grupo_whatsapp(p_grupo uuid, p_produto uuid) OWNER TO postgres;",
+        "REVOKE ALL ON FUNCTION public.fuso_renovacao_grupo_whatsapp(p_grupo uuid, p_produto uuid) FROM PUBLIC;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "status": "altera_base",
+      "schema": "f42cb84163dee8ba3ff0ac36f4cdde000f732a4d143dd704a68f85d723eeaffa",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 79,
+      "addedLines": 183,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) RETURNS jsonb",
+        "ALTER FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) OWNER TO postgres;",
+        "GRANT ALL ON FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) TO anon;",
+        "GRANT ALL ON FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.reservar_criacao_grupo_whatsapp_multipla(p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer, p_max_participantes integer) TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "status": "altera_base",
+      "schema": "cc7848d7b1b85ca1436d9890c327ca9980f08f9cfe9306053f389e4af5727c60",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 169,
+      "addedLines": 235,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "status": "altera_base",
+      "schema": "d7302d02a488037e0c9e07ec2cfe034a8ba6c3567ab01e4ad15530ed76e4fac1",
+      "data": "c5c60aabe522d4ada03b57fab514d302d3759d8a860e81d745766af25c203c2e",
+      "removedLines": 452,
+      "addedLines": 672,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.bloquear_renovacao_whatsapp(p_operacao_id uuid, p_motivo text) RETURNS void",
+        "ALTER FUNCTION public.bloquear_renovacao_whatsapp(p_operacao_id uuid, p_motivo text) OWNER TO postgres;",
+        "CREATE FUNCTION public.calcular_renovacao_whatsapp(p_operacao public.operacoes_grupo_whatsapp) RETURNS jsonb",
+        "ALTER FUNCTION public.calcular_renovacao_whatsapp(p_operacao public.operacoes_grupo_whatsapp) OWNER TO postgres;",
+        "CREATE FUNCTION public.validar_renovacao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid) RETURNS jsonb",
+        "ALTER FUNCTION public.validar_renovacao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid) OWNER TO postgres;",
+        "REVOKE ALL ON FUNCTION public.bloquear_renovacao_whatsapp(p_operacao_id uuid, p_motivo text) FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.calcular_renovacao_whatsapp(p_operacao public.operacoes_grupo_whatsapp) FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.validar_renovacao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.validar_renovacao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid) TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "status": "altera_base",
+      "schema": "9393e437eeb67b0dffebc24df061f95a01048d310896e5000c264b9731baf083",
+      "data": "30b91e1db89102b7f275f8d9a1321f871c80d4bbb2f9c7e2409a439a05e27182",
+      "removedLines": 444,
+      "addedLines": 543,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.elegibilidade_primeira_concessao(p_turma uuid) RETURNS TABLE(aluno_id uuid, matricula_id uuid, pagamento_id uuid, grupo_contratado uuid, telefone text, pago_em timestamp with time zone, inicio_em timestamp with time zone, fuso_horario text, duracao_dias integer)",
+        "ALTER FUNCTION public.elegibilidade_primeira_concessao(p_turma uuid) OWNER TO postgres;",
+        "CREATE FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) RETURNS TABLE(aluno_id uuid, matricula_id uuid, pagamento_id uuid, jid text, pago_em timestamp with time zone)",
+        "ALTER FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) OWNER TO postgres;",
+        "CREATE FUNCTION public.pn_cadastrado_elegivel(p_telefone text) RETURNS text",
+        "ALTER FUNCTION public.pn_cadastrado_elegivel(p_telefone text) OWNER TO postgres;",
+        "CREATE FUNCTION public.primeira_concessao_operacional(p_operacao public.operacoes_grupo_whatsapp) RETURNS TABLE(inicio_em timestamp with time zone, fuso_horario text, duracao_dias integer)",
+        "ALTER FUNCTION public.primeira_concessao_operacional(p_operacao public.operacoes_grupo_whatsapp) OWNER TO postgres;",
+        "CREATE FUNCTION public.revalidar_jid_criacao_individual() RETURNS trigger",
+        "ALTER FUNCTION public.revalidar_jid_criacao_individual() OWNER TO postgres;",
+        "CREATE FUNCTION public.validar_primeira_concessao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_jid text) RETURNS jsonb",
+        "ALTER FUNCTION public.validar_primeira_concessao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_jid text) OWNER TO postgres;",
+        "CREATE TRIGGER revalidar_jid_criacao_individual BEFORE UPDATE OF chamada_externa_iniciada_em ON public.operacoes_criacao_grupo_whatsapp FOR EACH ROW EXECUTE FUNCTION public.revalidar_jid_criacao_individual();",
+        "REVOKE ALL ON FUNCTION public.elegibilidade_primeira_concessao(p_turma uuid) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) TO anon;",
+        "GRANT ALL ON FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.elegiveis_criacao_grupo_multipla(p_turma uuid) TO service_role;",
+        "REVOKE ALL ON FUNCTION public.pn_cadastrado_elegivel(p_telefone text) FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.primeira_concessao_operacional(p_operacao public.operacoes_grupo_whatsapp) FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.revalidar_jid_criacao_individual() FROM PUBLIC;",
+        "REVOKE ALL ON FUNCTION public.validar_primeira_concessao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_jid text) FROM PUBLIC;",
+        "GRANT ALL ON FUNCTION public.validar_primeira_concessao_antes_mutacao_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_jid text) TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:107: ERROR:  42883: function public.primeira_concessao_operacional(public.operacoes_grupo_whatsapp) does not exist"
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:152: ERROR:  42P01: relation \"public.participantes_criacao_grupo_whatsapp\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:6: ERROR:  42883: function public.proteger_correlacao_criacao_whatsapp() does not exist"
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:137: ERROR:  42883: function public.primeira_concessao_operacional(public.operacoes_grupo_whatsapp) does not exist"
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:36: ERROR:  42883: function public.proteger_correlacao_criacao_whatsapp() does not exist"
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:21: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "status": "altera_base",
+      "schema": "864dbb9fedd1d591ac13454dc9df610bd9800ac49e22ca24441b6f686974c0a4",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 96,
+      "addedLines": 205,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.registrar_conflito_pagamento_whatsapp() RETURNS trigger",
+        "ALTER FUNCTION public.registrar_conflito_pagamento_whatsapp() OWNER TO postgres;",
+        "GRANT ALL ON FUNCTION public.registrar_conflito_pagamento_whatsapp() TO anon;",
+        "GRANT ALL ON FUNCTION public.registrar_conflito_pagamento_whatsapp() TO authenticated;",
+        "GRANT ALL ON FUNCTION public.registrar_conflito_pagamento_whatsapp() TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:331: ERROR:  42703: column o.execucao_integracao_id does not exist"
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:8: ERROR:  42703: column \"execucao_integracao_id\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "status": "altera_base",
+      "schema": "971882587810adce75625da051913a08585572de2bcd9335066a7c9bbda32d18",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 106,
+      "addedLines": 175,
+      "changedDeclarations": []
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:7: ERROR:  42703: column \"execucao_integracao_id\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:26: ERROR:  42P01: missing FROM-clause entry for table \"p_operacao\""
+    },
+    {
+      "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:34: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:172: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:11: ERROR:  42703: column \"execucao_integracao_id\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:157: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:240: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:89: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+      "status": "altera_base",
+      "schema": "f02b299324533bbd38ed0b202247a3eff6eed7396ba6a93b24a87d2fcd4da811",
+      "data": "b322b3c1e60f04f83836fb194f2b3f32ba9778bed996178f914674ae43035440",
+      "removedLines": 83,
+      "addedLines": 370,
+      "changedDeclarations": [
+        "CREATE FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) RETURNS text",
+        "ALTER FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) OWNER TO postgres;",
+        "CREATE FUNCTION public.reconciliar_inclusao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb DEFAULT '{}'::jsonb, p_observacao text DEFAULT NULL::text) RETURNS text",
+        "ALTER FUNCTION public.reconciliar_inclusao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) OWNER TO postgres;",
+        "CREATE FUNCTION public.reconciliar_remocao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb DEFAULT '{}'::jsonb, p_observacao text DEFAULT NULL::text) RETURNS text",
+        "ALTER FUNCTION public.reconciliar_remocao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) OWNER TO postgres;",
+        "CREATE FUNCTION public.recuperar_jid_criacao_whatsapp(p_operacao_id uuid, p_executor_id uuid, p_ambiente text, p_journal jsonb, p_triagem jsonb) RETURNS text",
+        "ALTER FUNCTION public.recuperar_jid_criacao_whatsapp(p_operacao_id uuid, p_executor_id uuid, p_ambiente text, p_journal jsonb, p_triagem jsonb) OWNER TO postgres;",
+        "GRANT ALL ON FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) TO anon;",
+        "GRANT ALL ON FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.reconciliar_criacao_grupo_whatsapp_multipla(p_operacao_id uuid, p_resultado jsonb) TO service_role;",
+        "GRANT ALL ON FUNCTION public.reconciliar_inclusao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO anon;",
+        "GRANT ALL ON FUNCTION public.reconciliar_inclusao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.reconciliar_inclusao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO service_role;",
+        "GRANT ALL ON FUNCTION public.reconciliar_remocao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO anon;",
+        "GRANT ALL ON FUNCTION public.reconciliar_remocao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.reconciliar_remocao_grupo_whatsapp_legado(p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text) TO service_role;",
+        "GRANT ALL ON FUNCTION public.recuperar_jid_criacao_whatsapp(p_operacao_id uuid, p_executor_id uuid, p_ambiente text, p_journal jsonb, p_triagem jsonb) TO anon;",
+        "GRANT ALL ON FUNCTION public.recuperar_jid_criacao_whatsapp(p_operacao_id uuid, p_executor_id uuid, p_ambiente text, p_journal jsonb, p_triagem jsonb) TO authenticated;",
+        "GRANT ALL ON FUNCTION public.recuperar_jid_criacao_whatsapp(p_operacao_id uuid, p_executor_id uuid, p_ambiente text, p_journal jsonb, p_triagem jsonb) TO service_role;"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:10: ERROR:  42703: column \"execucao_integracao_id\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:7: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:18: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:118: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:247: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:165: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:37: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:60: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:6: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "status": "erro",
+      "error": "psql:<stdin>:7: ERROR:  3F000: schema \"integracao_privada\" does not exist"
+    }
+  ],
+  "candidate": [
+    {
+      "label": "catalogo",
+      "applied": [],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:642: ERROR:  P0001: FALHA: renovacao indevida no controle generico_sem_grupo."
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:84: ERROR:  P0001: P1: reentrada com mesmo token foi autorizada"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:54: ERROR:  42883: function public.reservar_criacao_grupo_whatsapp_multipla(uuid, uuid, integer, integer) does not exist"
+        }
+      ]
+    },
+    {
+      "label": "criacao_inicial",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:642: ERROR:  P0001: FALHA: renovacao indevida no controle generico_sem_grupo."
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:252: ERROR:  P0001: Segunda reserva multipla deve retornar estado sem credencial do titular"
+        }
+      ]
+    },
+    {
+      "label": "criacao",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:642: ERROR:  P0001: FALHA: renovacao indevida no controle generico_sem_grupo."
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "label": "criacao_e_renovacao",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261120120000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:84: ERROR:  P0001: P1: reentrada com mesmo token foi autorizada"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:252: ERROR:  P0001: Esperada autorizacao unica da chamada"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261120121000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:54: ERROR:  42883: function public.elegiveis_criacao_grupo_multipla(uuid) does not exist"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261126121000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:252: ERROR:  P0001: Segunda reserva multipla deve retornar estado sem credencial do titular"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261126120000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:642: ERROR:  42883: function public.fuso_renovacao_grupo_whatsapp(uuid, uuid) does not exist"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "erro",
+          "error": "psql:<stdin>:135: ERROR:  42883: function public.fuso_renovacao_grupo_whatsapp(uuid, uuid) does not exist"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261126122000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "label": "sem_20261126123000",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "label": "selecionada",
+      "applied": [
+        {
+          "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+          "status": "ok"
+        }
+      ],
+      "regression": [
+        {
+          "path": "database/tests/criacao_grupo_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/concessoes_grupos_whatsapp.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/fixtures_concorrencia_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/reentrada_token_criacao_grupo_local.sql",
+          "status": "ok"
+        },
+        {
+          "path": "database/tests/criacao_multipla_local.sql",
+          "status": "ok"
+        }
+      ]
+    }
+  ],
+  "selected": [
+    "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+    "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+    "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+    "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql"
+  ]
+}

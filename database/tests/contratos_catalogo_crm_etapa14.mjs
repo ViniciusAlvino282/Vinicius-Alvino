@@ -64,14 +64,28 @@ async function concorrencia(a,connectionString,esperado,{repetivel=false}={}) {
   } catch (erro) { await a.query('ROLLBACK'); throw erro }
 }
 
-async function praticarAcl(client) {
+async function praticarAcl(client, tabelasAdicionais) {
   const {rows} = await client.query(`SELECT count(*) FILTER (WHERE c.relrowsecurity)::int ativos,
     count(*) FILTER (WHERE c.relforcerowsecurity)::int forcas,count(*)::int tabelas,
     count(*) FILTER (WHERE has_table_privilege('anon',c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN')
       OR has_table_privilege('authenticated',c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN'))::int concessoes
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE c.relkind='r' AND n.nspname IN ('public','magika_private');`)
-  assert.deepEqual(rows[0],{ativos:30,forcas:0,tabelas:30,concessoes:0})
+  const total = 30 + tabelasAdicionais.length
+  assert.deepEqual(rows[0],{ativos:total,forcas:0,tabelas:total,concessoes:0})
+  for (const tabela of tabelasAdicionais) {
+    const {rows:[extra]} = await client.query(
+      "SELECT relkind FROM pg_class WHERE oid = to_regclass($1)", [tabela],
+    )
+    assert.equal(extra?.relkind,'r')
+    for (const role of ['anon','authenticated','service_role']) {
+      const {rows:[acl]} = await client.query(
+        "SELECT has_table_privilege($1,$2,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN') AS acesso",
+        [role,tabela],
+      )
+      assert.equal(acl.acesso,false)
+    }
+  }
   for (const role of ['anon','authenticated']) {
     await assert.rejects(como(client,role,operador,()=>client.query('SELECT 1 FROM public.pagamentos')), {code:'42501'})
     await assert.rejects(como(client,role,operador,()=>client.query('SELECT 1 FROM magika_private.usuarios_perfis')), {code:'42501'})
@@ -105,7 +119,7 @@ async function praticarAcl(client) {
   }
 }
 
-export async function homologarContratos(client,connectionString,psql) {
+export async function homologarContratos(client,connectionString,psql,{tabelasAdicionais=[]}={}) {
   const sql = (consulta,args)=>client.query(consulta,args)
   await sql(`INSERT INTO auth.users(id) SELECT unnest($1::uuid[])`,[ids])
   await sql(`INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo)
@@ -195,6 +209,6 @@ export async function homologarContratos(client,connectionString,psql) {
     has_function_privilege('authenticated','magika_private.crm_alterar_modelo_ativo(uuid,boolean)','execute') AS autenticado_alterar,
     has_function_privilege('authenticated','magika_private.auditar_preferencias_usuario()','execute') AS autenticado_auditar`)
   assert.deepEqual(acl,{anon_alterar:false,autenticado_alterar:true,autenticado_auditar:false})
-  await praticarAcl(client)
+  await praticarAcl(client,tabelasAdicionais)
   console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
 }

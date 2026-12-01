@@ -212,7 +212,24 @@ try {
   await comparar(client)
   const psql = (input,args=[]) => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
     '-v','ON_ERROR_STOP=1',...args],input)
-  await homologarContratos(client,connectionString,psql)
+  const tabelasAdicionais = []
+  if (process.argv[2] === '--avaliar-migrations') {
+    if (!process.argv[3]) throw new Error('Informe o arquivo de saída da avaliação.')
+    await client.end()
+    client = undefined
+    const { avaliarMigrations } = await import('../admin/etapa15/avaliar-migrations.mjs')
+    const selecionadas = await avaliarMigrations({
+      Client, connectionString, database, nome, docker, container, output: process.argv[3],
+    })
+    for (const path of selecionadas) psql(readFileSync(new URL('../../'+path,import.meta.url),'utf8'))
+    if (selecionadas.some(path=>path.includes('/20261120121000_'))) {
+      tabelasAdicionais.push('public.participantes_criacao_grupo_whatsapp')
+    }
+    console.log('Sequência selecionada para os contratos CRM:', selecionadas)
+    client = new Client({connectionString,statement_timeout:30000})
+    await client.connect()
+  }
+  await homologarContratos(client,connectionString,psql,{tabelasAdicionais})
   const amostras = await prepararIndices(client)
   const {rows:[sessoes]} = await client.query("SELECT count(*)::int AS outras FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()")
   assert.equal(sessoes.outras,0)
