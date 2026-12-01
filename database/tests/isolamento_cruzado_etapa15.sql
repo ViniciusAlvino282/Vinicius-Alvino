@@ -6,9 +6,7 @@ DECLARE
  executor_a uuid:=gen_random_uuid(); executor_b uuid:=gen_random_uuid();
  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid();
  recibo_a jsonb; recibo_b jsonb; reserva jsonb; op uuid; lease uuid; antes jsonb; depois jsonb;
- chamada text;
  estado_antes jsonb; estado_depois jsonb;
- inclusao uuid; remocao uuid; alvo uuid;
 BEGIN
  IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$'
  OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname='integracao_bloqueada') THEN
@@ -42,8 +40,6 @@ BEGIN
   'periodos',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.id),'[]'::jsonb) FROM public.periodos_acesso p),
   'participacoes',(SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY to_jsonb(p)::text),'[]'::jsonb) FROM public.participacoes_grupo p)
  ) INTO estado_antes;
- SELECT id INTO inclusao FROM public.operacoes_grupo_whatsapp WHERE execucao_integracao_id=a AND acao='adicionar' ORDER BY id LIMIT 1;
- SELECT id INTO remocao FROM public.operacoes_grupo_whatsapp WHERE execucao_integracao_id=a AND acao='remover' ORDER BY id LIMIT 1;
  SET LOCAL ROLE magika_integracao;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',executor_b,'role','magika_integracao')::text,true);
  IF public.marcar_inicio_criacao_grupo_whatsapp_integracao(a,op,worker,lease) IS DISTINCT FROM false THEN RAISE EXCEPTION 'Lease de outro executor aceito'; END IF;
@@ -57,14 +53,11 @@ BEGIN
   RAISE EXCEPTION 'Execucao sem autorizacao aceita';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',admin_b,'role','magika_integracao')::text,true);
- FOREACH chamada IN ARRAY ARRAY['reconciliar_criacao_integracao','reconciliar_inclusao_integracao','reconciliar_remocao_integracao'] LOOP
-  BEGIN
-   alvo:=CASE chamada WHEN 'reconciliar_inclusao_integracao' THEN coalesce(inclusao,op)
-        WHEN 'reconciliar_remocao_integracao' THEN coalesce(remocao,op) ELSE op END;
-   EXECUTE format('SELECT public.%I($1,$2,$3)',chamada) USING a,alvo,gen_random_uuid();
-   RAISE EXCEPTION 'Administrador nao titular aceito: %',chamada;
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
- END LOOP;
+ -- Inclusão e remoção são verificadas na composição com operações e provas próprias.
+ BEGIN
+  PERFORM public.reconciliar_criacao_integracao(a,op,gen_random_uuid());
+  RAISE EXCEPTION 'Administrador nao titular aceito na criacao';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RESET ROLE;
  SELECT to_jsonb(o) INTO STRICT depois FROM public.operacoes_criacao_grupo_whatsapp o WHERE id=op;
  IF antes IS DISTINCT FROM depois THEN RAISE EXCEPTION 'Negativas alteraram operacao'; END IF;
