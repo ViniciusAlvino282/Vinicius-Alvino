@@ -20,13 +20,8 @@ export const migrations = [
  '20261126127000_protege_jid_insercao_criacao',
  '20261126128000_restringe_reinsercao_vigencia_efetiva'
 ]
-export function sqlAtomico(sql, falha = false) {
- const inicio = /^\s*begin\s*;/i.test(sql)
- const fim = /commit\s*;\s*$/i.test(sql)
- assert.equal(inicio,fim,'Limites transacionais inesperados')
- const corpo = inicio ? sql.replace(/^\s*begin\s*;/i,'').replace(/commit\s*;\s*$/i,'') : sql
- return 'BEGIN;\n'+corpo+'\n'+(falha ? 'SELECT 1/0;\n' : '')+'COMMIT;\n'
-}
+export { sqlAtomico } from './sql_atomico_etapa15.mjs'
+import { sqlAtomico } from './sql_atomico_etapa15.mjs'
 const ler = path => readFileSync(new URL(path,base),'utf8')
 const executar = (psql,path) => { console.log('INICIO '+path); psql(ler(path)); console.log('OK '+path) }
 
