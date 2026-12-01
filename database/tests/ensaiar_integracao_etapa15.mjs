@@ -21,6 +21,7 @@ export async function ensaiarIntegracao({client,psql,container,database,modo}){
  if(modo==='integracao-identidade'){
   psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
   await auditarPapeisIntegracao(client)
+  psql(ler('database/tests/autorizacao_integracao_catalogo_etapa15.sql'))
   return
  }
  if(modo==='integracao-revogacao'){
