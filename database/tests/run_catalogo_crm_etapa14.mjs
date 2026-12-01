@@ -215,7 +215,7 @@ async function aplicarAclCombinada(client, psql, database) {
     AND has_table_privilege('service_role',c.oid,'DELETE') ORDER BY 1`)
   assert.deepEqual(deleteAntes.rows,tabelas)
   const scriptDelete = scripts[0].replaceAll('TRUNCATE','DELETE')
-    .replace("ARRAY['SELECT','INSERT','UPDATE','DELETE','DELETE','REFERENCES','TRIGGER']",
+    .replaceAll("ARRAY['SELECT','INSERT','UPDATE','DELETE','DELETE','REFERENCES','TRIGGER']",
       "ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']")
   assert.ok(scriptDelete.includes("ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']"))
   psql(scriptDelete.replace(/ROLLBACK;\s*$/, 'COMMIT;'))
