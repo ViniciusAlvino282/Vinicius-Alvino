@@ -1,0 +1,4 @@
+# CI 86b3e9b e novos testes — Etapa 15
+Run 46757382029: 10/11 modos, workers candidato falhou, contratos e composicao aprovados.
+Artefatos 15543794988,15546425687,15544869335: SHA-256 verificados localmente. Logs dos dois modos de integracao confirmam INICIO/OK proposta-isolamento-consultas-crm.sql. Workers: expiracao_lease_local aprovado; expiracao_leases_lote_etapa15 falhou na sintaxe antes de executar os cenarios.
+Correcoes publicadas 00c28f1 (CASE), 9e3cce1 (fixture reinsercao com periodo vencido). Teste academico 8007771, runner 5829b61: tres escopos, oito entidades por escopo, duas identidades CRM, listagem, dashboard, relatorio, conteudo e negativas de edicao/publicacao/cadastro, FK cruzada e snapshot de tres tabelas. Ainda sem CI verificada para estes commits. Teste financeiro com valores e limpeza entre escopos, positivas de escrita, demais FKs e consumidores de views pendentes. Sem deploy nem alteracao de main, Supabase remoto ou WhatsApp real.
