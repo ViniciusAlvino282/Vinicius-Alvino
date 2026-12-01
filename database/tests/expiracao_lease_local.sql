@@ -188,8 +188,8 @@ begin
 end $$;
 rollback to savepoint antes_filtro_inclusao;
 
--- Inclusao e remocao nao persistem um marcador de inicio externo neste contrato.
--- A mesma protecao conservadora deve valer com lease vencido nas duas filas.
+-- Inclusao conserva a regra conservadora; remocao distingue inicio externo persistido.
+-- A inclusao indeterminada impede nova reivindicacao da remocao antes da chamada.
 do $$
 declare
   aluno constant uuid := '11111111-1111-4111-8111-111111111102';
@@ -220,6 +220,26 @@ begin
   if exists (select 1 from public.reivindicar_inclusao_especifica_grupo_whatsapp(worker_b, inclusao, 30))
      or exists (select 1 from public.reivindicar_remocao_especifica_grupo_whatsapp(worker_b, remocao, 30)) then
     raise exception 'Inclusao/remocao: lease vencido nao pode ser reivindicado';
+  end if;
+
+  if not exists (
+    select 1 from public.operacoes_grupo_whatsapp
+    where id = remocao and status = 'pendente'
+      and chamada_externa_iniciada_em is null
+      and worker_id is null and lease_token is null and lease_expires_at is null
+  ) then
+    raise exception 'Remocao antes da chamada: esperada pendencia sem lease';
+  end if;
+
+  -- Fixture de uma remocao que ja iniciou a chamada antes da expiracao.
+  update public.operacoes_grupo_whatsapp
+  set status = 'processando', worker_id = worker_a,
+      lease_token = gen_random_uuid(), lease_expires_at = now() - interval '1 second',
+      chamada_externa_iniciada_em = now() - interval '2 seconds'
+  where id = remocao;
+
+  if exists (select 1 from public.reivindicar_remocao_especifica_grupo_whatsapp(worker_b, remocao, 30)) then
+    raise exception 'Remocao apos inicio externo nao pode ser reivindicada';
   end if;
 
   if (select count(*) from public.operacoes_grupo_whatsapp
