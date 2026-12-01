@@ -6,7 +6,7 @@ export async function verificarContratosIntegracao(client){
  assert.equal(new Set(contratos.map(c=>c.nome)).size,31)
  for(const c of contratos){
   const {rows}=await client.query(`SELECT p.oid::regprocedure::text AS assinatura,
-    p.proargnames[1:p.pronargs] AS argumentos, ARRAY(SELECT p.proargnames[i] FROM generate_subscripts(p.proargmodes,1) AS s(i) WHERE p.proargmodes[i] IN ('o','b','t') ORDER BY i) AS colunas, ARRAY(SELECT format_type(p.proallargtypes[i],NULL) FROM generate_subscripts(p.proargmodes,1) AS s(i) WHERE p.proargmodes[i] IN ('o','b','t') ORDER BY i) AS tipos_colunas, pg_get_function_result(p.oid) AS retorno, p.proretset AS conjunto, p.pronargs-p.pronargdefaults AS obrigatorios,
+    p.proargnames[1:p.pronargs] AS argumentos, ARRAY(SELECT format_type(p.proargtypes[i],NULL) FROM generate_series(0,p.pronargs-1) AS s(i) ORDER BY i) AS tipos_entrada, ARRAY(SELECT p.proargnames[i] FROM generate_subscripts(p.proargmodes,1) AS s(i) WHERE p.proargmodes[i] IN ('o','b','t') ORDER BY i) AS colunas, ARRAY(SELECT format_type(p.proallargtypes[i],NULL) FROM generate_subscripts(p.proargmodes,1) AS s(i) WHERE p.proargmodes[i] IN ('o','b','t') ORDER BY i) AS tipos_colunas, pg_get_function_result(p.oid) AS retorno, p.proretset AS conjunto, p.pronargs-p.pronargdefaults AS obrigatorios,
     has_function_privilege('magika_integracao',p.oid,'EXECUTE') AS permitido,
     has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('service_role',p.oid,'EXECUTE') AS indevido
     FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
@@ -15,6 +15,10 @@ export async function verificarContratosIntegracao(client){
     r.argumentos.slice(0,r.obrigatorios).every(a=>c.args.includes(a)))
   assert.equal(candidatos.length,1,'Contrato ausente ou ambiguo: '+c.nome)
   const candidato=candidatos[0]
+  assert.equal(rows.length,1,'Sobrecarga inesperada: '+c.nome)
+  assert.deepEqual(candidato.argumentos,c.entrada.map(e=>e.nome),'Ordem e nomes de entrada: '+c.nome)
+  assert.deepEqual(candidato.tipos_entrada,c.entrada.map(e=>e.tipo),'Tipos de entrada: '+c.nome)
+  assert.equal(candidato.obrigatorios,c.entrada.filter(e=>!e.opcional).length,'Obrigatoriedade: '+c.nome)
   if(c.retorno==='table') {
    assert.equal(candidato.conjunto,true,'Retorno nao tabular: '+c.nome)
    assert.match(candidato.retorno,/^TABLE\(/i,'Retorno nao tabular: '+c.nome)
@@ -27,7 +31,7 @@ export async function verificarContratosIntegracao(client){
   assert.equal(candidatos[0].permitido,true,'Sem EXECUTE: '+c.nome)
   assert.equal(candidatos[0].indevido,false,'EXECUTE indevido: '+c.nome)
  }
- console.log('OK 31 contratos: argumentos obrigatorios, resolucao e ACL')
+ console.log('OK 31 contratos: tipos, ordem, obrigatoriedade, retorno e ACL')
 }
 export async function auditarPapeisIntegracao(client){
  const {rows}=await client.query(`SELECT rolname,rolcanlogin,rolinherit,rolsuper,rolbypassrls,rolcreaterole,rolcreatedb,rolreplication
