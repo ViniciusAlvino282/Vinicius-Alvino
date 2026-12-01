@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -89,11 +90,25 @@ async function negativasAutorizacao(client) {
  console.log('OK 18 negativas de execução por papéis não operacionais')
 }
 
-export async function ensaiarCandidato({client,connectionString,psql}) {
+export async function ensaiarCandidato({client,connectionString,psql,container,database,modo='ensaiar-workers-candidato'}) {
  for(const nome of migrations) executar(psql,'database/migrations/'+nome+'.sql')
  await verificarContratosWorkers(client,{modo:'candidato'})
  console.log('OK nove contratos candidatos: assinatura, retorno e ACL')
  await negativasAutorizacao(client)
+ const concorrencias = {
+  'concorrencia-renovacao': ['renovacoes_sobreposicao_fixture','run_renovacoes_consolidadas_concorrencia'],
+  'concorrencia-compensacao': ['renovacoes_sobreposicao_fixture','run_autorizacao_compensacao_concorrencia'],
+  'concorrencia-correlacao': ['fixtures_concorrencia_local','run_correlacao_concorrencia']
+ }
+ if (Object.hasOwn(concorrencias,modo)) {
+  const [fixture,script] = concorrencias[modo]
+  executar(psql,'database/tests/'+fixture+'.sql')
+  const resultado = spawnSync(process.execPath,['database/tests/'+script+'.mjs',database,container],{stdio:'inherit',timeout:180000})
+  if(resultado.error) throw resultado.error
+  assert.equal(resultado.status,0,'Concorrência falhou: '+modo)
+  return
+ }
+ assert.equal(modo,'ensaiar-workers-candidato')
  for(const nome of ['fixtures_concorrencia_local','expiracao_lease_local','reentrada_token_criacao_grupo_local','criacao_multipla_local','correlacao_hibrida_criacao','renovacoes_sobreposicao_fixture','renovacoes_consolidadas','autorizacao_compensacao_whatsapp']) {
   executar(psql,'database/tests/'+nome+'.sql')
  }
