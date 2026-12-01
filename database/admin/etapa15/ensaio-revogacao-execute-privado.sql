@@ -1,0 +1,38 @@
+-- Proposta reversível para PostgreSQL descartável. Não é migration.
+-- Isola o privilégio de anon, mantendo os acessos efetivos atuais dos consumidores.
+-- Uma redução adicional dos grants de authenticated/service_role exige inventário completo.
+BEGIN;
+DO $$
+DECLARE f record;
+DECLARE assinaturas text[] := ARRAY[
+ 'magika_private.antecedencia_notificacao_futura(text,integer)',
+ 'magika_private.auditar_preferencias_usuario()',
+ 'magika_private.crm_alterar_modelo_ativo(uuid,boolean)',
+ 'magika_private.crm_historico_modelo_mensagem(uuid,integer)',
+ 'magika_private.crm_previsualizar_modelo_mensagem(text,jsonb)',
+ 'magika_private.crm_validar_modelo_mensagem(text)',
+ 'magika_private.modelo_notificacao_bot_unico(text)',
+ 'magika_private.renderizar_notificacao_futura(text,text,text,text,text,text,timestamp with time zone)',
+ 'magika_private.validar_vinculo_conteudo_mvp()'
+];
+DECLARE assinatura text;
+DECLARE oid_f oid;
+DECLARE papel text;
+DECLARE acesso boolean;
+BEGIN
+ FOREACH assinatura IN ARRAY assinaturas LOOP
+  oid_f := to_regprocedure(assinatura);
+  IF oid_f IS NULL THEN RAISE EXCEPTION 'Assinatura ausente: %', assinatura; END IF;
+  FOREACH papel IN ARRAY ARRAY['authenticated','service_role'] LOOP
+   acesso := has_function_privilege(papel,oid_f,'EXECUTE');
+   IF acesso THEN
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I',oid_f::regprocedure,papel);
+   END IF;
+  END LOOP;
+  EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon',oid_f::regprocedure);
+  IF has_function_privilege('anon',oid_f,'EXECUTE') THEN
+   RAISE EXCEPTION 'EXECUTE efetivo permanece: %', assinatura;
+  END IF;
+ END LOOP;
+END $$;
+ROLLBACK;
