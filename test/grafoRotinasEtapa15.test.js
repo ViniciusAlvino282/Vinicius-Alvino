@@ -19,3 +19,40 @@ test('preserva ambiguidades de sobrecarga e nomes compartilhados',()=>{
 })
 test('rejeita assinatura repetida',()=>assert.throws(()=>grafoRotinas([rotina('a','SELECT 1'),rotina('a','SELECT 2')]),/Assinatura duplicada/))
 test('sinaliza corpo não extraído',()=>assert.equal(grafoRotinas([{nspname:'public',proname:'a',args:'',definition:'SELECT 1'}]).ambiguidades[0].motivo,'corpo_nao_extraido'))
+
+const candidata=(nome,corpo,args='')=>({...rotina(nome,corpo,args),parametros:[]})
+test('resolve aridades diferentes e evita falso ciclo no wrapper',()=>{
+ const r=grafoRotinas([candidata('a','SELECT public.b(1), public.b(1,2)'),candidata('b','SELECT public.b(x,2)','x integer'),candidata('b','SELECT 1','x integer, y integer')])
+ assert.equal(r.ambiguidades.length,0)
+ assert.equal(r.resolvidasPorAridade.length,2)
+ assert.equal(r.arestas.length,3)
+ assert.deepEqual(componentesCiclicos(r.arestas),[])
+})
+test('defaults sobrepostos preservam ambiguidade',()=>{
+ const r=grafoRotinas([candidata('a','SELECT public.b(1)'),candidata('b','SELECT 1','x integer'),candidata('b','SELECT 1','x integer, y integer DEFAULT 2')])
+ assert.equal(r.ambiguidades.length,1)
+ assert.equal(r.arestas.length,0)
+})
+test('conta chamadas aninhadas e literais com virgulas',()=>{
+ const r=grafoRotinas([candidata('a',"SELECT public.b(concat('a,b','c'), array[1,2])"),candidata('b','SELECT 1','x text'),candidata('b','SELECT 1','x text, y integer[]')])
+ assert.equal(r.ambiguidades.length,0)
+ assert.deepEqual(r.resolvidasPorAridade[0].aridades,[2])
+})
+test('argumentos nomeados permanecem ambiguos',()=>{
+ const r=grafoRotinas([candidata('a','SELECT public.b(x => 1)'),candidata('b','SELECT 1','x integer'),candidata('b','SELECT 1','x integer, y integer')])
+ assert.equal(r.ambiguidades.length,1)
+ assert.equal(r.arestas.length,0)
+})
+test('variadic e defaults desconhecidos impedem resolucao',()=>{
+ const a=candidata('a','SELECT public.b(1)')
+ for(const b of [candidata('b','SELECT 1','VARIADIC x integer[]'),rotina('b','SELECT 1','x integer, y integer')]){
+  const r=grafoRotinas([a,candidata('b','SELECT 1','x integer'),b])
+  assert.equal(r.ambiguidades.length,1)
+  assert.equal(r.arestas.length,0)
+ }
+})
+test('chamadas de mesma aridade com tipos diferentes permanecem ambiguas',()=>{
+ const r=grafoRotinas([candidata('a','SELECT public.b(1)'),candidata('b','SELECT 1','x integer'),candidata('b','SELECT 1','x text')])
+ assert.equal(r.ambiguidades.length,1)
+ assert.equal(r.arestas.length,0)
+})
