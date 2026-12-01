@@ -109,6 +109,21 @@
     "retorno": "jsonb"
   },
   {
+    "nome": "processar_acessos_vencidos_integracao",
+    "args": [
+      "p_execucao_id"
+    ],
+    "retorno": "table",
+    "colunas": [
+      "periodos_vencidos",
+      "participacoes_sinalizadas"
+    ],
+    "tipos_colunas": [
+      "integer",
+      "integer"
+    ]
+  },
+  {
     "nome": "provisionar_fixture_integracao",
     "args": [
       "p_execucao_id"
@@ -197,6 +212,24 @@
       "tipo_concessao",
       "periodo_origem_id",
       "periodo_base_id"
+    ],
+    "tipos_colunas": [
+      "uuid",
+      "uuid",
+      "timestamp with time zone",
+      "uuid",
+      "uuid",
+      "uuid",
+      "text",
+      "uuid",
+      "text",
+      "timestamp with time zone",
+      "integer",
+      "timestamp with time zone",
+      "text",
+      "text",
+      "uuid",
+      "uuid"
     ]
   },
   {
@@ -220,6 +253,20 @@
       "worker_id",
       "lease_token",
       "lease_expires_at"
+    ],
+    "tipos_colunas": [
+      "uuid",
+      "uuid",
+      "text",
+      "text",
+      "uuid",
+      "text",
+      "text",
+      "text",
+      "integer",
+      "uuid",
+      "uuid",
+      "timestamp with time zone"
     ]
   },
   {
@@ -239,6 +286,16 @@
       "aluno_telefone",
       "grupo_id",
       "grupo_jid"
+    ],
+    "tipos_colunas": [
+      "uuid",
+      "uuid",
+      "timestamp with time zone",
+      "uuid",
+      "uuid",
+      "text",
+      "uuid",
+      "text"
     ]
   },
   {
@@ -261,6 +318,18 @@
       "telefone",
       "nome_grupo",
       "whatsapp_group_jid"
+    ],
+    "tipos_colunas": [
+      "text",
+      "uuid",
+      "uuid",
+      "timestamp with time zone",
+      "uuid",
+      "uuid",
+      "uuid",
+      "text",
+      "text",
+      "text"
     ]
   },
   {
@@ -338,6 +407,11 @@
       "aluno_id",
       "telefone",
       "jid"
+    ],
+    "tipos_colunas": [
+      "uuid",
+      "text",
+      "text"
     ]
   },
   {
