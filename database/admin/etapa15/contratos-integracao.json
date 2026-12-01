@@ -5,14 +5,16 @@
       "p_execucao_id",
       "p_usuario_id",
       "p_valida_ate"
-    ]
+    ],
+    "retorno": "uuid"
   },
   {
     "nome": "criar_execucao_integracao",
     "args": [
       "p_execucao_id",
       "p_nome"
-    ]
+    ],
+    "retorno": "uuid"
   },
   {
     "nome": "finalizar_inclusao_integracao",
@@ -23,7 +25,8 @@
       "p_operacao_id",
       "p_status",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "finalizar_remocao_integracao",
@@ -34,20 +37,23 @@
       "p_operacao_id",
       "p_status",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "limpar_fixture_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "jsonb"
   },
   {
     "nome": "localizar_efeito_criacao_integracao",
     "args": [
       "p_execucao_id",
       "p_operacao_id"
-    ]
+    ],
+    "retorno": "jsonb"
   },
   {
     "nome": "marcar_falha_criacao_grupo_whatsapp_integracao",
@@ -57,7 +63,8 @@
       "p_motivo",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "marcar_indeterminada_criacao_integracao",
@@ -67,7 +74,8 @@
       "p_motivo",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "marcar_inicio_criacao_grupo_whatsapp_integracao",
@@ -76,7 +84,8 @@
       "p_lease_token",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "preparar_correlacao_criacao_whatsapp_integracao",
@@ -89,25 +98,29 @@
       "p_operacao_id",
       "p_referencia",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "text"
   },
   {
     "nome": "previsualizar_limpeza_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "jsonb"
   },
   {
     "nome": "provisionar_fixture_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "jsonb"
   },
   {
     "nome": "proxima_compensacao_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "uuid"
   },
   {
     "nome": "reconciliar_criacao_integracao",
@@ -115,7 +128,8 @@
       "p_execucao_id",
       "p_observacao_id",
       "p_operacao_id"
-    ]
+    ],
+    "retorno": "text"
   },
   {
     "nome": "reconciliar_inclusao_integracao",
@@ -123,7 +137,8 @@
       "p_execucao_id",
       "p_observacao_id",
       "p_operacao_id"
-    ]
+    ],
+    "retorno": "text"
   },
   {
     "nome": "reconciliar_remocao_integracao",
@@ -131,7 +146,8 @@
       "p_execucao_id",
       "p_observacao_id",
       "p_operacao_id"
-    ]
+    ],
+    "retorno": "text"
   },
   {
     "nome": "recuperar_jid_criacao_integracao",
@@ -140,7 +156,8 @@
       "p_execucao_id",
       "p_namespace_id",
       "p_operacao_id"
-    ]
+    ],
+    "retorno": "text"
   },
   {
     "nome": "registrar_grupo_criado_integracao",
@@ -152,7 +169,8 @@
       "p_referencia",
       "p_whatsapp_group_jid",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "reivindicar_inclusao_integracao",
@@ -160,7 +178,8 @@
       "p_execucao_id",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "table"
   },
   {
     "nome": "reivindicar_notificacoes_integracao",
@@ -168,7 +187,8 @@
       "p_execucao_id",
       "p_limite",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "table"
   },
   {
     "nome": "reivindicar_remocao_integracao",
@@ -176,7 +196,8 @@
       "p_execucao_id",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "table"
   },
   {
     "nome": "reservar_criacao_grupo_whatsapp_integracao",
@@ -185,7 +206,8 @@
       "p_lease_segundos",
       "p_turma_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "table"
   },
   {
     "nome": "reservar_criacao_grupo_whatsapp_multipla_integracao",
@@ -195,7 +217,8 @@
       "p_max_participantes",
       "p_turma_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "jsonb"
   },
   {
     "nome": "revogar_executor_integracao",
@@ -203,13 +226,15 @@
       "p_execucao_id",
       "p_motivo",
       "p_usuario_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "solicitar_encerramento_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "transicionar_inclusao_integracao",
@@ -220,7 +245,8 @@
       "p_lease_token",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "transicionar_notificacao_integracao",
@@ -230,7 +256,8 @@
       "p_lease_token",
       "p_notificacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "transicionar_remocao_integracao",
@@ -241,7 +268,8 @@
       "p_lease_token",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "boolean"
   },
   {
     "nome": "validar_primeiro_aluno_criacao_grupo_whatsapp_integracao",
@@ -250,12 +278,14 @@
       "p_lease_token",
       "p_operacao_id",
       "p_worker_id"
-    ]
+    ],
+    "retorno": "table"
   },
   {
     "nome": "verificar_execucao_integracao",
     "args": [
       "p_execucao_id"
-    ]
+    ],
+    "retorno": "boolean"
   }
 ]
