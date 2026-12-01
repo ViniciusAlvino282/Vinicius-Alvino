@@ -34,6 +34,9 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   return
  }
  for(const m of integracao.slice(1)) aplicar(m.path)
+ console.log('INICIO proposta-isolamento-consultas-crm.sql')
+ psql(ler('database/admin/etapa15/proposta-isolamento-consultas-crm.sql'))
+ console.log('OK proposta-isolamento-consultas-crm.sql')
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
