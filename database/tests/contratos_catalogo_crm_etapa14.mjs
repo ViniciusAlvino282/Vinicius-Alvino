@@ -238,6 +238,23 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     }
   }
   console.log('OK trigger de preferencias: admin e operador, insert/update e idempotencia; cursos: duas sobrecargas, persistencia e negativas')
+  // Proposta de encapsulamento exclusivamente no laboratorio, sem migration remota.
+  assert.match((await sql('SELECT current_database() AS banco')).rows[0].banco,/^magika_concorrencia_[a-f0-9]{10}$/)
+  const verificarNotificacoes = async () => {
+    const {rows:[acl]} = await sql(`SELECT
+      has_schema_privilege('service_role','magika_private','USAGE') AS schema_privado,
+      has_function_privilege('anon','public.gerar_notificacoes_automaticas()','EXECUTE') AS anon,
+      has_function_privilege('authenticated','public.gerar_notificacoes_automaticas()','EXECUTE') AS autenticado,
+      has_function_privilege('service_role','public.gerar_notificacoes_automaticas()','EXECUTE') AS servico,
+      pg_get_userbyid(proowner) AS dono, proconfig AS config, prosecdef AS definer
+      FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure`)
+    assert.deepEqual(acl,{schema_privado:false,anon:false,autenticado:false,servico:true,dono:'postgres',config:['search_path=""'],definer:true})
+  }
+  await sql('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER')
+  await verificarNotificacoes()
+  for(const [role,ator] of [['anon',admin],['authenticated',admin],['authenticated',operador]]) {
+    await assert.rejects(como(client,role,ator,()=>sql('SELECT * FROM public.gerar_notificacoes_automaticas()')),{code:'42501'})
+  }
   // Exercitar consumidores indiretos sob ACL reduzida, com fixtures revertidas.
   for (const ator of [admin,operador]) {
     await assert.rejects(como(client,'authenticated',ator,()=>sql("SELECT public.crm_previsualizar_modelo_mensagem('{variavel_invalida}')")),{code:'22023'})
@@ -284,6 +301,7 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
     }
     console.log('OK trigger academico: materiais e encontros validos e negativas 23514 sob service_role')
   } finally { await sql('ROLLBACK') }
+  await verificarNotificacoes()
   await praticarAcl(client,tabelasAdicionais)
   console.log('Contratos CRM, wrappers reais, ACLs, defaults e RLS validados.')
 }
