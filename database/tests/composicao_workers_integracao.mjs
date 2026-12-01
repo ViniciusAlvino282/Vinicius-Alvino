@@ -82,6 +82,26 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
   const confirmar = (tipo,execucaoId,r) => confirmarWorkerIntegracao(tipo,{
     ambiente:admin,execucaoId,operacaoId:r.operacaoId,observacaoId:r.observacaoId
   },carregar)
+  // Negativas sobre a operação correta e uma prova realmente produzida pelo simulador.
+  const snapshotOperacao = (execucaoId,operacaoId) => consulta(`select to_jsonb(o) from public.operacoes_grupo_whatsapp o
+    where id='${operacaoId}' and execucao_integracao_id='${execucaoId}';`)
+  const verificarNegativas = async (tipo,execucaoId,r,provaAlheia) => {
+    assert.match(r.operacaoId,/^[a-f0-9-]{36}$/)
+    assert.match(r.observacaoId,/^[a-f0-9-]{36}$/)
+    const antes=snapshotOperacao(execucaoId,r.operacaoId)
+    assert.ok(antes)
+    const confirmarComo = (ambiente,escopo,observacaoId) => confirmarWorkerIntegracao(tipo,{
+      ambiente,execucaoId:escopo,operacaoId:r.operacaoId,observacaoId
+    },carregar)
+    await assert.rejects(confirmarComo(executor,execucaoId,r.observacaoId),/RPC restrita recusada/)
+    await assert.rejects(confirmarComo(admin,randomUUID(),r.observacaoId),/RPC restrita recusada/)
+    assert.equal(await confirmarComo(admin,execucaoId,randomUUID()),'indeterminada')
+    if(provaAlheia) {
+      assert.notEqual(provaAlheia,r.observacaoId)
+      assert.equal(await confirmarComo(admin,execucaoId,provaAlheia),'indeterminada')
+    }
+    assert.equal(snapshotOperacao(execucaoId,r.operacaoId),antes,'Negativas alteraram operação')
+  }
   const processarVencidos = execucaoId => comClienteIntegracao(executor, async cliente => {
     const r = await cliente.rpc('processar_acessos_vencidos_integracao',{ p_execucao_id:execucaoId })
     assert.equal(r.error,undefined)
@@ -131,10 +151,14 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         const incluir = async parametros => {
           const mutacao = await executarInclusaoIntegracao({...trabalho,...parametros},carregar)
           assert.equal(mutacao.status,'indeterminada')
+          await verificarNegativas('inclusao',execucaoId,mutacao)
           assert.equal(await confirmar('inclusao',execucaoId,mutacao),'concluida')
+          const concluida=snapshotOperacao(execucaoId,mutacao.operacaoId)
+          assert.equal(await confirmar('inclusao',execucaoId,mutacao),'concluida')
+          assert.equal(snapshotOperacao(execucaoId,mutacao.operacaoId),concluida)
           return mutacao
         }
-        await incluir({ operacaoId: opPagamento(recibo.pagamento_id) })
+        const primeiraInclusao=await incluir({ operacaoId: opPagamento(recibo.pagamento_id) })
         const inclusaoPosterior = opPagamento(adicionarAluno().id)
         let falhaProxy
         const proxy = createServer(async (req,res) => {
@@ -165,7 +189,9 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
           assert.equal(consulta(`select count(*) from integracao_privada.efeitos_mudanca_simulada
             where operacao_id='${inclusaoPosterior}';`),'1')
           const prova = await criarTransporteWhatsAppSimulado(transporte).observar(execucaoId,inclusaoPosterior)
-          assert.equal(await confirmar('inclusao',execucaoId,{ ...interrompida,observacaoId:prova.observacaoId }),'concluida')
+          const recuperada={ ...interrompida,observacaoId:prova.observacaoId }
+          await verificarNegativas('inclusao',execucaoId,recuperada,primeiraInclusao.observacaoId)
+          assert.equal(await confirmar('inclusao',execucaoId,recuperada),'concluida')
           console.log('Worker preservou o efeito e a operação indeterminada após perda da resposta da inclusão.')
         } finally {
           proxy.closeAllConnections()
@@ -190,7 +216,11 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         aposMarcadorRemocao = undefined
         assert.equal(removida.status,'indeterminada')
         assert.ok(pagamentoNovo)
+        await verificarNegativas('remocao',execucaoId,removida,primeiraInclusao.observacaoId)
         assert.equal(await confirmar('remocao',execucaoId,removida),'concluida')
+        const concluida=snapshotOperacao(execucaoId,removida.operacaoId)
+        assert.equal(await confirmar('remocao',execucaoId,removida),'concluida')
+        assert.equal(snapshotOperacao(execucaoId,removida.operacaoId),concluida)
         await incluir({ compensacao:true })
         assert.equal(consulta(`select count(*) from public.periodos_acesso where pagamento_id='${pagamentoNovo}';`),'1')
         consulta(`insert into public.notificacoes(aluno_id,tipo,canal,status,chave_evento,mensagem,execucao_integracao_id)
