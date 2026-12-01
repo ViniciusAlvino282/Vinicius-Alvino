@@ -90,12 +90,14 @@
       {
         "nome": "p_resultado",
         "tipo": "jsonb",
-        "opcional": true
+        "opcional": true,
+        "padrao": "'{}'::jsonb"
       },
       {
         "nome": "p_reagendar_em_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "60"
       }
     ]
   },
@@ -144,12 +146,14 @@
       {
         "nome": "p_resultado",
         "tipo": "jsonb",
-        "opcional": true
+        "opcional": true,
+        "padrao": "'{}'::jsonb"
       },
       {
         "nome": "p_reagendar_em_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "300"
       }
     ]
   },
@@ -638,7 +642,8 @@
       {
         "nome": "p_lease_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "240"
       }
     ]
   },
@@ -687,17 +692,20 @@
       {
         "nome": "p_limite",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "10"
       },
       {
         "nome": "p_worker_id",
         "tipo": "uuid",
-        "opcional": true
+        "opcional": true,
+        "padrao": "NULL::uuid"
       },
       {
         "nome": "p_lease_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "600"
       }
     ]
   },
@@ -748,7 +756,8 @@
       {
         "nome": "p_lease_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "180"
       }
     ]
   },
@@ -804,7 +813,8 @@
       {
         "nome": "p_lease_segundos",
         "tipo": "integer",
-        "opcional": true
+        "opcional": true,
+        "padrao": "240"
       }
     ]
   },
@@ -926,7 +936,8 @@
       {
         "nome": "p_jid",
         "tipo": "text",
-        "opcional": true
+        "opcional": true,
+        "padrao": "NULL::text"
       }
     ]
   },
@@ -969,7 +980,8 @@
       {
         "nome": "p_erro",
         "tipo": "text",
-        "opcional": true
+        "opcional": true,
+        "padrao": "NULL::text"
       }
     ]
   },
@@ -1013,7 +1025,8 @@
       {
         "nome": "p_jid",
         "tipo": "text",
-        "opcional": true
+        "opcional": true,
+        "padrao": "NULL::text"
       }
     ]
   },
