@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { mkdtemp,rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isIP } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { Client } from 'pg'
 import { validarComposicaoWorkers } from './composicao_workers_integracao.mjs'
@@ -32,6 +33,16 @@ export async function ensaiarComposicao({container,database,connectionString}) {
  const bloqueios=db=>JSON.parse(sql(db,`select coalesce(json_agg(x order by tabela),'[]') from
    (select conrelid::regclass::text as tabela,pg_get_constraintdef(oid) as definicao,convalidated as validada
     from pg_constraint where conname='integracao_bloqueada') x`))
+ // Identificar a origem TCP observada pelo PostgreSQL, não liberar toda a rede Docker.
+ const controle=new Client({connectionString,connectionTimeoutMillis:3000,statement_timeout:3000})
+ let origem
+ try {
+  await controle.connect()
+  const {rows:[r]}=await controle.query('select host(inet_client_addr()) as origem, current_database() as banco, current_user as usuario')
+  assert.equal(r.banco,database);assert.equal(r.usuario,'postgres')
+  assert.ok(isIP(r.origem),'Origem TCP do laboratório não identificada')
+  origem=r.origem+'/'+(isIP(r.origem)===4?32:128)
+ } finally {await controle.end()}
  const original=bloqueios(database)
  assert.equal(original.length,15)
  assert.ok(original.every(x=>x.validada))
@@ -69,8 +80,9 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   assert.deepEqual(bloqueios(database),original)
   // Instalar regras antes de criar login; impedir acesso por socket e a outros bancos.
   exec(['exec','-u','postgres',container,'sh','-c',
-   'set -eu; f="$PGDATA/pg_hba.conf"; cp "$f" "$f.etapa15"; { printf "%s\\n" "$1" "$2" "$3"; cat "$f.etapa15"; } > "$f";', 'sh',
-   'local all '+usuario+' reject','host '+banco+' '+usuario+' all scram-sha-256','host all '+usuario+' all reject'])
+   'set -eu; f="$PGDATA/pg_hba.conf"; b="$f.$1"; test ! -e "$b"; cp "$f" "$b"; shift; { printf "%s\\n" "$@"; cat "$b"; } > "$f";', 'sh', usuario,
+   'local replication '+usuario+' reject','host replication '+usuario+' all reject',
+   'local all '+usuario+' reject','host '+banco+' '+usuario+' '+origem+' scram-sha-256','host all '+usuario+' all reject'])
   hba=true
   assert.equal(sql('postgres','select pg_reload_conf()'),'t')
   assert.equal(sql('postgres','select count(*) from pg_hba_file_rules where error is not null'),'0')
@@ -125,7 +137,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
      }
     } finally {
      try {if(clone){sql('postgres','drop database '+banco+' with (force)');assert.equal(sql('postgres',`select count(*) from pg_database where datname='${banco}'`),'0')}} finally {
-      if(hba){exec(['exec','-u','postgres',container,'sh','-c','mv "$PGDATA/pg_hba.conf.etapa15" "$PGDATA/pg_hba.conf"']);sql('postgres','select pg_reload_conf()')}
+      if(hba){exec(['exec','-u','postgres',container,'sh','-c','mv "$PGDATA/pg_hba.conf.$1" "$PGDATA/pg_hba.conf"','sh',usuario]);assert.equal(sql('postgres','select pg_reload_conf()'),'t');assert.equal(sql('postgres','select count(*) from pg_hba_file_rules where error is not null'),'0')}
       assert.deepEqual(bloqueios(database),original)
      }
     }
