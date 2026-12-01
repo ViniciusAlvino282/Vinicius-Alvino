@@ -1,0 +1,66 @@
+[
+  {
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.gerar_notificacoes_automaticas()\n RETURNS TABLE(tipo text, quantidade bigint)\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n  v_proximos bigint := 0;\n  v_vencidos bigint := 0;\n  v_remocoes bigint := 0;\nbegin\n  perform public.processar_acessos_vencidos();\n\n  insert into public.notificacoes (\n    aluno_id, grupo_id, periodo_acesso_id, tipo, canal,\n    status, chave_evento, mensagem, dados, agendada_para\n  )\n  select\n    pa.aluno_id, pa.grupo_id, pa.id,\n    'acesso_proximo_vencimento', 'whatsapp', 'pendente',\n    'acesso_proximo_vencimento:' || pa.id::text,\n    magika_private.renderizar_notificacao_futura('acesso_proximo_vencimento',\n      'Olá, ' || a.nome || '! Seu acesso ao grupo ' || g.nome ||\n      ' está próximo do vencimento, em ' ||\n      pg_catalog.to_char(pa.termina_em at time zone 'America/Recife', 'DD/MM/YYYY') ||\n      '. Se desejar continuar, entre em contato para renovar.',\n      a.nome, g.nome, (\n        select c.nome from public.matriculas m join public.cursos c on c.id=m.curso_id\n        where m.id=pa.matricula_id limit 1\n      ), (select t.nome from public.turmas t where t.id=g.turma_id),\n      pa.termina_em),\n    pg_catalog.jsonb_build_object(\n      'termina_em', pa.termina_em,\n      'dias_para_vencer', pg_catalog.ceil(\n        extract(epoch from (pa.termina_em - pg_catalog.now())) / 86400\n      )\n    ),\n    pg_catalog.now()\n  from public.periodos_acesso pa\n  join public.alunos a on a.id = pa.aluno_id\n  join public.grupos_whatsapp g on g.id = pa.grupo_id\n  where pa.status = 'ativo'\n    and pa.grupo_id is not null\n    and pa.termina_em > pg_catalog.now()\n    and pa.termina_em <= pg_catalog.now() + (\n      magika_private.antecedencia_notificacao_futura('acesso_proximo_vencimento',7)\n      * interval '1 day'\n    )\n  on conflict (chave_evento) do nothing;\n\n  get diagnostics v_proximos = row_count;\n\n  insert into public.notificacoes (\n    aluno_id, grupo_id, periodo_acesso_id, tipo, canal,\n    status, chave_evento, mensagem, dados, agendada_para\n  )\n  select\n    pa.aluno_id, pa.grupo_id, pa.id,\n    'acesso_vencido', 'whatsapp', 'pendente',\n    'acesso_vencido:' || pa.id::text,\n    magika_private.renderizar_notificacao_futura('acesso_vencido',\n      'Olá, ' || a.nome || '! Seu período de acesso ao grupo ' || g.nome ||\n      ' terminou em ' ||\n      pg_catalog.to_char(pa.termina_em at time zone 'America/Recife', 'DD/MM/YYYY') ||\n      '. Caso queira continuar, entre em contato para renovar.',\n      a.nome, g.nome, (\n        select c.nome from public.matriculas m join public.cursos c on c.id=m.curso_id\n        where m.id=pa.matricula_id limit 1\n      ), (select t.nome from public.turmas t where t.id=g.turma_id),\n      pa.termina_em),\n    pg_catalog.jsonb_build_object('termina_em', pa.termina_em),\n    pg_catalog.now()\n  from public.periodos_acesso pa\n  join public.alunos a on a.id = pa.aluno_id\n  join public.grupos_whatsapp g on g.id = pa.grupo_id\n  where pa.status = 'vencido' and pa.grupo_id is not null\n  on conflict (chave_evento) do nothing;\n\n  get diagnostics v_vencidos = row_count;\n\n  insert into public.notificacoes (\n    aluno_id, grupo_id, tipo, canal, status,\n    chave_evento, mensagem, dados, agendada_para\n  )\n  select\n    pg.aluno_id, pg.grupo_id,\n    'remocao_pendente', 'whatsapp', 'pendente',\n    'remocao_pendente:' || pg.id::text,\n    magika_private.renderizar_notificacao_futura('remocao_pendente',\n      'A participação de ' || a.nome || ' no grupo ' || g.nome ||\n      ' está pendente de remoção por término do acesso.',\n      a.nome, g.nome, (select c.nome from public.turmas t\n        join public.cursos c on c.id=t.curso_id where t.id=g.turma_id),\n      (select t.nome from public.turmas t where t.id=g.turma_id),\n      null),\n    pg_catalog.jsonb_build_object('participacao_id', pg.id),\n    pg_catalog.now()\n  from public.participacoes_grupo pg\n  join public.alunos a on a.id = pg.aluno_id\n  join public.grupos_whatsapp g on g.id = pg.grupo_id\n  where pg.status = 'remocao_pendente'\n  on conflict (chave_evento) do nothing;\n\n  get diagnostics v_remocoes = row_count;\n\n  return query\n  select 'acesso_proximo_vencimento'::text, v_proximos\n  union all select 'acesso_vencido'::text, v_vencidos\n  union all select 'remocao_pendente'::text, v_remocoes;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.iniciar_chamada_externa_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_rows integer;\nbegin\n  update public.operacoes_grupo_whatsapp o\n  set chamada_externa_iniciada_em = pg_catalog.now(), updated_at = pg_catalog.now()\n  where o.id = p_operacao_id and o.worker_id = p_worker_id\n    and o.lease_token = p_lease_token and o.status = 'processando'\n    and o.lease_expires_at > pg_catalog.now()\n    and o.chamada_externa_iniciada_em is null;\n  get diagnostics v_rows = row_count;\n  return v_rows = 1;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.iniciar_envio_notificacao(p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare v_atualizadas integer;\nbegin\n  update public.notificacoes\n     set envio_iniciado_em=pg_catalog.now(),\n         lease_expires_at=pg_catalog.now()+interval '10 minutes',\n         updated_at=pg_catalog.now()\n   where id=p_notificacao_id and status='processando'\n     and worker_id=p_worker_id and lease_token=p_lease_token\n     and lease_expires_at>pg_catalog.now() and envio_iniciado_em is null;\n  get diagnostics v_atualizadas=row_count;\n  return v_atualizadas=1;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.magika_config_atualizar_timestamp()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$ begin new.updated_at=now(); return new; end; $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.magika_config_auditar()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$ begin insert into public.auditoria_configuracoes(tabela,operacao,usuario_id,papel_banco,anterior,novo) values(tg_table_name,tg_op,auth.uid(),current_user,case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end,case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end); return null; end; $function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.marcar_falha_criacao_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  update public.operacoes_criacao_grupo_whatsapp\n  set status = 'falha',\n      ultimo_erro = pg_catalog.left(coalesce(p_motivo, 'Falha sem detalhe.'), 2000),\n      worker_id = null, lease_token = null, lease_expires_at = null,\n      updated_at = pg_catalog.now()\n  where id = p_operacao_id\n    and status = 'processando'\n    and chamada_externa_iniciada_em is null\n    and worker_id = p_worker_id\n    and lease_token = p_lease_token\n    and lease_expires_at > pg_catalog.now();\n\n  return found;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.marcar_indeterminada_criacao_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text DEFAULT NULL::text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if p_whatsapp_group_jid is not null\n     and p_whatsapp_group_jid !~ '^[[:alnum:]_.-]+@g[.]us$' then\n    raise exception 'JID de grupo invalido.';\n  end if;\n\n  update public.operacoes_criacao_grupo_whatsapp\n  set status = 'indeterminada',\n      whatsapp_group_jid = coalesce(p_whatsapp_group_jid, whatsapp_group_jid),\n      ultimo_erro = pg_catalog.left(coalesce(p_motivo, 'Resultado externo indeterminado.'), 2000),\n      worker_id = null, lease_token = null, lease_expires_at = null,\n      updated_at = pg_catalog.now()\n  where id = p_operacao_id\n    and status in ('processando', 'grupo_criado')\n    and chamada_externa_iniciada_em is not null\n    and worker_id = p_worker_id\n    and lease_token = p_lease_token;\n\n  return found;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION public.marcar_inicio_criacao_grupo_whatsapp(p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  update public.operacoes_criacao_grupo_whatsapp\n  set chamada_externa_iniciada_em = coalesce(chamada_externa_iniciada_em, pg_catalog.now()),\n      updated_at = pg_catalog.now()\n  where id = p_operacao_id\n    and status = 'processando'\n    and worker_id = p_worker_id\n    and lease_token = p_lease_token\n    and lease_expires_at > pg_catalog.now();\n\n  return found;\nend;\n$function$\n"
+  }
+]
