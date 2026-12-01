@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - codex/auditoria-correcoes-iniciais
+      - codex/continuidade-etapa14
+  workflow_dispatch:
   pull_request:
     branches:
       - main
       - codex/auditoria-correcoes-iniciais
+
+permissions:
+  contents: read
 
 jobs:
   testes:
