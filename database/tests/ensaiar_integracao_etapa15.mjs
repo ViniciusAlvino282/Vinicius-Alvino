@@ -7,10 +7,10 @@ const root=new URL('../../',import.meta.url)
 const ler=p=>readFileSync(new URL(p,root),'utf8')
 const inventario=JSON.parse(ler('database/admin/etapa15/comparacao.json'))
 const integracao=inventario.local.filter(x=>x.version>='20261126129000'&&x.version<='20261128010500').sort((a,b)=>a.version.localeCompare(b.version))
-export async function ensaiarIntegracao({client,psql,container,database,modo}){
+export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
- assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos'].includes(modo))
+ assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao'].includes(modo))
  assert.equal(integracao.length,25)
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
@@ -34,5 +34,9 @@ export async function ensaiarIntegracao({client,psql,container,database,modo}){
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
+ if(modo==='integracao-composicao'){
+  const {ensaiarComposicao}=await import('./ensaiar_composicao_etapa15.mjs')
+  await ensaiarComposicao({container,database,connectionString})
+ }
  console.log('Contratos de integração e isolamento verificados no laboratório; sem autorização de implantação.')
 }
