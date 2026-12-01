@@ -7,8 +7,12 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 
 const db=process.argv[2]
-assert.match(db??'',/^magika_auth_[a-f0-9]{8}$/)
-const args=['exec','-i','magika-postgres-auditoria','psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1']
+const container=process.argv[3]||'magika-postgres-auditoria'
+if(process.argv[3]) {
+  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
+  assert.match(db??'',/^magika_concorrencia_[a-f0-9]{10}$/)
+} else assert.match(db??'',/^magika_auth_[a-f0-9]{8}$/)
+const args=['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1']
 const admin=randomUUID()
 const executor=randomUUID()
 const execucao=randomUUID()
