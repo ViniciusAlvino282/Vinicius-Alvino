@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { writeFileSync } from 'node:fs'
+import { classificarDependencias,resumirDependencias } from './dependencias-lexicais.mjs'
 const root = new URL('../../../',import.meta.url)
 const inventory = JSON.parse(readFileSync(new URL('comparacao.json',import.meta.url),'utf8'))
 const files = inventory.local.filter(x=>x.version >= '20261120120000' && x.version <= '20261128010500')
@@ -17,23 +18,11 @@ for (const item of all) {
  }
  item.declarations=[...new Set(item.declarations)].sort()
 }
-const origins = new Map()
-for (const item of all) for(const name of item.declarations) {
- if(!origins.has(name)) origins.set(name,[])
- origins.get(name).push(item.version)
-}
-const report = all.map(item=>({...item,edges:item.references.map(name=>({name,versions:origins.get(name)||[]}))}))
 const base = new Set()
 const fonte = new URL('../catalogo-crm-20261201/',import.meta.url)
 for (const r of JSON.parse(readFileSync(new URL('relations.json',fonte),'utf8'))) base.add(r.nspname+'.'+r.relname)
 for (let i=1;i<=12;i++) for (const f of JSON.parse(readFileSync(new URL('functions-'+String(i).padStart(2,'0')+'.json',fonte),'utf8'))) base.add(f.nspname+'.'+f.proname)
-for (const item of report) for (const edge of item.edges) {
- edge.naBase=base.has(edge.name)
- edge.anteriores=edge.versions.filter(v=>v<item.version)
- edge.naMesmaMigration=edge.versions.includes(item.version)
- edge.futuras=edge.versions.filter(v=>v>item.version)
- edge.classificacao=edge.naBase?'base':edge.anteriores.length?'anterior':edge.naMesmaMigration?'mesma':edge.futuras.length?'posterior':'nao_localizada'
-}
-const result = {scope:'lexical references, not dependency proof; includes comments and strings, excludes unqualified and dynamic names',migrations:report}
+const report=classificarDependencias(all,base)
+const result = {scope:'lexical references, not dependency proof; includes comments and strings, excludes unqualified and dynamic names',migrations:report,resumo:resumirDependencias(report)}
 if(process.argv[2]) writeFileSync(process.argv[2],JSON.stringify(result,null,2)+'\n')
 else console.log(JSON.stringify(result,null,2))
