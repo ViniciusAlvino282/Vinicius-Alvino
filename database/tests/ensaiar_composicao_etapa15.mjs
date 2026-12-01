@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { randomBytes,randomUUID } from 'node:crypto'
+import { spawn,spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { mkdtemp,rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { Client } from 'pg'
+import { validarComposicaoWorkers } from './composicao_workers_integracao.mjs'
+
+export async function ensaiarComposicao({container,database,connectionString}) {
+ assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
+ assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
+ const url=new URL(connectionString)
+ assert.equal(url.hostname,'127.0.0.1')
+ assert.equal(url.pathname,'/'+database)
+ const portaBanco=Number(url.port)
+ assert.ok(Number.isInteger(portaBanco)&&portaBanco>0&&portaBanco<=65535)
+ const banco='magika_adaptador_'+randomBytes(4).toString('hex')
+ const usuario='magika_login_auditoria_'+randomBytes(16).toString('hex')
+ const senha=randomBytes(32).toString('hex')
+ const administrador=randomUUID(), titular=randomUUID()
+ const exec=(args,input)=>{
+  const r=spawnSync('docker',args,{input,encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024})
+  if(r.error||r.status!==0) throw Error('Comando Docker de laboratorio falhou')
+  return r.stdout.trim()
+ }
+ const sql=(db,query)=>exec(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-f','-'],query)
+ const bloqueios=db=>sql(db,"select count(*) from pg_constraint where conname='integracao_bloqueada' and convalidated")
+ assert.equal(bloqueios(database),'15')
+ let clone=false,login=false,hba=false,diretorio,autoridade
+ const encerrar=async()=>{
+  if(!autoridade)return
+  const {processo,fim}=autoridade
+  autoridade=undefined
+  processo.kill()
+  const limite=setTimeout(()=>processo.kill('SIGKILL'),5000)
+  try {await fim} finally {clearTimeout(limite)}
+ }
+ const testarLogin=async(db,password)=>{
+  const c=new Client({host:'127.0.0.1',port:portaBanco,database:db,user:usuario,password,connectionTimeoutMillis:3000,statement_timeout:3000})
+  try {await c.connect();return (await c.query("select current_user as usuario")).rows[0].usuario}
+  finally {await c.end()}
+ }
+ try {
+  exec(['exec',container,'createdb','-U','postgres',banco]);clone=true
+  const dump=exec(['exec',container,'pg_dump','-U','postgres',database])
+  sql(banco,dump)
+  assert.equal(bloqueios(banco),'15')
+  assert.equal(sql(banco,'select count(*) from integracao_privada.execucoes'),'0')
+  sql(banco,`begin;
+   do $$ declare t record; begin
+    if current_database() <> '${banco}' or (select count(*) from pg_constraint where conname='integracao_bloqueada' and convalidated)<>15 then raise exception 'Clone invalido'; end if;
+    for t in select conrelid::regclass as nome from pg_constraint where conname='integracao_bloqueada' loop
+      execute format('alter table %s drop constraint integracao_bloqueada',t.nome);
+    end loop;
+   end $$;
+   insert into auth.users(id) values ('${administrador}'),('${titular}');
+   insert into integracao_privada.identidades(usuario_id,papel) values ('${administrador}','administrador'),('${titular}','executor');
+   commit;`)
+  assert.equal(bloqueios(database),'15')
+  sql('postgres',`begin; set local password_encryption='scram-sha-256';
+   create role ${usuario} login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password '${senha}';
+   grant magika_simulador to ${usuario} with inherit true, set false, admin false; commit;`)
+  login=true
+  // O container descartavel usa trust por padrao. Regras dedicadas precedem trust.
+  exec(['exec','-u','postgres',container,'sh','-c',
+   'set -eu; f="$PGDATA/pg_hba.conf"; cp "$f" "$f.etapa15"; { printf "%s\\n" "$1" "$2"; cat "$f.etapa15"; } > "$f";', 'sh',
+   'host '+banco+' '+usuario+' all scram-sha-256','host all '+usuario+' all reject'])
+  hba=true
+  assert.equal(sql('postgres','select pg_reload_conf()'),'t')
+  await new Promise(r=>setTimeout(r,300))
+  assert.equal(await testarLogin(banco,senha),usuario)
+  await assert.rejects(testarLogin(banco,'0'.repeat(64)),{code:'28P01'})
+  await assert.rejects(testarLogin(database,senha),{code:'28000'})
+  assert.equal(sql(banco,`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('public','magika_private','integracao_privada') and c.relkind in ('r','p','v','m','f')
+    and (has_table_privilege('${usuario}',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      or has_any_column_privilege('${usuario}',c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))`),'0')
+  diretorio=await mkdtemp(join(tmpdir(),'magika-composicao-etapa15-'))
+  const iniciar=async execucaoId=>{
+   assert.ok(!autoridade)
+   const token=randomBytes(32).toString('hex')
+   const processo=spawn(process.execPath,[fileURLToPath(new URL('../../src/servidorWhatsAppSimulado.js',import.meta.url))],{stdio:['pipe','pipe','inherit'],env:{}})
+   const fim=once(processo,'exit')
+   autoridade={processo,fim}
+   const linhas=createInterface({input:processo.stdout})
+   const pronta=once(linhas,'line').then(([v])=>Number(v))
+   processo.stdin.write(JSON.stringify({banco,usuario,senha,portaBanco,porta:0,execucaoId,titularId:titular,token,expiraEm:Date.now()+120000})+'\n')
+   let timer
+   try {
+    const porta=await Promise.race([pronta,fim.then(()=>{throw Error('Simulador encerrou')}),new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('Timeout simulador')),10000)})])
+    assert.ok(Number.isInteger(porta)&&porta>0&&porta<=65535)
+    return {porta,token,execucao:execucaoId}
+   } finally {clearTimeout(timer)}
+  }
+  await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
+  assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
+  assert.equal(bloqueios(database),'15')
+ } finally {
+  try {await encerrar()} finally {
+   try {if(diretorio)await rm(diretorio,{recursive:true,force:true})} finally {
+    try {
+     if(login){
+      assert.equal(sql('postgres',`select count(*) from pg_stat_activity where usename='${usuario}'`),'0')
+      sql('postgres','drop role '+usuario)
+     }
+    } finally {
+     try {if(clone)sql('postgres','drop database '+banco+' with (force)')} finally {
+      if(hba){exec(['exec','-u','postgres',container,'sh','-c','mv "$PGDATA/pg_hba.conf.etapa15" "$PGDATA/pg_hba.conf"']);sql('postgres','select pg_reload_conf()')}
+      assert.equal(bloqueios(database),'15')
+     }
+    }
+   }
+  }
+ }
+ console.log('Composicao e limpeza concluidas em clone descartavel')
+}
