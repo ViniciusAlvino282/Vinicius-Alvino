@@ -1,0 +1,566 @@
+[
+  {
+    "schemaname": "magika_private",
+    "tablename": "auditoria_acessos",
+    "indexname": "auditoria_acessos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX auditoria_acessos_pkey ON magika_private.auditoria_acessos USING btree (id)"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "auditoria_preferencias_usuario",
+    "indexname": "auditoria_preferencias_usuario_pkey",
+    "indexdef": "CREATE UNIQUE INDEX auditoria_preferencias_usuario_pkey ON magika_private.auditoria_preferencias_usuario USING btree (id)"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "preferencias_usuario",
+    "indexname": "preferencias_usuario_pkey",
+    "indexdef": "CREATE UNIQUE INDEX preferencias_usuario_pkey ON magika_private.preferencias_usuario USING btree (usuario_id)"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "solicitacoes_reinicio_bot",
+    "indexname": "magika_solic_reinicio_bot_unica_pendente",
+    "indexdef": "CREATE UNIQUE INDEX magika_solic_reinicio_bot_unica_pendente ON magika_private.solicitacoes_reinicio_bot USING btree (bot_id) WHERE (status = 'pendente_aprovacao'::text)"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "solicitacoes_reinicio_bot",
+    "indexname": "solicitacoes_reinicio_bot_pkey",
+    "indexdef": "CREATE UNIQUE INDEX solicitacoes_reinicio_bot_pkey ON magika_private.solicitacoes_reinicio_bot USING btree (id)"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "usuarios_perfis",
+    "indexname": "magika_admin_unico",
+    "indexdef": "CREATE UNIQUE INDEX magika_admin_unico ON magika_private.usuarios_perfis USING btree ((1)) WHERE (ativo AND (perfil = 'administrador'::text))"
+  },
+  {
+    "schemaname": "magika_private",
+    "tablename": "usuarios_perfis",
+    "indexname": "usuarios_perfis_pkey",
+    "indexdef": "CREATE UNIQUE INDEX usuarios_perfis_pkey ON magika_private.usuarios_perfis USING btree (usuario_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "alunos",
+    "indexname": "alunos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX alunos_pkey ON public.alunos USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "auditoria_configuracoes",
+    "indexname": "auditoria_configuracoes_pkey",
+    "indexdef": "CREATE UNIQUE INDEX auditoria_configuracoes_pkey ON public.auditoria_configuracoes USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "auditoria_configuracoes",
+    "indexname": "magika_auditoria_config_data_idx",
+    "indexdef": "CREATE INDEX magika_auditoria_config_data_idx ON public.auditoria_configuracoes USING btree (created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "bots",
+    "indexname": "bots_pkey",
+    "indexdef": "CREATE UNIQUE INDEX bots_pkey ON public.bots USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "bots",
+    "indexname": "bots_telefone_key",
+    "indexdef": "CREATE UNIQUE INDEX bots_telefone_key ON public.bots USING btree (telefone)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "bots",
+    "indexname": "magika_v1_um_bot_operacional",
+    "indexdef": "CREATE UNIQUE INDEX magika_v1_um_bot_operacional ON public.bots USING btree ((1)) WHERE habilitado_operacao"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "configuracoes_bot",
+    "indexname": "configuracoes_bot_pkey",
+    "indexdef": "CREATE UNIQUE INDEX configuracoes_bot_pkey ON public.configuracoes_bot USING btree (bot_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "configuracoes_notificacoes",
+    "indexname": "configuracoes_notificacoes_bot_id_tipo_notificacao_key",
+    "indexdef": "CREATE UNIQUE INDEX configuracoes_notificacoes_bot_id_tipo_notificacao_key ON public.configuracoes_notificacoes USING btree (bot_id, tipo_notificacao)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "configuracoes_notificacoes",
+    "indexname": "configuracoes_notificacoes_pkey",
+    "indexdef": "CREATE UNIQUE INDEX configuracoes_notificacoes_pkey ON public.configuracoes_notificacoes USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "configuracoes_sistema",
+    "indexname": "configuracoes_sistema_pkey",
+    "indexdef": "CREATE UNIQUE INDEX configuracoes_sistema_pkey ON public.configuracoes_sistema USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_aulas",
+    "indexname": "curso_aulas_pkey",
+    "indexdef": "CREATE UNIQUE INDEX curso_aulas_pkey ON public.curso_aulas USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_aulas",
+    "indexname": "idx_curso_aulas_modulo_ordem",
+    "indexdef": "CREATE INDEX idx_curso_aulas_modulo_ordem ON public.curso_aulas USING btree (modulo_id, ordem, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_categorias",
+    "indexname": "curso_categorias_nome_key",
+    "indexdef": "CREATE UNIQUE INDEX curso_categorias_nome_key ON public.curso_categorias USING btree (nome)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_categorias",
+    "indexname": "curso_categorias_pkey",
+    "indexdef": "CREATE UNIQUE INDEX curso_categorias_pkey ON public.curso_categorias USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_categorias",
+    "indexname": "curso_categorias_slug_key",
+    "indexdef": "CREATE UNIQUE INDEX curso_categorias_slug_key ON public.curso_categorias USING btree (slug)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_materiais",
+    "indexname": "curso_materiais_pkey",
+    "indexdef": "CREATE UNIQUE INDEX curso_materiais_pkey ON public.curso_materiais USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_materiais",
+    "indexname": "idx_curso_materiais_curso",
+    "indexdef": "CREATE INDEX idx_curso_materiais_curso ON public.curso_materiais USING btree (curso_id, aula_id, ordem)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_midias",
+    "indexname": "curso_midias_pkey",
+    "indexdef": "CREATE UNIQUE INDEX curso_midias_pkey ON public.curso_midias USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_midias",
+    "indexname": "idx_curso_midias_curso",
+    "indexdef": "CREATE INDEX idx_curso_midias_curso ON public.curso_midias USING btree (curso_id, tipo, ordem)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_modulos",
+    "indexname": "curso_modulos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX curso_modulos_pkey ON public.curso_modulos USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "curso_modulos",
+    "indexname": "idx_curso_modulos_curso_ordem",
+    "indexdef": "CREATE INDEX idx_curso_modulos_curso_ordem ON public.curso_modulos USING btree (curso_id, ordem, id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cursos",
+    "indexname": "cursos_mvp_slug_unico",
+    "indexdef": "CREATE UNIQUE INDEX cursos_mvp_slug_unico ON public.cursos USING btree (lower(slug)) WHERE (slug IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "cursos",
+    "indexname": "cursos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX cursos_pkey ON public.cursos USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grupos_whatsapp",
+    "indexname": "grupos_whatsapp_autorizados_idx",
+    "indexdef": "CREATE INDEX grupos_whatsapp_autorizados_idx ON public.grupos_whatsapp USING btree (autorizado, ativo) WHERE ((autorizado = true) AND (ativo = true))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grupos_whatsapp",
+    "indexname": "grupos_whatsapp_identificador_externo_key",
+    "indexdef": "CREATE UNIQUE INDEX grupos_whatsapp_identificador_externo_key ON public.grupos_whatsapp USING btree (identificador_externo)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grupos_whatsapp",
+    "indexname": "grupos_whatsapp_pkey",
+    "indexdef": "CREATE UNIQUE INDEX grupos_whatsapp_pkey ON public.grupos_whatsapp USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grupos_whatsapp",
+    "indexname": "grupos_whatsapp_whatsapp_group_id_uidx",
+    "indexdef": "CREATE UNIQUE INDEX grupos_whatsapp_whatsapp_group_id_uidx ON public.grupos_whatsapp USING btree (whatsapp_group_id) WHERE (whatsapp_group_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "grupos_whatsapp",
+    "indexname": "idx_grupos_whatsapp_turma_id",
+    "indexdef": "CREATE INDEX idx_grupos_whatsapp_turma_id ON public.grupos_whatsapp USING btree (turma_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "matriculas",
+    "indexname": "idx_matriculas_aluno_id",
+    "indexdef": "CREATE INDEX idx_matriculas_aluno_id ON public.matriculas USING btree (aluno_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "matriculas",
+    "indexname": "idx_matriculas_curso_id",
+    "indexdef": "CREATE INDEX idx_matriculas_curso_id ON public.matriculas USING btree (curso_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "matriculas",
+    "indexname": "idx_matriculas_produto_id",
+    "indexdef": "CREATE INDEX idx_matriculas_produto_id ON public.matriculas USING btree (produto_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "matriculas",
+    "indexname": "idx_matriculas_turma_id",
+    "indexdef": "CREATE INDEX idx_matriculas_turma_id ON public.matriculas USING btree (turma_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "matriculas",
+    "indexname": "matriculas_pkey",
+    "indexdef": "CREATE UNIQUE INDEX matriculas_pkey ON public.matriculas USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "idx_notificacoes_aluno_data",
+    "indexdef": "CREATE INDEX idx_notificacoes_aluno_data ON public.notificacoes USING btree (aluno_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "idx_notificacoes_fila",
+    "indexdef": "CREATE INDEX idx_notificacoes_fila ON public.notificacoes USING btree (status, agendada_para) WHERE (status = ANY (ARRAY['pendente'::text, 'falha'::text]))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "idx_notificacoes_grupo_id",
+    "indexdef": "CREATE INDEX idx_notificacoes_grupo_id ON public.notificacoes USING btree (grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "idx_notificacoes_lease_expiracao",
+    "indexdef": "CREATE INDEX idx_notificacoes_lease_expiracao ON public.notificacoes USING btree (lease_expires_at) WHERE (status = 'processando'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "idx_notificacoes_periodo",
+    "indexdef": "CREATE INDEX idx_notificacoes_periodo ON public.notificacoes USING btree (periodo_acesso_id) WHERE (periodo_acesso_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "notificacoes_chave_evento_key",
+    "indexdef": "CREATE UNIQUE INDEX notificacoes_chave_evento_key ON public.notificacoes USING btree (chave_evento)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "notificacoes",
+    "indexname": "notificacoes_pkey",
+    "indexdef": "CREATE UNIQUE INDEX notificacoes_pkey ON public.notificacoes USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_criacao_grupo_whatsapp",
+    "indexname": "operacoes_criacao_grupo_whatsapp_ativa_uidx",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_criacao_grupo_whatsapp_ativa_uidx ON public.operacoes_criacao_grupo_whatsapp USING btree (turma_id) WHERE (status = ANY (ARRAY['processando'::text, 'grupo_criado'::text, 'indeterminada'::text]))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_criacao_grupo_whatsapp",
+    "indexname": "operacoes_criacao_grupo_whatsapp_pkey",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_criacao_grupo_whatsapp_pkey ON public.operacoes_criacao_grupo_whatsapp USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_criacao_grupo_whatsapp",
+    "indexname": "operacoes_criacao_grupo_whatsapp_turma_idx",
+    "indexdef": "CREATE INDEX operacoes_criacao_grupo_whatsapp_turma_idx ON public.operacoes_criacao_grupo_whatsapp USING btree (turma_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "idx_operacoes_grupo_whatsapp_aluno_grupo",
+    "indexdef": "CREATE INDEX idx_operacoes_grupo_whatsapp_aluno_grupo ON public.operacoes_grupo_whatsapp USING btree (aluno_id, grupo_id, created_at DESC)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "idx_operacoes_grupo_whatsapp_fila",
+    "indexdef": "CREATE INDEX idx_operacoes_grupo_whatsapp_fila ON public.operacoes_grupo_whatsapp USING btree (status, agendada_para, created_at) WHERE (status = ANY (ARRAY['pendente'::text, 'falha'::text]))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "idx_operacoes_grupo_whatsapp_grupo_id",
+    "indexdef": "CREATE INDEX idx_operacoes_grupo_whatsapp_grupo_id ON public.operacoes_grupo_whatsapp USING btree (grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "idx_operacoes_grupo_whatsapp_matricula_id",
+    "indexdef": "CREATE INDEX idx_operacoes_grupo_whatsapp_matricula_id ON public.operacoes_grupo_whatsapp USING btree (matricula_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_chave_idempotencia_uidx",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_grupo_whatsapp_chave_idempotencia_uidx ON public.operacoes_grupo_whatsapp USING btree (chave_idempotencia) WHERE (chave_idempotencia IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_concessao_pendente_idx",
+    "indexdef": "CREATE INDEX operacoes_grupo_whatsapp_concessao_pendente_idx ON public.operacoes_grupo_whatsapp USING btree (aluno_id, grupo_id, tipo_concessao, status) WHERE (acao = 'adicionar'::text)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_pagamento_grupo_acao_key",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_grupo_whatsapp_pagamento_grupo_acao_key ON public.operacoes_grupo_whatsapp USING btree (pagamento_id, grupo_id, acao)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_periodo_base_idx",
+    "indexdef": "CREATE INDEX operacoes_grupo_whatsapp_periodo_base_idx ON public.operacoes_grupo_whatsapp USING btree (periodo_base_id) WHERE (periodo_base_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_periodo_origem_idx",
+    "indexdef": "CREATE INDEX operacoes_grupo_whatsapp_periodo_origem_idx ON public.operacoes_grupo_whatsapp USING btree (periodo_origem_id) WHERE (periodo_origem_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_pkey",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_grupo_whatsapp_pkey ON public.operacoes_grupo_whatsapp USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "operacoes_grupo_whatsapp",
+    "indexname": "operacoes_grupo_whatsapp_remocao_ativa_uidx",
+    "indexdef": "CREATE UNIQUE INDEX operacoes_grupo_whatsapp_remocao_ativa_uidx ON public.operacoes_grupo_whatsapp USING btree (aluno_id, grupo_id, acao) WHERE ((acao = 'remover'::text) AND (status = ANY (ARRAY['pendente'::text, 'processando'::text, 'falha'::text, 'indeterminada'::text])))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "idx_pagamentos_aluno_id",
+    "indexdef": "CREATE INDEX idx_pagamentos_aluno_id ON public.pagamentos USING btree (aluno_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "idx_pagamentos_matricula_id",
+    "indexdef": "CREATE INDEX idx_pagamentos_matricula_id ON public.pagamentos USING btree (matricula_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "idx_pagamentos_produto_id",
+    "indexdef": "CREATE INDEX idx_pagamentos_produto_id ON public.pagamentos USING btree (produto_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "idx_pagamentos_status",
+    "indexdef": "CREATE INDEX idx_pagamentos_status ON public.pagamentos USING btree (status)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "pagamentos_grupo_id_idx",
+    "indexdef": "CREATE INDEX pagamentos_grupo_id_idx ON public.pagamentos USING btree (grupo_id) WHERE (grupo_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "pagamentos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX pagamentos_pkey ON public.pagamentos USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "pagamentos",
+    "indexname": "ux_pagamentos_provedor_referencia",
+    "indexdef": "CREATE UNIQUE INDEX ux_pagamentos_provedor_referencia ON public.pagamentos USING btree (provedor, referencia_externa) WHERE (referencia_externa IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "participacoes_grupo",
+    "indexname": "idx_participacoes_aluno_grupo",
+    "indexdef": "CREATE INDEX idx_participacoes_aluno_grupo ON public.participacoes_grupo USING btree (aluno_id, grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "participacoes_grupo",
+    "indexname": "idx_participacoes_grupo_grupo_id",
+    "indexdef": "CREATE INDEX idx_participacoes_grupo_grupo_id ON public.participacoes_grupo USING btree (grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "participacoes_grupo",
+    "indexname": "idx_participacoes_status",
+    "indexdef": "CREATE INDEX idx_participacoes_status ON public.participacoes_grupo USING btree (status)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "participacoes_grupo",
+    "indexname": "participacoes_grupo_aluno_grupo_uidx",
+    "indexdef": "CREATE UNIQUE INDEX participacoes_grupo_aluno_grupo_uidx ON public.participacoes_grupo USING btree (aluno_id, grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "participacoes_grupo",
+    "indexname": "participacoes_grupo_pkey",
+    "indexdef": "CREATE UNIQUE INDEX participacoes_grupo_pkey ON public.participacoes_grupo USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "idx_periodos_acesso_aluno_id",
+    "indexdef": "CREATE INDEX idx_periodos_acesso_aluno_id ON public.periodos_acesso USING btree (aluno_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "idx_periodos_acesso_grupo_id",
+    "indexdef": "CREATE INDEX idx_periodos_acesso_grupo_id ON public.periodos_acesso USING btree (grupo_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "idx_periodos_acesso_matricula_id",
+    "indexdef": "CREATE INDEX idx_periodos_acesso_matricula_id ON public.periodos_acesso USING btree (matricula_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "idx_periodos_acesso_renovado_de",
+    "indexdef": "CREATE INDEX idx_periodos_acesso_renovado_de ON public.periodos_acesso USING btree (renovado_de)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "idx_periodos_acesso_termina_em",
+    "indexdef": "CREATE INDEX idx_periodos_acesso_termina_em ON public.periodos_acesso USING btree (termina_em)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "periodos_acesso_pagamento_grupo_uidx",
+    "indexdef": "CREATE UNIQUE INDEX periodos_acesso_pagamento_grupo_uidx ON public.periodos_acesso USING btree (pagamento_id, grupo_id) WHERE (pagamento_id IS NOT NULL)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "periodos_acesso",
+    "indexname": "periodos_acesso_pkey",
+    "indexdef": "CREATE UNIQUE INDEX periodos_acesso_pkey ON public.periodos_acesso USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "produtos",
+    "indexname": "idx_produtos_curso_id",
+    "indexdef": "CREATE INDEX idx_produtos_curso_id ON public.produtos USING btree (curso_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "produtos",
+    "indexname": "idx_produtos_turma_id",
+    "indexdef": "CREATE INDEX idx_produtos_turma_id ON public.produtos USING btree (turma_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "produtos",
+    "indexname": "produtos_pkey",
+    "indexdef": "CREATE UNIQUE INDEX produtos_pkey ON public.produtos USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sessoes_bot",
+    "indexname": "magika_sessoes_bot_aberta_idx",
+    "indexdef": "CREATE UNIQUE INDEX magika_sessoes_bot_aberta_idx ON public.sessoes_bot USING btree (bot_id) WHERE (estado = ANY (ARRAY['pareando'::text, 'conectado'::text]))"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sessoes_bot",
+    "indexname": "magika_sessoes_bot_fk_idx",
+    "indexdef": "CREATE INDEX magika_sessoes_bot_fk_idx ON public.sessoes_bot USING btree (bot_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "sessoes_bot",
+    "indexname": "sessoes_bot_pkey",
+    "indexdef": "CREATE UNIQUE INDEX sessoes_bot_pkey ON public.sessoes_bot USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turma_encontros",
+    "indexname": "idx_turma_encontros_agenda",
+    "indexdef": "CREATE INDEX idx_turma_encontros_agenda ON public.turma_encontros USING btree (turma_id, inicio_em)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turma_encontros",
+    "indexname": "turma_encontros_pkey",
+    "indexdef": "CREATE UNIQUE INDEX turma_encontros_pkey ON public.turma_encontros USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas",
+    "indexname": "idx_turmas_curso_id",
+    "indexdef": "CREATE INDEX idx_turmas_curso_id ON public.turmas USING btree (curso_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas",
+    "indexname": "turmas_pkey",
+    "indexdef": "CREATE UNIQUE INDEX turmas_pkey ON public.turmas USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas_grupos_whatsapp",
+    "indexname": "turmas_grupos_whatsapp_grupo_idx",
+    "indexdef": "CREATE INDEX turmas_grupos_whatsapp_grupo_idx ON public.turmas_grupos_whatsapp USING btree (grupo_whatsapp_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas_grupos_whatsapp",
+    "indexname": "turmas_grupos_whatsapp_pkey",
+    "indexdef": "CREATE UNIQUE INDEX turmas_grupos_whatsapp_pkey ON public.turmas_grupos_whatsapp USING btree (id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas_grupos_whatsapp",
+    "indexname": "turmas_grupos_whatsapp_turma_grupo_uidx",
+    "indexdef": "CREATE UNIQUE INDEX turmas_grupos_whatsapp_turma_grupo_uidx ON public.turmas_grupos_whatsapp USING btree (turma_id, grupo_whatsapp_id)"
+  },
+  {
+    "schemaname": "public",
+    "tablename": "turmas_grupos_whatsapp",
+    "indexname": "turmas_grupos_whatsapp_uma_ativa_por_turma_uidx",
+    "indexdef": "CREATE UNIQUE INDEX turmas_grupos_whatsapp_uma_ativa_por_turma_uidx ON public.turmas_grupos_whatsapp USING btree (turma_id) WHERE (ativo = true)"
+  }
+]
