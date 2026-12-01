@@ -179,7 +179,25 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "table"
+    "retorno": "table",
+    "colunas": [
+      "operacao_id",
+      "lease_token",
+      "lease_expires_at",
+      "pagamento_id",
+      "matricula_id",
+      "aluno_id",
+      "aluno_telefone",
+      "grupo_id",
+      "grupo_jid",
+      "comprado_em",
+      "duracao_dias",
+      "turma_inicio_em",
+      "fuso_horario",
+      "tipo_concessao",
+      "periodo_origem_id",
+      "periodo_base_id"
+    ]
   },
   {
     "nome": "reivindicar_notificacoes_integracao",
@@ -188,7 +206,21 @@
       "p_limite",
       "p_worker_id"
     ],
-    "retorno": "table"
+    "retorno": "table",
+    "colunas": [
+      "notificacao_id",
+      "aluno_id",
+      "aluno_nome",
+      "telefone",
+      "grupo_id",
+      "grupo_nome",
+      "tipo",
+      "mensagem",
+      "tentativas",
+      "worker_id",
+      "lease_token",
+      "lease_expires_at"
+    ]
   },
   {
     "nome": "reivindicar_remocao_integracao",
@@ -197,7 +229,17 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "table"
+    "retorno": "table",
+    "colunas": [
+      "operacao_id",
+      "lease_token",
+      "lease_expires_at",
+      "participacao_id",
+      "aluno_id",
+      "aluno_telefone",
+      "grupo_id",
+      "grupo_jid"
+    ]
   },
   {
     "nome": "reservar_criacao_grupo_whatsapp_integracao",
@@ -207,7 +249,19 @@
       "p_turma_id",
       "p_worker_id"
     ],
-    "retorno": "table"
+    "retorno": "table",
+    "colunas": [
+      "status",
+      "operacao_id",
+      "lease_token",
+      "lease_expires_at",
+      "primeiro_aluno_id",
+      "primeira_matricula_id",
+      "primeiro_pagamento_id",
+      "telefone",
+      "nome_grupo",
+      "whatsapp_group_jid"
+    ]
   },
   {
     "nome": "reservar_criacao_grupo_whatsapp_multipla_integracao",
@@ -279,7 +333,12 @@
       "p_operacao_id",
       "p_worker_id"
     ],
-    "retorno": "table"
+    "retorno": "table",
+    "colunas": [
+      "aluno_id",
+      "telefone",
+      "jid"
+    ]
   },
   {
     "nome": "verificar_execucao_integracao",
