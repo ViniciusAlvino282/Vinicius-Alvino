@@ -369,3 +369,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Consulta local incompleta.' }
 ```
 
 A abertura do Docker Desktop, se necessário, é uma ação do operador local. Em fase posterior, os comandos administrativos que precisam de revisão e aprovação explícita incluem CREATE DATABASE, CREATE ROLE, GRANT, aplicação de migrações e fixtures no destino novo e DROP DATABASE e DROP ROLE para a limpeza dos recursos descartáveis. Os testes de login com SQLSTATE e de recusa histórica devem ser executados manualmente nos dois consoles dedicados, com endpoint previamente conferido e sem acesso administrativo ao Docker para os workers. Nenhum comando de HBA faz parte desta etapa. Os runners run_transporte_simulador_positivo.mjs e run_login_simulador_local.ps1 fazem mutações e ficam reservados à fase aprovada de ensaio.
+
+### Homologação real do transporte local nas contas dedicadas
+
+O operador confirmou a rodada de IPC isolado `69a56f2f-8109-45e8-9571-9201f277d784` com `IPC_TESTE_OK` nas contas `magika_autoridade14` e `magika_executor14`.
+
+Na rodada completa `9080aeca-4d1a-4429-9143-0f6ccc8f684b`, a autoridade registrou ACL do pipe validada, autenticação e permissões PostgreSQL, confirmação do próprio backend com uma vaga de conexão e abertura do listener HTTP. A autoridade e o executor retornaram `SAIDA_RUNNER=0`. A autoridade informou saída normal do servidor, recusa de conexão após o fechamento da porta e zero sessões do servidor.
+
+Os três status HTTP individuais não ficaram registrados no console do executor. No código da rodada completa, o único caminho de sucesso do executor aguardava a consulta autenticada com resposta `disponivel: true`, a negativa sem bearer e a negativa com bearer inválido. As duas negativas exigiam HTTP 401. O cliente da consulta aceitava sucesso 2xx, e o servidor simulado respondia HTTP 200 naquele caminho. Assim, a sequência 200/401/401 é evidência inferida pelo fluxo e pelos códigos de saída. Os status individuais estão sem registro bruto disponível.
+
+O launcher passou a capturar a saída do executor e exibir apenas registros previstos. O executor agora exige HTTP 200 exato na consulta, e o launcher exige os três registros em ordem antes de publicar sucesso. A alteração de exibição foi verificada por regressão com Node e Windows PowerShell 5.1.
+
+O parecer técnico confirma os critérios da rodada local somente leitura. A consulta do ensaio completo executa `SELECT 1` no PostgreSQL e verifica o transporte simulado. Os cenários de criação, inclusão, remoção e retomada previstos no roteiro têm escopo próprio. O modo `INTEGRACAO` permanece bloqueado até aprovação final.
