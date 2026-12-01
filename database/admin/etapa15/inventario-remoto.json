@@ -1,0 +1,350 @@
+[
+  {
+    "version": "20261114012439",
+    "name": "create_initial_course_management_schema",
+    "bytes": 5913,
+    "checksum": "9a60edbf4c456150f2280e7a5a223b28"
+  },
+  {
+    "version": "20261114015223",
+    "name": "create_operational_management_views",
+    "bytes": 3304,
+    "checksum": "d53195635afb701083181bf6ff045f31"
+  },
+  {
+    "version": "20261114204654",
+    "name": "whatsapp_group_authorization_structure",
+    "bytes": 2187,
+    "checksum": "61122eaa38db2a3caa6e7ad57b1b453e"
+  },
+  {
+    "version": "20261115000058",
+    "name": "whatsapp_group_queue_leases_and_confirmation",
+    "bytes": 15532,
+    "checksum": "0ddfda92b1471b9792a57d0b07ccee1a"
+  },
+  {
+    "version": "20261115000216",
+    "name": "harden_whatsapp_queue_claim_and_timezone",
+    "bytes": 7478,
+    "checksum": "2b4dce1cd08ffaeb8789204319c4c4cb"
+  },
+  {
+    "version": "20261115000243",
+    "name": "fix_ambiguous_lease_expiry_reference",
+    "bytes": 3215,
+    "checksum": "09066684ea9e62ab5ccd81b75b3a904a"
+  },
+  {
+    "version": "20261115000617",
+    "name": "add_whatsapp_operation_reconciliation",
+    "bytes": 3069,
+    "checksum": "afe947c81822a11bea7e66fa7237d2b9"
+  },
+  {
+    "version": "20261115001107",
+    "name": "revalidate_group_before_confirming_membership",
+    "bytes": 7438,
+    "checksum": "d7dd1734b64f6a3d5aef9c1e88734734"
+  },
+  {
+    "version": "20261115002809",
+    "name": "add_group_removal_queue_and_reconciliation",
+    "bytes": 18231,
+    "checksum": "9248e65215f7208cbac26003286ac07f"
+  },
+  {
+    "version": "20261115011838",
+    "name": "add_specific_group_removal_claim",
+    "bytes": 3005,
+    "checksum": "2c3d9c217906cabccebba7464db65456"
+  },
+  {
+    "version": "20261115012852",
+    "name": "add_specific_group_inclusion_claim",
+    "bytes": 3775,
+    "checksum": "6a62e68e62b2273733789c99ba00899b"
+  },
+  {
+    "version": "20261115020837",
+    "name": "preserve_group_departure_timestamp_on_reinclusion",
+    "bytes": 7077,
+    "checksum": "e750d37f0e4bd91cb0efe07989b43ee7"
+  },
+  {
+    "version": "20261115031017",
+    "name": "preserve_inclusion_reconciliation_history",
+    "bytes": 3376,
+    "checksum": "9d01b6c45269f602489ff7104f1ddf62"
+  },
+  {
+    "version": "20261115031301",
+    "name": "preserve_group_operation_finalization_history",
+    "bytes": 2287,
+    "checksum": "0ddf7a65fdb02079b264ef375aa1e1dc"
+  },
+  {
+    "version": "20261115031453",
+    "name": "preserve_group_inclusion_confirmation_history",
+    "bytes": 7990,
+    "checksum": "05d600cbae6faafa137a6908113d6de2"
+  },
+  {
+    "version": "20261115031543",
+    "name": "preserve_group_removal_operation_history",
+    "bytes": 5914,
+    "checksum": "84f91cd8dd31a88c7bad8d487647f598"
+  },
+  {
+    "version": "20261115031631",
+    "name": "preserve_group_removal_reconciliation_history",
+    "bytes": 3994,
+    "checksum": "466dfd18447cb8a10519b0af023ee8ee"
+  },
+  {
+    "version": "20261115031758",
+    "name": "revoke_direct_group_operation_table_access",
+    "bytes": 158,
+    "checksum": "d9cc2e7116541cfae2a90d9d581ddb64"
+  },
+  {
+    "version": "20261115031932",
+    "name": "restrict_service_role_group_operations_table_access",
+    "bytes": 162,
+    "checksum": "30a41fbce25d0fb3564719edb2f6ebd3"
+  },
+  {
+    "version": "20261115033321",
+    "name": "unificar_fluxo_pagamento_periodo_participacao_operacao",
+    "bytes": 11695,
+    "checksum": "f19ebb3af94ec8c4510065cf7efdbf2d"
+  },
+  {
+    "version": "20261116203210",
+    "name": "fix_group_access_reinsertion_and_removal_lease",
+    "bytes": 11798,
+    "checksum": "5cd73717d3428e4aac006a66c3f211ce"
+  },
+  {
+    "version": "20261117014641",
+    "name": "concessoes_e_reinsercao",
+    "bytes": 9039,
+    "checksum": "4ccbe9df430140a58d3385526518b924"
+  },
+  {
+    "version": "20261117014646",
+    "name": "seguranca_remocao_reconciliacao",
+    "bytes": 14291,
+    "checksum": "f0c9502759622c792382c5bb471b8652"
+  },
+  {
+    "version": "20261117014652",
+    "name": "concessoes_integradas_confirmacao_presenca",
+    "bytes": 28046,
+    "checksum": "5d8c848e4a49d528a26ea1e4b2db0ee5"
+  },
+  {
+    "version": "20261117014742",
+    "name": "corrige_ambiguidade_reinsercao",
+    "bytes": 5816,
+    "checksum": "d5efb5d6df309c66941161acdfc9da97"
+  },
+  {
+    "version": "20261117014811",
+    "name": "index_periodo_origem",
+    "bytes": 240,
+    "checksum": "45572887937f503d73e418de280ea271"
+  },
+  {
+    "version": "20261117015017",
+    "name": "fallback_duracao_primeira_concessao",
+    "bytes": 6436,
+    "checksum": "e3bd99fe6aeeb0fe1add48fca2d4fb29"
+  },
+  {
+    "version": "20261117015053",
+    "name": "reivindicacao_remocao_participacao_atual",
+    "bytes": 4215,
+    "checksum": "58c7120154b80f1dcad98a4513e64daf"
+  },
+  {
+    "version": "20261117211011",
+    "name": "indices_para_fks_sem_cobertura",
+    "bytes": 1316,
+    "checksum": "0c6642e55aecedbfc2dc71c6e911ab5a"
+  },
+  {
+    "version": "20261119224344",
+    "name": "criacao_grupo_whatsapp_por_turma",
+    "bytes": 43696,
+    "checksum": "eeee6fc97e5656452bbd39414109c23b"
+  },
+  {
+    "version": "20261119224350",
+    "name": "concessoes_confirmacao_reconciliacao_v2",
+    "bytes": 45171,
+    "checksum": "03d6a5c6376fd6417bdc1d0c7805c727"
+  },
+  {
+    "version": "20261119224550",
+    "name": "corrige_ambiguidade_registro_renovacao",
+    "bytes": 8955,
+    "checksum": "383ab6e5e76cf89fecc035051ada375b"
+  },
+  {
+    "version": "20261120004538",
+    "name": "renovacao_valida_vinculo_ativo_turma",
+    "bytes": 9180,
+    "checksum": "ec3b62f0abe45762a533d72979a097ca"
+  },
+  {
+    "version": "20261120004805",
+    "name": "renovacao_rpc_definer_restrita",
+    "bytes": 342,
+    "checksum": "69e2b8dfa80c9efbb6412a51c1aaa986"
+  },
+  {
+    "version": "20261120005416",
+    "name": "recuperacao_lease_chamada_externa",
+    "bytes": 20602,
+    "checksum": "3aa46f27cf53fdee092412730bd571a9"
+  },
+  {
+    "version": "20261120010543",
+    "name": "limpa_marcador_apos_reconciliacao",
+    "bytes": 12574,
+    "checksum": "707e341eb97f41bd446041ba9354db8a"
+  },
+  {
+    "version": "20261127023329",
+    "name": "magika_central_configuracoes_v1",
+    "bytes": 5167,
+    "checksum": "f85c911d3b65f413e61322e9eb28cfd4"
+  },
+  {
+    "version": "20261127024724",
+    "name": "magika_central_configuracoes_seguranca_v1",
+    "bytes": 13815,
+    "checksum": "26ebe118702d9959f5eb0e6d18d5f4ff"
+  },
+  {
+    "version": "20261127061846",
+    "name": "magika_dashboard_snapshot_autenticado_v1",
+    "bytes": 5198,
+    "checksum": "790826a5fd2027e9d3fe64fb04792041"
+  },
+  {
+    "version": "20261128015120",
+    "name": "magika_dashboard_operador_leitura_alunos_grupos_acessos_v2",
+    "bytes": 4888,
+    "checksum": "e1955644af8357dfe1edd4a453279fce"
+  },
+  {
+    "version": "20261128015947",
+    "name": "magika_dashboard_operador_leitura_pendencias_v3",
+    "bytes": 4933,
+    "checksum": "e7968db6652bb3161748d5a4f797735d"
+  },
+  {
+    "version": "20261128030124",
+    "name": "magika_modelos_mensagens_autorizacao_preview_v1",
+    "bytes": 9077,
+    "checksum": "9c7c9544353a0aa8cd297162f45373fe"
+  },
+  {
+    "version": "20261128030145",
+    "name": "magika_gerador_modelos_proximas_notificacoes_v1",
+    "bytes": 6968,
+    "checksum": "c88f1a414101785ec6a00c2397fd4cdb"
+  },
+  {
+    "version": "20261128034701",
+    "name": "magika_central_configuracoes_controles_v1",
+    "bytes": 8870,
+    "checksum": "b7e45595b92b80948de03e89490a717b"
+  },
+  {
+    "version": "20261128035041",
+    "name": "magika_central_seguranca_perfis_sessoes_v1",
+    "bytes": 3552,
+    "checksum": "17bbbf9ff719b4b330a459ece6f6c947"
+  },
+  {
+    "version": "20261128035238",
+    "name": "magika_central_auditoria_acessos_preferencias_v1",
+    "bytes": 2420,
+    "checksum": "3cb98d2a82299a3abb926b8b1ab2a51a"
+  },
+  {
+    "version": "20261129181520",
+    "name": "crm_dashboard_relatorios_20261129",
+    "bytes": 4605,
+    "checksum": "e9b947a3e0b5a9335b27bb91b9694eab"
+  },
+  {
+    "version": "20261129193714",
+    "name": "magika_cursos_mvp_aditivo_v1",
+    "bytes": 10588,
+    "checksum": "95d3cac88a2f65b057bf187cb87c19b7"
+  },
+  {
+    "version": "20261129193926",
+    "name": "magika_cursos_conteudo_mvp_v1",
+    "bytes": 4873,
+    "checksum": "90a8fe0897558f3c3da28066744a5f8d"
+  },
+  {
+    "version": "20261129194200",
+    "name": "magika_cursos_midia_cronograma_mvp_v1",
+    "bytes": 9512,
+    "checksum": "7ead0fbf8431f39954f09472e90936f3"
+  },
+  {
+    "version": "20261129201236",
+    "name": "magika_curso_salvar_rest_adapter_v1",
+    "bytes": 989,
+    "checksum": "bdb14cb9b4e5174b3457685f28e9cd16"
+  },
+  {
+    "version": "20261129201836",
+    "name": "magika_curso_salvar_param_compat_v1",
+    "bytes": 655,
+    "checksum": "f22fa7b298d198732088e76f3341369c"
+  },
+  {
+    "version": "20261129202243",
+    "name": "magika_curso_save_json_fallback_v1",
+    "bytes": 1628,
+    "checksum": "71f07a0057ff71fd157d04fc4720f5df"
+  },
+  {
+    "version": "20261129202620",
+    "name": "magika_curso_save_nested_json_v1",
+    "bytes": 1552,
+    "checksum": "9c02695886576007937d33865c320db0"
+  },
+  {
+    "version": "20261129202841",
+    "name": "magika_curso_save_singleton_array_v1",
+    "bytes": 1767,
+    "checksum": "2cbbc864c4210738f950863ecb8d403a"
+  },
+  {
+    "version": "20261129212216",
+    "name": "magika_curso_editar_modulos_aulas_v1",
+    "bytes": 2186,
+    "checksum": "cbcb319e51846c29533189d7157e12e8"
+  },
+  {
+    "version": "20261130003926",
+    "name": "revogar_truncate_trigger_papeis_api",
+    "bytes": 1009,
+    "checksum": "d6940c80e2b2f830127f0a9cb2c85431"
+  },
+  {
+    "version": "20261130220741",
+    "name": "endurecer_privilegios_crm_rls_privado",
+    "bytes": 751,
+    "checksum": "b86a3ff53a7d6d8e7c0d8a49b7f1a062"
+  }
+]
