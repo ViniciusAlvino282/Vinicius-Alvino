@@ -28,8 +28,13 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   return r.stdout.trim()
  }
  const sql=(db,query)=>exec(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-f','-'],query)
- const bloqueios=db=>sql(db,"select count(*) from pg_constraint where conname='integracao_bloqueada' and convalidated")
- assert.equal(bloqueios(database),'15')
+ const bloqueios=db=>JSON.parse(sql(db,`select coalesce(json_agg(x order by tabela),'[]') from
+   (select conrelid::regclass::text as tabela,pg_get_constraintdef(oid) as definicao,convalidated as validada
+    from pg_constraint where conname='integracao_bloqueada') x`))
+ const original=bloqueios(database)
+ assert.equal(original.length,15)
+ assert.ok(original.every(x=>x.validada))
+ assert.equal(exec(['port',container,'5432/tcp']),'127.0.0.1:'+portaBanco)
  let clone=false,login=false,hba=false,diretorio,autoridade
  const encerrar=async()=>{
   if(!autoridade)return
@@ -48,7 +53,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   exec(['exec',container,'createdb','-U','postgres',banco]);clone=true
   const dump=exec(['exec',container,'pg_dump','-U','postgres',database])
   sql(banco,dump)
-  assert.equal(bloqueios(banco),'15')
+  assert.deepEqual(bloqueios(banco),original)
   assert.equal(sql(banco,'select count(*) from integracao_privada.execucoes'),'0')
   sql(banco,`begin;
    do $$ declare t record; begin
@@ -60,7 +65,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    insert into auth.users(id) values ('${administrador}'),('${titular}');
    insert into integracao_privada.identidades(usuario_id,papel) values ('${administrador}','administrador'),('${titular}','executor');
    commit;`)
-  assert.equal(bloqueios(database),'15')
+  assert.deepEqual(bloqueios(database),original)
   // Instalar regras antes de criar login; impedir acesso por socket e a outros bancos.
   exec(['exec','-u','postgres',container,'sh','-c',
    'set -eu; f="$PGDATA/pg_hba.conf"; cp "$f" "$f.etapa15"; { printf "%s\\n" "$1" "$2" "$3"; cat "$f.etapa15"; } > "$f";', 'sh',
@@ -88,7 +93,11 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    assert.ok(!autoridade)
    const token=randomBytes(32).toString('hex')
    const processo=spawn(process.execPath,[fileURLToPath(new URL('../../src/servidorWhatsAppSimulado.js',import.meta.url))],{stdio:['pipe','pipe','inherit'],env:{}})
-   const fim=once(processo,'exit')
+   const fim=new Promise(resolve=>{
+    processo.once('error',erro=>resolve({erro:erro.code||'spawn'}))
+    processo.once('close',(codigo,sinal)=>resolve({codigo,sinal}))
+   })
+   processo.stdin.on('error',()=>{})
    autoridade={processo,fim}
    const linhas=createInterface({input:processo.stdout})
    const pronta=once(linhas,'line').then(([v])=>Number(v))
@@ -102,7 +111,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   }
   await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
   assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
-  assert.equal(bloqueios(database),'15')
+  assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {
    try {if(diretorio)await rm(diretorio,{recursive:true,force:true})} finally {
@@ -110,11 +119,12 @@ export async function ensaiarComposicao({container,database,connectionString}) {
      if(login){
       assert.equal(sql('postgres',`select count(*) from pg_stat_activity where usename='${usuario}'`),'0')
       sql('postgres','drop role '+usuario)
+      assert.equal(sql('postgres',`select count(*) from pg_roles where rolname='${usuario}'`),'0')
      }
     } finally {
-     try {if(clone)sql('postgres','drop database '+banco+' with (force)')} finally {
+     try {if(clone){sql('postgres','drop database '+banco+' with (force)');assert.equal(sql('postgres',`select count(*) from pg_database where datname='${banco}'`),'0')}} finally {
       if(hba){exec(['exec','-u','postgres',container,'sh','-c','mv "$PGDATA/pg_hba.conf.etapa15" "$PGDATA/pg_hba.conf"']);sql('postgres','select pg_reload_conf()')}
-      assert.equal(bloqueios(database),'15')
+      assert.deepEqual(bloqueios(database),original)
      }
     }
    }
