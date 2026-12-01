@@ -7,7 +7,7 @@ import { Client } from 'pg'
 import { verificarContratosWorkers } from './contratos_workers_etapa15.mjs'
 
 const base = new URL('../../', import.meta.url)
-const migrations = [
+export const migrations = [
  '20261120120000_idempotencia_inicio_criacao_grupo',
  '20261120121000_criacao_grupo_multiplos_participantes',
  '20261126120000_restringe_renovacao_grupo_contratado',
@@ -20,6 +20,13 @@ const migrations = [
  '20261126127000_protege_jid_insercao_criacao',
  '20261126128000_restringe_reinsercao_vigencia_efetiva'
 ]
+export function sqlAtomico(sql, falha = false) {
+ const inicio = /^\s*begin\s*;/i.test(sql)
+ const fim = /commit\s*;\s*$/i.test(sql)
+ assert.equal(inicio,fim,'Limites transacionais inesperados')
+ const corpo = inicio ? sql.replace(/^\s*begin\s*;/i,'').replace(/commit\s*;\s*$/i,'') : sql
+ return 'BEGIN;\n'+corpo+'\n'+(falha ? 'SELECT 1/0;\n' : '')+'COMMIT;\n'
+}
 const ler = path => readFileSync(new URL(path,base),'utf8')
 const executar = (psql,path) => { console.log('INICIO '+path); psql(ler(path)); console.log('OK '+path) }
 
@@ -91,7 +98,11 @@ async function negativasAutorizacao(client) {
 }
 
 export async function ensaiarCandidato({client,connectionString,psql,container,database,modo='ensaiar-workers-candidato'}) {
- for(const nome of migrations) executar(psql,'database/migrations/'+nome+'.sql')
+ for(const nome of migrations) {
+  console.log('INICIO '+nome)
+  psql(sqlAtomico(ler('database/migrations/'+nome+'.sql')))
+  console.log('OK '+nome)
+ }
  await verificarContratosWorkers(client,{modo:'candidato'})
  console.log('OK nove contratos candidatos: assinatura, retorno e ACL')
  await negativasAutorizacao(client)
