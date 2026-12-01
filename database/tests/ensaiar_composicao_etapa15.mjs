@@ -61,20 +61,24 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    insert into integracao_privada.identidades(usuario_id,papel) values ('${administrador}','administrador'),('${titular}','executor');
    commit;`)
   assert.equal(bloqueios(database),'15')
+  // Instalar regras antes de criar login; impedir acesso por socket e a outros bancos.
+  exec(['exec','-u','postgres',container,'sh','-c',
+   'set -eu; f="$PGDATA/pg_hba.conf"; cp "$f" "$f.etapa15"; { printf "%s\\n" "$1" "$2" "$3"; cat "$f.etapa15"; } > "$f";', 'sh',
+   'local all '+usuario+' reject','host '+banco+' '+usuario+' all scram-sha-256','host all '+usuario+' all reject'])
+  hba=true
+  assert.equal(sql('postgres','select pg_reload_conf()'),'t')
+  assert.equal(sql('postgres','select count(*) from pg_hba_file_rules where error is not null'),'0')
   sql('postgres',`begin; set local password_encryption='scram-sha-256';
    create role ${usuario} login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls password '${senha}';
    grant magika_simulador to ${usuario} with inherit true, set false, admin false; commit;`)
   login=true
-  // O container descartavel usa trust por padrao. Regras dedicadas precedem trust.
-  exec(['exec','-u','postgres',container,'sh','-c',
-   'set -eu; f="$PGDATA/pg_hba.conf"; cp "$f" "$f.etapa15"; { printf "%s\\n" "$1" "$2"; cat "$f.etapa15"; } > "$f";', 'sh',
-   'host '+banco+' '+usuario+' all scram-sha-256','host all '+usuario+' all reject'])
-  hba=true
-  assert.equal(sql('postgres','select pg_reload_conf()'),'t')
   await new Promise(r=>setTimeout(r,300))
   assert.equal(await testarLogin(banco,senha),usuario)
   await assert.rejects(testarLogin(banco,'0'.repeat(64)),{code:'28P01'})
   await assert.rejects(testarLogin(database,senha),{code:'28000'})
+  await assert.rejects(testarLogin('postgres',senha),{code:'28000'})
+  const socket=spawnSync('docker',['exec',container,'psql','-XAtq','-U',usuario,'-d',banco,'-c','select 1'],{encoding:'utf8',timeout:5000})
+  assert.ok(socket.status!==null&&socket.status!==0,'Login delegado aceito por socket')
   assert.equal(sql(banco,`select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('public','magika_private','integracao_privada') and c.relkind in ('r','p','v','m','f')
     and (has_table_privilege('${usuario}',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
