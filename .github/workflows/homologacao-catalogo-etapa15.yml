@@ -1,0 +1,22 @@
+name: Homologacao catalogo PostgreSQL etapa 15
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/continuidade-etapa14]
+    paths:
+      - 'database/**'
+      - '.github/workflows/homologacao-catalogo-etapa15.yml'
+permissions:
+  contents: read
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: docker pull postgres:17
+      - run: node database/tests/run_catalogo_crm_etapa14.mjs --preflight-workers-base
