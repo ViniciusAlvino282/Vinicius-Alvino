@@ -1,0 +1,66 @@
+[
+  {
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_consultar_configuracoes_bot(p_bot_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select to_jsonb(t) into r from public.configuracoes_bot t where bot_id=p_bot_id; return r; end $function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_consultar_configuracoes_sistema()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select to_jsonb(t) into r from public.configuracoes_sistema t; return r; end $function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_consultar_meu_perfil()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select to_jsonb(magika_private.perfil()) into r; return r; end $function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_consultar_sessoes_bot(p_bot_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) into r from (select * from public.sessoes_bot where bot_id=p_bot_id order by created_at desc limit 100) t; return r; end $function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_dashboard_snapshot()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_perfil text;\n  v_resultado jsonb;\nbegin\n  if auth.uid() is null then\n    raise exception 'Acesso negado' using errcode='42501';\n  end if;\n  v_perfil := magika_private.perfil();\n  if coalesce(v_perfil, '') not in ('administrador', 'operador') then\n    raise exception 'Acesso negado' using errcode='42501';\n  end if;\n\n  select jsonb_build_object(\n    'perfil', v_perfil,\n    'dashboard', jsonb_build_array(jsonb_build_object(\n      'alunos',(select count(*) from public.alunos),\n      'cursos',(select count(*) from public.cursos where ativo=true),\n      'turmas',(select count(*) from public.turmas),\n      'matriculas',(select count(*) from public.matriculas),\n      'pagamentos_pendentes',(select count(*) from public.vw_pagamentos_pendentes),\n      'matriculas_solicitadas',(select count(*) from public.vw_matriculas_solicitadas),\n      'acessos_proximos_vencimento',(select count(*) from public.vw_acessos_proximos_vencimento),\n      'acessos_vencidos',(select count(*) from public.vw_acessos_vencidos),\n      'remocoes_pendentes',(select count(*) from public.vw_remocoes_pendentes),\n      'notificacoes_pendentes',(select count(*) from public.vw_notificacoes_pendentes)\n    )),\n    'courses',(\n      select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb)\n      from (\n        select c.id,c.nome,c.descricao,c.formato,c.ativo,count(distinct t.id)::int as quantidade_turmas\n        from public.cursos c\n        left join public.turmas t on t.curso_id=c.id\n        group by c.id,c.nome,c.descricao,c.formato,c.ativo\n        order by c.nome limit 200\n      ) x\n    ),\n    'students',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb) from (\n        select a.id,a.nome,a.email,a.telefone,c.nome as curso,t.nome as turma,\n          coalesce(pa.status,m.status,'sem_status') as status,pa.termina_em\n        from public.alunos a\n        left join lateral (\n          select m.* from public.matriculas m\n          where m.aluno_id=a.id order by m.created_at desc limit 1\n        ) m on true\n        left join public.cursos c on c.id=m.curso_id\n        left join public.turmas t on t.id=m.turma_id\n        left join lateral (\n          select p.* from public.periodos_acesso p\n          where p.aluno_id=a.id order by p.termina_em desc nulls last limit 1\n        ) pa on true\n        order by a.nome limit 200\n      ) x\n    ) else '[]'::jsonb end,\n    'access',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (select periodo_acesso_id,aluno_id,aluno,telefone,grupo_id,grupo,termina_em,status_periodo,status_participacao\n            from public.vw_acessos_vencidos order by termina_em limit 200) x\n    ) else '[]'::jsonb end,\n    'accessUpcoming',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (select periodo_acesso_id,aluno_id,aluno,telefone,grupo_id,grupo,inicio_em,termina_em,dias_para_vencer\n            from public.vw_acessos_proximos_vencimento order by termina_em limit 200) x\n    ) else '[]'::jsonb end,\n    'payments',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (\n        select p.id as pagamento_id,p.aluno_id,a.nome as aluno,\n               p.produto_id,coalesce(pr.nome,'Produto não vinculado') as produto,\n               p.matricula_id,p.valor,p.moeda,p.status,p.provedor,\n               p.referencia_externa,p.comprado_em,p.pago_em,p.created_at as registrado_em\n        from public.pagamentos p\n        join public.alunos a on a.id=p.aluno_id\n        left join public.produtos pr on pr.id=p.produto_id\n        order by p.comprado_em desc,p.created_at desc,p.id\n      ) x\n    ) else '[]'::jsonb end,\n    'groups',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (select g.id,g.nome,g.ativo,g.autorizado,g.disponivel_no_whatsapp,g.modo_operacao,t.nome as turma\n            from public.grupos_whatsapp g left join public.turmas t on t.id=g.turma_id\n            order by g.nome limit 200) x\n    ) else '[]'::jsonb end,\n    'notifications',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (select id,aluno_id,aluno,grupo_id,grupo,periodo_acesso_id,tipo,canal,status,agendada_para,tentativas\n            from public.vw_notificacoes_pendentes order by agendada_para limit 200) x\n    ) else '[]'::jsonb end,\n    'operations',case when v_perfil in ('administrador','operador') then (\n      select coalesce(jsonb_agg(to_jsonb(x)),'[]'::jsonb)\n      from (select participacao_id,aluno_id,aluno,telefone,grupo_id,grupo,entrou_em,status_participacao\n            from public.vw_remocoes_pendentes order by entrou_em limit 200) x\n    ) else '[]'::jsonb end\n  ) into v_resultado;\n  return v_resultado;\nend\n$function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "owner": "postgres",
+    "acl": null,
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_historico_modelo_mensagem(p_configuracao_id uuid, p_limite integer DEFAULT 30)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_resultado jsonb;\nbegin\n  if auth.uid() is null\n     or coalesce(magika_private.perfil(), '') not in ('administrador','operador') then\n    raise exception 'Acesso negado' using errcode = '42501';\n  end if;\n  if p_configuracao_id is null or p_limite is null or p_limite < 1 or p_limite > 100 then\n    raise exception 'Parâmetros inválidos' using errcode = '22023';\n  end if;\n  select coalesce(pg_catalog.jsonb_agg(\n    pg_catalog.jsonb_build_object(\n      'data', x.created_at,\n      'usuario_id', x.usuario_id,\n      'operacao', x.operacao,\n      'mensagem_anterior', x.anterior ->> 'mensagem',\n      'mensagem_nova', x.novo ->> 'mensagem',\n      'antecedencia_anterior', x.anterior -> 'antecedencia_dias',\n      'antecedencia_nova', x.novo -> 'antecedencia_dias'\n    ) order by x.created_at desc\n  ), '[]'::jsonb) into v_resultado\n  from (\n    select a.* from public.auditoria_configuracoes a\n    where a.tabela = 'configuracoes_notificacoes'\n      and (a.novo ->> 'id' = p_configuracao_id::text\n        or a.anterior ->> 'id' = p_configuracao_id::text)\n    order by a.created_at desc limit p_limite\n  ) x;\n  return v_resultado;\nend;\n$function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_listar_bots()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) into r from public.bots t; return r; end $function$\n"
+  },
+  {
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "owner": "postgres",
+    "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+    "definition": "CREATE OR REPLACE FUNCTION magika_private.crm_listar_notificacoes_configuradas(p_bot_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$ declare r jsonb; begin if auth.uid() is null or coalesce(magika_private.perfil(),'') not in ('administrador','operador') then raise exception 'Acesso negado' using errcode='42501'; end if; select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) into r from public.configuracoes_notificacoes t where bot_id=p_bot_id; return r; end $function$\n"
+  }
+]
