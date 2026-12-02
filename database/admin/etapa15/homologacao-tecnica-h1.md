@@ -7,9 +7,9 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 | Bloco | Situação | Critério pendente |
 | --- | --- | --- |
 | A · Composição SQL | Validação funcional com 11 + 25 migrations. Autorização e início operacionais recusam vínculo revogado. | Fechar os caminhos alternativos de autorização e os contratos dos processos operacionais no Bloco B. |
-| B · Workers | Criação individual e múltipla, política de tentativas e ciclo SQL/WhatsApp sintético exercitados. | Migrar os quatro entrypoints operacionais da credencial privilegiada para identidades dedicadas. Homologar a autenticação e os marcadores de todos os workers com o cliente real. |
-| C · Concorrência e recuperação | Lote, corrida no marcador, revogação e interrupção com persistência verificados. | Completar a matriz de reconciliação negativa conclusiva e falha temporária, e testar interrupção e reinício dos processos operacionais completos. |
-| D · Central de Operações | Interface candidata publicada em `codex/homologacao-tecnica-h1`. REST real validado no PostgREST descartável. | Validar ações administrativas e a integração no runtime de homologação do Appsmith. |
+| B · Workers | Quatro comandos CLI usam Auth e RPC restrita em `INTEGRACAO`. Criação individual e múltipla, tentativas e transporte persistente exercitados. | Migrar o modo operacional da credencial privilegiada para identidades dedicadas e homologar a autenticação e os marcadores nesse modo. |
+| C · Concorrência e recuperação | Lote, concorrência no marcador, revogação, ausência conclusiva e interrupção com persistência verificados. | Completar falhas temporárias e reinício dos processos operacionais completos. |
+| D · Central de Operações | Fluxo técnico exercitado no Appsmith CE local, no navegador e pelo executor de ações, com Auth e REST isolados. | Completar a matriz das ações administrativas além de consulta de usuários e solicitação e decisão de reinício. |
 | E · Pacote | Aplicações sequencial e integral de 42 etapas, falha intermediária e reversão da criação com nova tentativa preservada. | Consolidar a variante definitiva após B, C e D e registrar a referência homologada. |
 
 ## Evidência do candidato inicial
@@ -28,6 +28,7 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 - O candidato `43f6cb5aabce36aa14da5e06f4591a0f70342ba1` teve quatro workflows e 13 modos PostgreSQL mais consolidação aprovados. O conteúdo do artefato `15609032830` do job `143497025706` confirmou criação, revogação, REST e perda de resposta após COMMIT. [GitHub Actions](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46891640958)
 - Em laboratório, a transição pública operacional passou a conferir novamente o vínculo para `autorizar` e `iniciar`. O ensaio usou um lease válido persistido antes da revogação. As duas chamadas posteriores foram recusadas e preservaram os marcadores. O caminho de retorno continua vinculado à credencial registrada para recuperar tentativas em curso.
 - Reivindicar notificações operacionais e registrar o início do envio agora também exige o vínculo ativo. O ensaio passou com 4, 5 e 6 tentativas e um limite do bot de 3. Apenas a operação de 4 tentativas recebeu o lease, com incremento a 5. A revogação recusou o início com lease válido. Os dois wrappers preservam assinatura, proprietário e ACL e usam o escopo operacional da função privada.
+- O candidato `12294a2aca15f11222206dd2d8a6cb0baa94f5ac` aprovou os quatro workflows, os 13 modos PostgreSQL e a consolidação. [GitHub Actions](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46893756509)
 
 ## Criação, recuperação e Central de Operações
 
@@ -36,6 +37,15 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 - O modo `--integracao-composicao` passou localmente com 18 fronteiras de criação, lease incorreto, expiração antes e depois do início, concorrência pelo marcador, revogação antes do início e repetição após COMMIT. A perda da resposta do marcador deixou uma tentativa e zero efeitos. Depois do reinício do transporte, a consulta sem prova preservou a operação indeterminada. Em inclusão, o mesmo efeito permaneceu disponível no transporte reiniciado. O teste de revogação em três conexões cobriu reivindicação, autorização e início da inclusão.
 - A consulta administrativa expõe apenas a projeção de operações esgotadas, indeterminadas e falhas definitivas reconhecidas. O PostgREST real e descartável retornou 200 para administrador e operador no RPC e no snapshot. Foram cinco respostas negativas esperadas para ausência de bearer, assinatura incorreta, expiração, perfil ausente e limite de consulta inválido.
 - A branch Appsmith usa a base de desenvolvimento `87e2b68fd0c7ff884c0bbbec3390e0ce3356f45c`. O commit `84fdc380b21f75484dffc2f2474f43654ccaddd3` exibe a fila no snapshot autenticado e corrige uma asserção de navegação que já falhava na base. Os 56 testes Node passaram. O workflow existente não dispara nessa branch. [Commit Appsmith](https://github.com/ViniciusAlvino282/plataforma-crm-appsmith/commit/84fdc380b21f75484dffc2f2474f43654ccaddd3)
+- Os comandos dos quatro workers em `INTEGRACAO` usam `INTEGRACAO_EXECUCAO_ID`, a origem loopback autorizada e a conta dedicada do laboratório. Inclusão, remoção e criação exigem transporte simulado. A criação usa journal próprio da execução. Os quatro testes de subprocesso exercitam o cliente Auth real contra uma ponte HTTP de testes e impedem a importação do transporte operacional.
+- O runtime Appsmith CE `v2.7.2` importou duas páginas, 106 ações e cinco coleções em um workspace descartável. GoTrue `v2.198.0` emitiu os JWTs sintéticos e PostgREST `v14.18` executou as RPCs no PostgreSQL descartável. A importação reescreveu os destinos Supabase para o gateway isolado. No navegador, administrador e operador abriram a Central e viram os três estados e o valor `3 / 3`, sem campos de credencial ou lease.
+- Pelo executor de ações da cópia publicada localmente, cada perfil fez login e consultou a Central com HTTP 200 no backend. A consulta de usuários retornou 200 para administrador e 403 para operador. O operador solicitou reinício de um bot de fixture, recebeu 403 ao tentar decidir e o administrador registrou a decisão `rejeitada`. Não houve reinício operacional.
+
+### Reprodução do runtime Appsmith local
+
+1. Iniciar `appsmith/appsmith-ce:v2.7.2` em um container descartável chamado `magika-appsmith-h1-runtime`, com porta `80/tcp` publicada apenas em loopback e volume próprio em `/appsmith-stacks`.
+2. Rodar `node database/tests/run_catalogo_crm_etapa14.mjs --integracao-appsmith-runtime`. O processo monta PostgreSQL, GoTrue, PostgREST e gateway isolados. A linha `APP_H1_FIXTURES` indica o arquivo temporário das contas sintéticas. O prazo padrão é 900 segundos e pode ser ajustado de 1 a 3600 segundos por `MAGIKA_APPSMITH_H1_SEGUNDOS`.
+3. Rodar `node database/tests/validar_appsmith_runtime_etapa15.mjs <checkout-codex/homologacao-tecnica-h1> <arquivo-APP_H1_FIXTURES>`. O comando usa a instância local pelo nome do container, importa uma cópia separada e valida no modo publicado local. As credenciais sintéticas ficam em arquivos temporários e fora dos resultados.
 
 ## Pacote candidato
 
@@ -46,3 +56,11 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 ## Portões de implantação
 
 A homologação usa PostgreSQL e WhatsApp simulados. O preflight remoto efetivo, a versão visual final do Appsmith, os consumidores externos, o pareamento, o WhatsApp real e a autorização explícita de implantação permanecem pendentes. Os candidatos seguem em `database/admin/etapa15` com guard de laboratório.
+
+## Evidências da retomada
+
+- Os quatro workflows do backend em `12294a2aca15f11222206dd2d8a6cb0baa94f5ac` passaram. A execução PostgreSQL inclui os 13 modos e a consolidação. [CI PostgreSQL](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46893756509)
+- A regressão Node do checkpoint aprovou 281 testes, com dois casos condicionais ignorados. A composição local incluiu reconciliação por ausência conclusiva com limite esgotado e preservação da contagem.
+- No executor do Appsmith local, cadastro e edição do bot sintético retornaram HTTP 200 para administrador e HTTP 403 para operador.
+- A inicialização histórica atribui uma unidade por operação com marcador de início ou resultado de reconciliação. Uma linha com vários inícios pode subestimar o consumo. Uma linha com resultado de reconciliação sem início demonstrável pode superestimá-lo. Esses casos podem liberar uma chamada extra ou bloquear uma chamada ainda disponível. A contagem histórica exata segue pendente de evidências sobre a origem e a cardinalidade desses registros.
+- A recuperação integral do pacote após uso operacional segue pendente. A reversão já ensaiada cobre as definições específicas da criação e a preservação da respectiva contagem.

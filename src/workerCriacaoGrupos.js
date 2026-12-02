@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { executarCriacaoGrupo } from './fluxoCriacaoGrupo.js'
 import { pathToFileURL } from 'node:url'
+import { executarCriacaoIntegracao } from './workersIntegracao.js'
+import { executarWorkerIntegracaoCli } from './workerIntegracaoCli.js'
 export { executarCriacaoIntegracao, recuperarCriacaoIntegracao } from './workersIntegracao.js'
 
 const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
@@ -203,7 +205,8 @@ async function main() {
   }
 
   if (modo === 'INTEGRACAO') {
-    throw new ErroConfiguracao('INTEGRACAO bloqueada ate existir autorizacao de banco restrita por execucao.')
+    await executarWorkerIntegracaoCli(executarCriacaoIntegracao,process.env,{turmaId,maxParticipantes:lerMaxParticipantes()})
+    return
   }
 
   console.log('Worker ID:', workerId)

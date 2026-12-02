@@ -139,6 +139,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   console.log('OK notificacoes: teto independente de cinco e inicio recusado com vinculo revogado')
   sql(banco,`set magika.fixture_criacao_bot='${botCriacao}';\n`+readFileSync(new URL('./tentativas_criacao_compostas_etapa15.sql',import.meta.url),'utf8'),true)
   console.log('OK criacao de grupos: 18 fronteiras, marcador idempotente, lease incorreto e expiracao antes e apos inicio')
+  console.log('OK reconciliacao operacional de criacao: ausencia e prova contraditoria, com tentativas esgotadas preservadas')
   const urlClone=new URL(url)
   urlClone.pathname='/'+banco
   await verificarConcorrenciaReivindicacoes(urlClone.href)

@@ -7,6 +7,7 @@ import { createBaileysGroupAdapter, normalizarTelefone } from './baileysGrupos.j
 import { identificarResultadoBaileys, resumirErroInclusao, resumirRetornoBaileys } from './diagnosticoInclusaoBaileys.js'
 import { pathToFileURL } from 'node:url'
 import { executarMutacaoIntegracao } from './workersIntegracao.js'
+import { executarWorkerIntegracaoCli } from './workerIntegracaoCli.js'
 export const executarInclusaoIntegracao = (opcoes, carregarCliente) => executarMutacaoIntegracao('inclusao',opcoes,carregarCliente)
 
 const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
@@ -78,8 +79,8 @@ function mascararIdentificador(valor) {
 // Limita profundidade, quantidade de campos e tamanho das strings.
 // Preserva attrs.error e mascara identificadores pessoais.
 if (entradaDireta) {
-  if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-    sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO ou PRODUCAO.')
+  if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(mode)) {
+    sair('WORKER_INCLUSAO_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
   }
 
   if (!Number.isInteger(limit) || limit !== 1) {
@@ -633,12 +634,17 @@ function encerrar() {
   console.log('\nEncerramento solicitado.')
 }
 
-if (entradaDireta) {
+if (entradaDireta && mode!=='INTEGRACAO') {
   process.on('SIGINT', encerrar)
   process.on('SIGTERM', encerrar)
 }
 
 async function main() {
+  if (mode==='INTEGRACAO') {
+    if (consumirCompensacoes && operacaoId) sair('INTEGRACAO bloqueada. Informe uma operação ou selecione a compensação.')
+    await executarWorkerIntegracaoCli(executarInclusaoIntegracao,env,{operacaoId,compensacao:consumirCompensacoes})
+    return
+  }
   console.log(`WORKER DE INCLUSÃO - MODO ${mode}`)
   console.log(`Identificador: ${workerId}`)
 

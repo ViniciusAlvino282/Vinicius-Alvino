@@ -140,6 +140,22 @@ BEGIN
         IF reservado IS DISTINCT FROM 'indeterminada' THEN RAISE EXCEPTION 'Lease após início perdeu a reconciliação'; END IF;
         SELECT executor_integracao_lease_id INTO titular FROM public.operacoes_criacao_grupo_whatsapp WHERE id=operacao;
         IF titular IS DISTINCT FROM (CASE WHEN simulado THEN ator END) THEN RAISE EXCEPTION 'Vínculo da reconciliação perdido'; END IF;
+        IF NOT simulado THEN
+          SET LOCAL ROLE service_role;
+          BEGIN
+            PERFORM public.reconciliar_criacao_grupo_whatsapp(operacao,false,NULL,'{"consulta_conclusiva":true,"grupo_encontrado":true}');
+            RAISE EXCEPTION USING ERRCODE='P9011',MESSAGE='Evidência contraditória aceita';
+          EXCEPTION WHEN raise_exception THEN NULL;
+          END;
+          chamada:=public.reconciliar_criacao_grupo_whatsapp(operacao,false,NULL,'{"consulta_conclusiva":true,"grupo_encontrado":false}');
+          SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+          RESET ROLE;
+          IF chamada IS DISTINCT FROM 'falha_reconciliada_sem_grupo' OR reservado IS DISTINCT FROM 'tentativas_esgotadas'
+            OR NOT EXISTS(SELECT 1 FROM public.operacoes_criacao_grupo_whatsapp o WHERE o.id=operacao
+              AND o.tentativas_externas=1 AND o.chamada_externa_iniciada_em IS NULL AND o.status='falha') THEN
+            RAISE EXCEPTION 'Prova negativa liberou nova mutação esgotada ou alterou o contador';
+          END IF;
+        END IF;
       END LOOP;
     END LOOP;
   END LOOP;

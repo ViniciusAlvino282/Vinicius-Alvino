@@ -2,6 +2,8 @@
 import { randomUUID } from 'node:crypto'
 import { mascarar, entre, dormir } from './util.js'
 import { pathToFileURL } from 'node:url'
+import { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
+import { executarWorkerIntegracaoCli } from './workerIntegracaoCli.js'
 export { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
 
 const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
@@ -30,8 +32,8 @@ function sair(msg) {
 }
 
 if (entradaDireta) {
-  if (!['SIMULACAO', 'PRODUCAO'].includes(mode)) {
-    sair('WORKER_MODE deve ser SIMULACAO ou PRODUCAO.')
+  if (!['SIMULACAO', 'INTEGRACAO', 'PRODUCAO'].includes(mode)) {
+    sair('WORKER_MODE deve ser SIMULACAO, INTEGRACAO ou PRODUCAO.')
   }
 
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
@@ -111,7 +113,7 @@ function encerrar() {
   acordar?.()
 }
 
-if (entradaDireta) {
+if (entradaDireta && mode!=='INTEGRACAO') {
   process.on('SIGINT', encerrar)
   process.on('SIGTERM', encerrar)
 }
@@ -383,6 +385,10 @@ async function ciclo() {
 }
 
 async function main() {
+  if (mode==='INTEGRACAO') {
+    await executarWorkerIntegracaoCli(executarNotificacoesIntegracao,env,{limite:limit})
+    return
+  }
   console.log(`WORKER DE NOTIFICACOES - MODO ${mode}`)
   console.log(`Identificador do worker: ${workerId}`)
 

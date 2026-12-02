@@ -9,7 +9,7 @@ const ler=p=>readFileSync(new URL(p,root),'utf8')
 export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
- assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao'].includes(modo))
+ assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime'].includes(modo))
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
@@ -38,6 +38,12 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
+ if(modo==='integracao-appsmith-runtime'){
+  psql(ler('database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql'))
+  const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
+  await prepararBackendAppsmithH1({container,database,psql})
+  return
+ }
  if(modo==='integracao-composicao'){
   const {ensaiarComposicao}=await import('./ensaiar_composicao_etapa15.mjs')
   const base='database/admin/etapa15/'
