@@ -1,0 +1,87 @@
+[
+  {
+    "path": "database/migrations/20261116210000_concessoes_e_reinsercao.sql",
+    "digest": "788bca4a461b74a6a4e0b615e0314ef5",
+    "matches": [
+      {
+        "version": "20261117014641",
+        "name": "concessoes_e_reinsercao"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261116230000_corrige_ambiguidade_reinsercao.sql",
+    "digest": "15075137cadbef78a25c2f407918ff8c",
+    "matches": [
+      {
+        "version": "20261117014742",
+        "name": "corrige_ambiguidade_reinsercao"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261116231000_index_periodo_origem.sql",
+    "digest": "4e67d3ebcb365f27b549cfc49f76f3c3",
+    "matches": [
+      {
+        "version": "20261117014811",
+        "name": "index_periodo_origem"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261116233000_fallback_duracao_primeira_concessao.sql",
+    "digest": "6aa41c79787d9fb9edf1a4f52166605c",
+    "matches": [
+      {
+        "version": "20261117015017",
+        "name": "fallback_duracao_primeira_concessao"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261116234500_reivindicacao_remocao_participacao_atual.sql",
+    "digest": "ea3d07fdce49bf6268ec123e1d548fc5",
+    "matches": [
+      {
+        "version": "20261117015053",
+        "name": "reivindicacao_remocao_participacao_atual"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261117200000_seguranca_remocao_reconciliacao.sql",
+    "digest": "f89bfd4cb89b3de32416b9508f788ae2",
+    "matches": [
+      {
+        "version": "20261117014646",
+        "name": "seguranca_remocao_reconciliacao"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+    "digest": "2ad74e1383fc639a7accb8dbe839d920",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+    "digest": "e80dce7b00607252603a25a6bbed2887",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261118210000_concessoes_integradas_confirmacao_presenca.sql",
+    "digest": "f863f53d070219e8bbd17b952abe5467",
+    "matches": [
+      {
+        "version": "20261117014652",
+        "name": "concessoes_integradas_confirmacao_presenca"
+      }
+    ]
+  },
+  {
+    "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+    "digest": "bb700b06a39f320a0d0f570207d54ac6",
+    "matches": []
+  }
+]
