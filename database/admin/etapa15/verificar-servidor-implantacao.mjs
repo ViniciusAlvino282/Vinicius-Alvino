@@ -18,8 +18,8 @@ export function validarIdentidade(r){
 
 }
 export async function consultarIdentidade(client){
- await client.connect()
  try{
+ await client.connect()
  await client.query('BEGIN READ ONLY')
  const {rows:[r]}=await client.query("SELECT current_database() banco,current_user papel,session_user sessao,current_setting('server_version_num')::int versao,current_setting('transaction_read_only') AS leitura, (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS tls,rolsuper,rolcreaterole,rolcreatedb,rolbypassrls FROM pg_roles WHERE rolname=current_user")
  validarIdentidade(r)
@@ -28,7 +28,6 @@ export async function consultarIdentidade(client){
  }finally{await client.end()}
 }
 export async function main(e=process.env){
-const e=process.env
 const destino=validarDestinoDeclarado({projectRef:e.MAGIKA_PROJECT_REF,apiUrl:e.MAGIKA_API_URL,dbHost:e.MAGIKA_DB_HOST,dbPort:e.MAGIKA_DB_PORT,dbName:e.MAGIKA_DB_NAME,dbUser:e.MAGIKA_DB_USER,tlsMode:e.MAGIKA_DB_TLS_MODE})
 assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
 assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
