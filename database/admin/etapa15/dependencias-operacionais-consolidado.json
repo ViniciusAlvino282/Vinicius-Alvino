@@ -1,0 +1,277 @@
+{
+  "criterio": "Grafo lexical de candidatos por nome; nao resolve assinaturas, colunas, ordem interna, SQL dinamico ou dependencias catalogadas; ausencias devem ser revisadas.",
+  "migrations": [
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "referencias": 22,
+      "dependenciasAnteriores": [],
+      "ausentesNaBase": [],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_criacao_grupo_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.marcar_indeterminada_criacao_grupo_whatsapp",
+        "public.marcar_inicio_criacao_grupo_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.reconciliar_criacao_grupo_whatsapp",
+        "public.registrar_grupo_criado_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.validar_primeiro_aluno_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "referencias": 16,
+      "dependenciasAnteriores": [],
+      "ausentesNaBase": [],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.reconciliar_inclusao_grupo_whatsapp",
+        "public.reconciliar_operacao_grupo_whatsapp",
+        "public.registrar_renovacao_acesso",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "referencias": 2,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql"
+      ],
+      "ausentesNaBase": [],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.marcar_inicio_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "referencias": 20,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+        "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql"
+      ],
+      "ausentesNaBase": [],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.confirmar_criacao_grupo_whatsapp_multipla",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.proteger_criacao_grupo_multipla",
+        "public.reconciliar_criacao_grupo_whatsapp_multipla",
+        "public.reservar_criacao_grupo_whatsapp_multipla"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "referencias": 14,
+      "dependenciasAnteriores": [],
+      "ausentesNaBase": [],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "referencias": 14,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+        "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql"
+      ],
+      "ausentesNaBase": [
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.participantes_criacao_grupo_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp_multipla"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "referencias": 10,
+      "dependenciasAnteriores": [
+        "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql"
+      ],
+      "ausentesNaBase": [
+        "public.fuso_renovacao_grupo_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.confirmar_inclusao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "referencias": 18,
+      "dependenciasAnteriores": [
+        "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql"
+      ],
+      "ausentesNaBase": [
+        "public.fuso_renovacao_grupo_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.ativar_matricula_apos_pagamento",
+        "public.bloquear_renovacao_whatsapp",
+        "public.calcular_renovacao_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.registrar_renovacao_acesso",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.validar_renovacao_antes_mutacao_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "referencias": 27,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+        "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+        "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+        "database/migrations/20261126123000_consolida_regras_renovacao.sql"
+      ],
+      "ausentesNaBase": [
+        "public.bloquear_renovacao_whatsapp",
+        "public.calcular_renovacao_whatsapp",
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.participantes_criacao_grupo_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.confirmar_criacao_grupo_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.elegibilidade_primeira_concessao",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.pn_cadastrado_elegivel",
+        "public.primeira_concessao_operacional",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.revalidar_jid_criacao_individual",
+        "public.validar_primeira_concessao_antes_mutacao_whatsapp",
+        "public.validar_primeiro_aluno_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "referencias": 26,
+      "dependenciasAnteriores": [
+        "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+        "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql"
+      ],
+      "ausentesNaBase": [
+        "public.calcular_renovacao_whatsapp",
+        "public.pn_cadastrado_elegivel",
+        "public.primeira_concessao_operacional",
+        "public.reconciliar_inclusao_grupo_whatsapp_legado",
+        "public.reconciliar_remocao_grupo_whatsapp_legado"
+      ],
+      "semProdutorAnterior": [
+        "public.reconciliar_inclusao_grupo_whatsapp_legado",
+        "public.reconciliar_remocao_grupo_whatsapp_legado"
+      ],
+      "referenciasInternas": [
+        "public.evidencia_mutacao_whatsapp_valida",
+        "public.inclusao_elegivel_para_mutacao",
+        "public.mutacao_whatsapp_elegivel",
+        "public.proteger_fases_mutacao_whatsapp",
+        "public.proxima_compensacao_whatsapp",
+        "public.reconciliar_inclusao_grupo_whatsapp",
+        "public.reconciliar_remocao_grupo_whatsapp",
+        "public.registrar_conflito_pagamento_whatsapp",
+        "public.reivindicar_operacoes_grupo_whatsapp",
+        "public.reivindicar_remocao_especifica_grupo_whatsapp",
+        "public.reivindicar_remocoes_grupo_whatsapp",
+        "public.transicionar_mutacao_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "referencias": 8,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+        "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql"
+      ],
+      "ausentesNaBase": [
+        "public.participantes_criacao_grupo_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": [
+        "public.investigacoes_criacao_whatsapp",
+        "public.preparar_correlacao_criacao_whatsapp",
+        "public.proteger_correlacao_criacao_whatsapp",
+        "public.recuperar_jid_criacao_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "referencias": 2,
+      "dependenciasAnteriores": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+        "database/migrations/20261126126000_correlacao_hibrida_criacao.sql"
+      ],
+      "ausentesNaBase": [
+        "public.proteger_correlacao_criacao_whatsapp"
+      ],
+      "semProdutorAnterior": [],
+      "referenciasInternas": []
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "referencias": 24,
+      "dependenciasAnteriores": [
+        "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+        "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+        "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql"
+      ],
+      "ausentesNaBase": [
+        "public.evidencia_mutacao_whatsapp_valida",
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.pn_cadastrado_elegivel",
+        "public.primeira_concessao_operacional",
+        "public.reconciliar_inclusao_grupo_whatsapp_legado",
+        "public.reconciliar_remocao_grupo_whatsapp_legado"
+      ],
+      "semProdutorAnterior": [
+        "public.reconciliar_inclusao_grupo_whatsapp_legado",
+        "public.reconciliar_remocao_grupo_whatsapp_legado"
+      ],
+      "referenciasInternas": [
+        "public.bloquear_renovacao_whatsapp",
+        "public.calcular_renovacao_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.inclusao_elegivel_para_mutacao",
+        "public.periodo_vigente_para_reinsercao",
+        "public.reconciliar_inclusao_grupo_whatsapp",
+        "public.reconciliar_remocao_grupo_whatsapp",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.solicitar_reinsercao_grupo_whatsapp"
+      ]
+    }
+  ],
+  "ausentesNaBase": [
+    "public.elegiveis_criacao_grupo_multipla",
+    "public.participantes_criacao_grupo_whatsapp",
+    "public.fuso_renovacao_grupo_whatsapp",
+    "public.bloquear_renovacao_whatsapp",
+    "public.calcular_renovacao_whatsapp",
+    "public.pn_cadastrado_elegivel",
+    "public.primeira_concessao_operacional",
+    "public.reconciliar_inclusao_grupo_whatsapp_legado",
+    "public.reconciliar_remocao_grupo_whatsapp_legado",
+    "public.proteger_correlacao_criacao_whatsapp",
+    "public.evidencia_mutacao_whatsapp_valida"
+  ],
+  "semProdutorAnterior": [
+    "public.reconciliar_inclusao_grupo_whatsapp_legado",
+    "public.reconciliar_remocao_grupo_whatsapp_legado"
+  ]
+}
