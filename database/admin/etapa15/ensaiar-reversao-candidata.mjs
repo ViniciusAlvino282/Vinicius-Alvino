@@ -15,6 +15,26 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
  const restored=database+'_restore'
  try {
   run(database,"INSERT INTO public.alunos(id,nome) VALUES ('a1500000-0000-4000-8000-000000000001','Controle sintetico etapa 15');")
+  run(database,readFileSync(new URL('database/tests/fixtures_recuperacao_operacional_etapa15.sql',root),'utf8'))
+  // Cada run abre e encerra um processo psql independente, inclusive apos COMMIT.
+  const tabelas=['alunos','cursos','turmas','matriculas','pagamentos','grupos_whatsapp','periodos_acesso','operacoes_grupo_whatsapp','operacoes_criacao_grupo_whatsapp']
+  const estadoOperacional=db=>Object.fromEntries(tabelas.map(t=>[t,JSON.parse(run(db,"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY id),'[]'::jsonb) FROM public."+t+" t;"))]))
+  const baseOperacional=estadoOperacional(database)
+  assert.equal(baseOperacional.operacoes_grupo_whatsapp.length,12)
+  assert.equal(baseOperacional.operacoes_criacao_grupo_whatsapp.length,10)
+  const compararOriginais=(db,originais)=>{
+   const atual=estadoOperacional(db)
+   for(const tabela of tabelas) {
+    const porId=new Map(atual[tabela].map(r=>[r.id,r]))
+    for(const anterior of originais[tabela]) {
+     const depois=porId.get(anterior.id)
+     assert.ok(depois,'Registro perdido: '+tabela+' '+anterior.id)
+     // Colunas novas de migrations sao permitidas; cada coluna original deve persistir.
+     assert.deepEqual(Object.fromEntries(Object.keys(anterior).map(k=>[k,depois[k]])),anterior,'Registro alterado: '+tabela+' '+anterior.id)
+    }
+   }
+   return atual
+  }
   evidence.base=snapshot(database)
   docker(['exec',container,'pg_dump','-U','postgres','-Fc','-f','/tmp/etapa15-candidata.dump',database])
   const pacote=gerarPacote()
@@ -47,6 +67,8 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   evidence.restaurado=snapshot(restored)
   assert.deepEqual(evidence.restaurado,evidence.base)
   evidence.restauracao=true
+  assert.deepEqual(estadoOperacional(restored),baseOperacional)
+  compararOriginais(database,baseOperacional)
   const integral=database+'_integral'
   docker(['exec',container,'createdb','-U','postgres','-T','template0',integral])
   docker(['exec',container,'pg_restore','-U','postgres','--exit-on-error','-d',integral,'/tmp/etapa15-candidata.dump'])
@@ -54,8 +76,10 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   run(integral,copiaIntegral)
   assert.deepEqual(snapshot(integral),snapshot(database),'Pacote integral divergiu da sequencia homologada')
   evidence.pacote.equivalenciaIntegral=true
+  compararOriginais(integral,baseOperacional)
   // Escritas comerciais APOS commit: jamais substituir o banco ativo pelo checkpoint.
   run(integral,readFileSync(new URL('database/tests/fixtures_concorrencia_local.sql',root),'utf8'))
+  const posCommitOperacional=compararOriginais(integral,baseOperacional)
   const novas=snapshot(integral)
   assert.notEqual(novas.data,evidence.base.data)
   const contagens=run(integral,"SELECT count(*) FROM public.pagamentos WHERE id IN ('66666666-6666-4666-8666-666666666601','66666666-6666-4666-8666-666666666602');")
@@ -65,6 +89,10 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   assert.deepEqual(snapshot(restored),evidence.base)
   assert.notEqual(snapshot(restored).data,novas.data)
   assert.deepEqual(snapshot(integral),novas)
+  assert.deepEqual(estadoOperacional(integral),posCommitOperacional)
+  assert.deepEqual(estadoOperacional(restored),baseOperacional)
+  evidence.operacoes={criacao:10,participantes:12,tabelas:tabelas.length,conexoesIndependentes:true,originaisPreservados:true,clonePreservado:true,hashAntes:hash(JSON.stringify(baseOperacional)),hashPosCommit:hash(JSON.stringify(posCommitOperacional))}
+  console.log('OK preservacao integral das 22 operacoes e nove tabelas relacionadas apos COMMIT')
   evidence.posCommit={escritasPreservadas:true,pagamentos:2,checkpointDivergente:true,substituicaoAutomaticaAutorizada:false}
   console.log('OK checkpoint em clone; escritas posteriores preservadas; substituicao bloqueada')
 
