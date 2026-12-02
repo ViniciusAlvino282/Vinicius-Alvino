@@ -58,7 +58,9 @@ jobs:
           echo "Modo: ${{ matrix.modo }}; exit code: $resultado" >> "$GITHUB_STEP_SUMMARY"
           if [ "$resultado" -ne 0 ]; then
             # Apenas identificadores de erro, sem SQL, parametros ou credenciais.
-            grep -Eo 'SQLSTATE[ :]+[0-9A-Z]{5}|ERROR:  [0-9A-Z]{5}:|AssertionError \[ERR_ASSERTION\]|at [A-Za-z0-9_]+ .*\.mjs:[0-9]+:[0-9]+' evidencias/execucao.log | tail -n 30 || true
+            grep -Eo 'SQLSTATE[ :]+[0-9A-Z]{5}|ERROR:  [0-9A-Z]{5}:|ERROR:|AssertionError \[ERR_ASSERTION\]|at [A-Za-z0-9_]+ .*\.mjs:[0-9]+:[0-9]+' evidencias/execucao.log | tail -n 30 || true
+            # Banco e fixtures exclusivamente sinteticos, sem conexao remota.
+            grep -E '^(INICIO |OK |Error: |psql:.*ERROR:|ERROR:|CONTEXT:)' evidencias/execucao.log | tail -n 15 | sed -E 's/(postgres(ql)?:\/\/)[^ ]+/\1[REDACTED]/g' || true
           fi
           exit "$resultado"
       - name: Publicar resultado sanitizado
