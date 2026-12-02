@@ -2,7 +2,7 @@ name: Homologacao catalogo PostgreSQL etapa 15
 on:
   workflow_dispatch:
   push:
-    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1]
+    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1, fix/preflight-session-pooler]
     paths:
       - 'database/**'
       - '.github/workflows/homologacao-catalogo-etapa15.yml'
