@@ -1,0 +1,86 @@
+{
+  "referencia": "3c45aeee94588e547a690f7adf5aa3890fd5d7e2",
+  "ci": 46780287914,
+  "sequenciaOperacionalHomologada": [
+    "20261120120000_idempotencia_inicio_criacao_grupo",
+    "20261120121000_criacao_grupo_multiplos_participantes",
+    "20261126120000_restringe_renovacao_grupo_contratado",
+    "20261126121000_restringe_exposicao_lease_criacao_grupo",
+    "20261126122000_encadeia_periodos_renovacao",
+    "20261126123000_consolida_regras_renovacao",
+    "20261126124000_unifica_elegibilidade_operacional",
+    "20261126125000_autoriza_mutacoes_e_compensacao",
+    "20261126126000_correlacao_hibrida_criacao",
+    "20261126127000_protege_jid_insercao_criacao",
+    "20261126128000_restringe_reinsercao_vigencia_efetiva"
+  ],
+  "historicasNaoReaplicadas": [
+    "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+    "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql"
+  ],
+  "renomeacoesResolvidas": [
+    "reconciliar_remocao_grupo_whatsapp",
+    "reconciliar_inclusao_grupo_whatsapp"
+  ],
+  "contratosRemotos": [
+    {
+      "assinatura": "public.confirmar_criacao_grupo_whatsapp_multipla(uuid,uuid,uuid,jsonb)",
+      "retorno": "text",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.preparar_correlacao_criacao_whatsapp(uuid,uuid,uuid,text,text,text,text)",
+      "retorno": "text",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.proxima_compensacao_whatsapp()",
+      "retorno": "uuid",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.reconciliar_criacao_grupo_whatsapp_multipla(uuid,jsonb)",
+      "retorno": "text",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.recuperar_jid_criacao_whatsapp(uuid,uuid,text,jsonb,jsonb)",
+      "retorno": "text",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.reservar_criacao_grupo_whatsapp_multipla(uuid,uuid,integer,integer)",
+      "retorno": "jsonb",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.transicionar_mutacao_whatsapp(uuid,uuid,uuid,text,text)",
+      "retorno": "boolean",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.validar_primeira_concessao_antes_mutacao_whatsapp(uuid,uuid,uuid,text)",
+      "retorno": "jsonb",
+      "resultado": "AUSENTE"
+    },
+    {
+      "assinatura": "public.validar_renovacao_antes_mutacao_whatsapp(uuid,uuid,uuid)",
+      "retorno": "jsonb",
+      "resultado": "AUSENTE"
+    }
+  ],
+  "integracao": {
+    "migrations": 25,
+    "propostasAdicionais": [
+      "proposta-isolamento-crm-integracao.sql",
+      "proposta-isolamento-consultas-crm.sql"
+    ],
+    "decisao": "manter trilha candidata separada; nao implantar sem aprovar arquitetura e dependencias"
+  },
+  "limites": [
+    "Homologacao em catalogo descartavel, nao ambiente remoto.",
+    "Reversao homologada da seguranca, nao rollback completo das migrations comerciais.",
+    "Preflight remoto direto TLS, Appsmith, consumidores externos e autorizacao pendentes.",
+    "Versoes com minutos 60 a 90 sao identificadores historicos, nao renomear automaticamente."
+  ]
+}
