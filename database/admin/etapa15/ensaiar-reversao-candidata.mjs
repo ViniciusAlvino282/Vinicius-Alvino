@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { migrations,sqlAtomico } from '../../tests/ensaiar_candidato_workers_etapa15.mjs'
+import {gerarPacote,bloqueio} from './gerar-pacote-operacional.mjs'
 const root = new URL('../../../',import.meta.url)
 const hash = data => createHash('sha256').update(data).digest('hex')
 export function ensaiarReversaoCandidata({docker,container,database,output}) {
@@ -16,6 +17,18 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   run(database,"INSERT INTO public.alunos(id,nome) VALUES ('a1500000-0000-4000-8000-000000000001','Controle sintetico etapa 15');")
   evidence.base=snapshot(database)
   docker(['exec',container,'pg_dump','-U','postgres','-Fc','-f','/tmp/etapa15-candidata.dump',database])
+  const pacote=gerarPacote()
+  evidence.pacote={manifesto:pacote.manifesto}
+  assert.throws(()=>run(database,pacote.sql),/PACOTE OPERACIONAL BLOQUEADO/)
+  assert.deepEqual(snapshot(database),evidence.base)
+  evidence.pacote.guard=true
+  const guardLab="DO $ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $;"
+  assert.equal(pacote.sql.split(bloqueio).length,2)
+  const copia=pacote.sql.replace(bloqueio,()=>guardLab)
+  assert.throws(()=>run(database,copia.replace(/COMMIT;\s*$/, 'SELECT 1/0;\nCOMMIT;')),/22012/)
+  assert.deepEqual(snapshot(database),evidence.base,'Rollback integral do pacote divergiu')
+  evidence.pacote.rollbackIntegral=true
+  // Ensaio de cada etapa e retomada continua independente do pacote integral.
   for(const migration of migrations){
    const step={migration,status:'iniciado',antes:snapshot(database)}
    evidence.migrations.push(step)
@@ -34,6 +47,14 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   evidence.restaurado=snapshot(restored)
   assert.deepEqual(evidence.restaurado,evidence.base)
   evidence.restauracao=true
+  const integral=database+'_integral'
+  docker(['exec',container,'createdb','-U','postgres','-T','template0',integral])
+  docker(['exec',container,'pg_restore','-U','postgres','--exit-on-error','-d',integral,'/tmp/etapa15-candidata.dump'])
+  const copiaIntegral=copia.replace(guardLab,()=>guardLab.replace(database,integral))
+  run(integral,copiaIntegral)
+  assert.deepEqual(snapshot(integral),snapshot(database),'Pacote integral divergiu da sequencia homologada')
+  evidence.pacote.equivalenciaIntegral=true
+  console.log('OK pacote integral: guard, rollback, restauracao e equivalencia')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')
  }
