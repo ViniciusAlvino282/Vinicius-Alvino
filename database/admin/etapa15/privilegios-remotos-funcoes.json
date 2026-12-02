@@ -1,0 +1,3187 @@
+[
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "antecedencia_notificacao_futura",
+    "args": "p_tipo text, p_padrao integer",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "auditar_preferencias_usuario",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "crm_validar_modelo_mensagem",
+    "args": "p_mensagem text",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "modelo_notificacao_bot_unico",
+    "args": "p_tipo text",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "renderizar_notificacao_futura",
+    "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "proname": "validar_vinculo_conteudo_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "ativar_matricula_apos_pagamento",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "confirmar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "confirmar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "confirmar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_atualizar_parametros_gerais",
+    "args": "p_idioma text, p_fuso_horario text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_preferencias_pessoais",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_conteudo_mvp",
+    "args": "p_curso_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_item_atualizar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_item_salvar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_publicacao_mvp",
+    "args": "p_curso_id uuid, p_acao text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "p_payload text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_notificacao_com_falha",
+    "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_notificacao_enviada",
+    "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "marcar_notificacao_indeterminada",
+    "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "processar_acessos_vencidos",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reconciliar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_grupo_encontrado boolean, p_whatsapp_group_jid text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reconciliar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reconciliar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reconciliar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "registrar_compra_curso",
+    "args": "p_aluno_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text, p_comprado_em timestamp with time zone, p_pago_em timestamp with time zone",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "registrar_grupo_criado_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "registrar_renovacao_acesso",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reivindicar_inclusao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reivindicar_notificacoes",
+    "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reivindicar_operacoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reivindicar_remocao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reivindicar_remocoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "reservar_criacao_grupo_whatsapp",
+    "args": "p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "solicitar_reinsercao_grupo_whatsapp",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_periodo_origem_id uuid, p_chave_idempotencia uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "proname": "validar_primeiro_aluno_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "antecedencia_notificacao_futura",
+    "args": "p_tipo text, p_padrao integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "auditar_preferencias_usuario",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "crm_validar_modelo_mensagem",
+    "args": "p_mensagem text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "modelo_notificacao_bot_unico",
+    "args": "p_tipo text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "renderizar_notificacao_futura",
+    "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "proname": "validar_vinculo_conteudo_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "ativar_matricula_apos_pagamento",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "confirmar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "confirmar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "confirmar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_atualizar_parametros_gerais",
+    "args": "p_idioma text, p_fuso_horario text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_preferencias_pessoais",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_conteudo_mvp",
+    "args": "p_curso_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_item_atualizar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_item_salvar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_publicacao_mvp",
+    "args": "p_curso_id uuid, p_acao text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "p_payload text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_notificacao_com_falha",
+    "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_notificacao_enviada",
+    "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "marcar_notificacao_indeterminada",
+    "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "processar_acessos_vencidos",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reconciliar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_grupo_encontrado boolean, p_whatsapp_group_jid text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reconciliar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reconciliar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reconciliar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "registrar_compra_curso",
+    "args": "p_aluno_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text, p_comprado_em timestamp with time zone, p_pago_em timestamp with time zone",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "registrar_grupo_criado_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "registrar_renovacao_acesso",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reivindicar_inclusao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reivindicar_notificacoes",
+    "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reivindicar_operacoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reivindicar_remocao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reivindicar_remocoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "reservar_criacao_grupo_whatsapp",
+    "args": "p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "solicitar_reinsercao_grupo_whatsapp",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_periodo_origem_id uuid, p_chave_idempotencia uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "proname": "validar_primeiro_aluno_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "antecedencia_notificacao_futura",
+    "args": "p_tipo text, p_padrao integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "auditar_preferencias_usuario",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "crm_validar_modelo_mensagem",
+    "args": "p_mensagem text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "modelo_notificacao_bot_unico",
+    "args": "p_tipo text",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "renderizar_notificacao_futura",
+    "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "proname": "validar_vinculo_conteudo_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "ativar_matricula_apos_pagamento",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "confirmar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "confirmar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "confirmar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_atualizar_parametros_gerais",
+    "args": "p_idioma text, p_fuso_horario text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_preferencias_pessoais",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_conteudo_mvp",
+    "args": "p_curso_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_item_atualizar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_item_salvar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_publicacao_mvp",
+    "args": "p_curso_id uuid, p_acao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "p_payload text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_notificacao_com_falha",
+    "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_notificacao_enviada",
+    "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "marcar_notificacao_indeterminada",
+    "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "processar_acessos_vencidos",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reconciliar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_grupo_encontrado boolean, p_whatsapp_group_jid text, p_resultado jsonb",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reconciliar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reconciliar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reconciliar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "registrar_compra_curso",
+    "args": "p_aluno_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text, p_comprado_em timestamp with time zone, p_pago_em timestamp with time zone",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "registrar_grupo_criado_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_whatsapp_group_jid text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "registrar_renovacao_acesso",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reivindicar_inclusao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reivindicar_notificacoes",
+    "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reivindicar_operacoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reivindicar_remocao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reivindicar_remocoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "reservar_criacao_grupo_whatsapp",
+    "args": "p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "solicitar_reinsercao_grupo_whatsapp",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_periodo_origem_id uuid, p_chave_idempotencia uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "proname": "validar_primeiro_aluno_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "antecedencia_notificacao_futura",
+    "args": "p_tipo text, p_padrao integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "auditar_preferencias_usuario",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "crm_validar_modelo_mensagem",
+    "args": "p_mensagem text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "modelo_notificacao_bot_unico",
+    "args": "p_tipo text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "renderizar_notificacao_futura",
+    "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "proname": "validar_vinculo_conteudo_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "ativar_matricula_apos_pagamento",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "confirmar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "confirmar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "confirmar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_atualizar_parametros_gerais",
+    "args": "p_idioma text, p_fuso_horario text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_preferencias_pessoais",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_conteudo_mvp",
+    "args": "p_curso_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_item_atualizar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_item_salvar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_publicacao_mvp",
+    "args": "p_curso_id uuid, p_acao text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "p_payload text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_notificacao_com_falha",
+    "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_notificacao_enviada",
+    "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "marcar_notificacao_indeterminada",
+    "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "processar_acessos_vencidos",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reconciliar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_grupo_encontrado boolean, p_whatsapp_group_jid text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reconciliar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reconciliar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reconciliar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "registrar_compra_curso",
+    "args": "p_aluno_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text, p_comprado_em timestamp with time zone, p_pago_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "registrar_grupo_criado_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_whatsapp_group_jid text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "registrar_renovacao_acesso",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reivindicar_inclusao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reivindicar_notificacoes",
+    "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reivindicar_operacoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reivindicar_remocao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reivindicar_remocoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "reservar_criacao_grupo_whatsapp",
+    "args": "p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "solicitar_reinsercao_grupo_whatsapp",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_periodo_origem_id uuid, p_chave_idempotencia uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "proname": "validar_primeiro_aluno_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "antecedencia_notificacao_futura",
+    "args": "p_tipo text, p_padrao integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "auditar_preferencias_usuario",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "crm_validar_modelo_mensagem",
+    "args": "p_mensagem text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "modelo_notificacao_bot_unico",
+    "args": "p_tipo text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "renderizar_notificacao_futura",
+    "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "proname": "validar_vinculo_conteudo_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "ativar_matricula_apos_pagamento",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "confirmar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "confirmar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "confirmar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_id_externo text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_alterar_modelo_ativo",
+    "args": "p_configuracao_id uuid, p_ativo boolean",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_atualizar_bot",
+    "args": "p_bot_id uuid, p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_bot",
+    "args": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_atualizar_configuracoes_sistema",
+    "args": "p_nome text, p_tema text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_atualizar_parametros_gerais",
+    "args": "p_idioma text, p_fuso_horario text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_atualizar_usuario_acesso",
+    "args": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_cadastrar_bot",
+    "args": "p_nome text, p_telefone text",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_acessos",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_auditoria_configuracoes",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_configuracoes_sistema",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_meu_perfil",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_minhas_sessoes",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_preferencias_pessoais",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_consultar_sessoes_bot",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_conteudo_mvp",
+    "args": "p_curso_id uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_item_atualizar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_item_salvar_mvp",
+    "args": "p_tipo text, p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_publicacao_mvp",
+    "args": "p_curso_id uuid, p_acao text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_form_mvp",
+    "args": "p_payload text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_curso_salvar_mvp",
+    "args": "p_dados jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_cursos_listar_mvp",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_dashboard_relatorios",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_dashboard_snapshot",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_decidir_reinicio_bot",
+    "args": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_historico_modelo_mensagem",
+    "args": "p_configuracao_id uuid, p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_listar_bots",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_listar_notificacoes_configuradas",
+    "args": "p_bot_id uuid",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_listar_solicitacoes_reinicio_bot",
+    "args": "p_limite integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_listar_usuarios_acesso",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_previsualizar_modelo_mensagem",
+    "args": "p_mensagem text, p_variaveis jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_salvar_configuracao_notificacao",
+    "args": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_salvar_preferencias_pessoais",
+    "args": "p_tema text, p_tamanho_fonte text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "crm_solicitar_reinicio_bot",
+    "args": "p_bot_id uuid, p_justificativa text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "finalizar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "finalizar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_status text, p_erro text, p_resultado jsonb, p_reagendar_em_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "gerar_notificacoes_automaticas",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "iniciar_chamada_externa_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "iniciar_envio_notificacao",
+    "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "magika_config_atualizar_timestamp",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "magika_config_auditar",
+    "args": "",
+    "permitido": false
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_falha_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_indeterminada_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_motivo text, p_whatsapp_group_jid text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_inicio_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_notificacao_com_falha",
+    "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_notificacao_enviada",
+    "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "marcar_notificacao_indeterminada",
+    "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "processar_acessos_vencidos",
+    "args": "",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reconciliar_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_grupo_encontrado boolean, p_whatsapp_group_jid text, p_resultado jsonb",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reconciliar_inclusao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reconciliar_operacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reconciliar_remocao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_membro_encontrado boolean, p_resultado_consulta jsonb, p_observacao text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "registrar_compra_curso",
+    "args": "p_aluno_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text, p_comprado_em timestamp with time zone, p_pago_em timestamp with time zone",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "registrar_grupo_criado_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid, p_whatsapp_group_jid text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "registrar_renovacao_acesso",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_produto_id uuid, p_provedor text, p_referencia_externa text, p_status_pagamento text",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reivindicar_inclusao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reivindicar_notificacoes",
+    "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reivindicar_operacoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reivindicar_remocao_especifica_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reivindicar_remocoes_grupo_whatsapp",
+    "args": "p_worker_id uuid, p_limite integer, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "reservar_criacao_grupo_whatsapp",
+    "args": "p_turma_id uuid, p_worker_id uuid, p_lease_segundos integer",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "solicitar_reinsercao_grupo_whatsapp",
+    "args": "p_aluno_id uuid, p_grupo_id uuid, p_periodo_origem_id uuid, p_chave_idempotencia uuid",
+    "permitido": true
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "proname": "validar_primeiro_aluno_criacao_grupo_whatsapp",
+    "args": "p_operacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+    "permitido": true
+  }
+]
