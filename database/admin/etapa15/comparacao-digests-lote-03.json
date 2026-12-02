@@ -1,0 +1,52 @@
+[
+  {
+    "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+    "digest": "c01c14666020406521e820f0e4147089",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+    "digest": "51f5e6b91d01b58e2f6a193812235975",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+    "digest": "180bcfc554a29ed81f91329dc1e9a874",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+    "digest": "57afc805043575133e617927d5ac222d",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+    "digest": "03ded2f84efae6ac590dcebce655fc16",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+    "digest": "a83192a8619854187ada6f0c64e72d0b",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+    "digest": "4550fdf5264c867041369f9cf9664bb0",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+    "digest": "c88c0437a5781cfe3ff6033646c53ca6",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+    "digest": "d081f703364b151a8bc68941597cb59e",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+    "digest": "e23ea437962ffb7b78292a3d31087027",
+    "matches": []
+  }
+]
