@@ -22,7 +22,7 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   assert.throws(()=>run(database,pacote.sql),/PACOTE OPERACIONAL BLOQUEADO/)
   assert.deepEqual(snapshot(database),evidence.base)
   evidence.pacote.guard=true
-  const guardLab="DO $ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $;"
+  const guardLab="DO $lab$ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $lab$;"
   assert.equal(pacote.sql.split(bloqueio).length,2)
   const copia=pacote.sql.replace(bloqueio,()=>guardLab)
   assert.throws(()=>run(database,copia.replace(/COMMIT;\s*$/, 'SELECT 1/0;\nCOMMIT;')),/22012/)
