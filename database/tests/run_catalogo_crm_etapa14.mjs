@@ -398,8 +398,18 @@ try {
     const antes=await snapshotSeguranca(client)
     const ler=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
     const adaptar=s=>s.replace("current_user <> 'postgres'","current_user <> '"+admin+"'").replace('OWNER TO postgres;','OWNER TO '+admin+';')
-    const aplicar=adaptar(ler('aplicar')),reverter=adaptar(ler('reverter'))
+    // PostgreSQL 17: CREATEROLE nao implica SET ROLE no papel criado.
+    // Manter ADMIN OPTION, mas habilitar SET apenas na transferencia de propriedade.
+    const grantTemporario='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN TRUE, INHERIT TRUE, SET TRUE;'
+    const restringir='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;'
+    const aplicar=adaptar(ler('aplicar'))
+      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;',()=>grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;')
+      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;',()=> 'ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;\n'+restringir)
+    const reverter=adaptar(ler('reverter'))
+      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';',()=>grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';\n'+restringir)
     executar(aplicar)
+    const {rows:[associacao]}=await client.query("SELECT admin_option,inherit_option,set_option FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=$1::regrole",[admin])
+    assert.deepEqual(associacao,{admin_option:true,inherit_option:false,set_option:false})
     const {rows:[estado]}=await client.query("SELECT pg_get_userbyid(proowner) AS dono,prosecdef FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure")
     assert.deepEqual(estado,{dono:'magika_executor_notificacoes',prosecdef:true})
     executar(reverter)
