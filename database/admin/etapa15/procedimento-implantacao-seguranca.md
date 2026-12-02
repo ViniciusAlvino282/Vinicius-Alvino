@@ -1,6 +1,6 @@
 # Etapa 15 — Procedimento candidato de implantação e reversão
 
-Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada e4b3a1f, CI 46775822857: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
+Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 7e630d7, CI 46780083601: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
 
 ## Matriz candidata
 - anon/authenticated: sem privilégios diretos nas 30 tabelas analisadas; RPCs conforme autorização de negócio.
@@ -33,7 +33,16 @@ Antes de COMMIT: rollback transacional. Após COMMIT: suspender consumidores e e
 - Comparação dos nove conjuntos exportados: 788/788 registros, zero divergências, extração original de 01/12/2026. Não equivale a snapshot atômico de todo o ambiente gerenciado.
 - Remoto: postgres NOSUPERUSER, CREATEROLE, CREATEDB, BYPASSRLS, REPLICATION, LOGIN, INHERIT. Laboratório usa administrador próprio com atributos equivalentes e associações selecionadas, não replica todos os papéis internos Supabase.
 - 30 tabelas/310 colunas físicas: anon/authenticated/authenticator sem privilégios efetivos nos sete direitos de tabela e quatro de coluna consultados; service_role SELECT/INSERT em 19 tabelas e 225 colunas, UPDATE/REFERENCES em 18 tabelas e 201 colunas, DELETE/TRUNCATE/TRIGGER em 18 tabelas.
-- EXECUTE efetivo nas 91 funções: anon 9, authenticated 58, authenticator 9, service_role 62, postgres 91. USAGE magika_private apenas authenticated/postgres entre esses cinco. CREATE apenas postgres. Inventário agregado; comparação individual efetiva ainda pendente.
+- EXECUTE efetivo nas 91 funções: anon 9, authenticated 58, authenticator 9, service_role 62, postgres 91. USAGE magika_private apenas authenticated/postgres entre esses cinco. CREATE apenas postgres. Inventário agregado histórico; matriz individual posteriormente extraída e publicada, conforme checkpoint abaixo.
 - e4b3a1f: associação administrativa inicial do criador preservada; grant temporário separado por grantor com ADMIN FALSE, SET TRUE e INHERIT TRUE para transferência, revogado após transferência. ADMIN original permite administrar a associação; ausência de SET/INHERIT não representa isolamento de administrador hostil. Aplicação e reversão por login próprio NOSUPERUSER aprovadas.
 - Pendências: scripts definitivos, guard de destino, ensaio dos próprios scripts, versão/chave Appsmith, consumidores externos e autorização.
 - CI: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46775822857
+
+## Checkpoint de continuidade — preflight integrado
+- Referência 7e630d7: três workflows aprovados; 12 modos PostgreSQL, 6 bloqueios SQL, 23 cenários de destino, 26 de identidade/conexão, 5 TLS reais, 12 do comparador estrutural, 18 de privilégios e 3 do preflight integrado simulado. Contagens de conjuntos distintos, não uma métrica de cobertura de código.
+- Matriz de referência: 185 relações/papel, 1875 colunas/papel, 455 funções/papel, 10 schemas/papel e 12 associações diretas; total 2537 registros. Os arquivos privilegios-remotos-*.json são metadados extraídos em consultas separadas, não um snapshot atômico.
+- Preflight autenticado compara 788 registros estruturais e 2537 registros de privilégios em REPEATABLE READ READ ONLY. TLS, identidade e comparadores testados; execução completa via conexão direta ao Supabase ainda não comprovada. O resultado autorizado permanece false.
+- 3c45aee: runner passa a ensaiar cópias em memória dos candidatos efetivamente gerados, restritas ao banco descartável e ao login administrativo do laboratório. Arquivos de revisão continuam bloqueados. Homologação PostgreSQL ainda em execução no momento deste registro.
+- CI preflight: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46780083601
+- CI candidatos gerados: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46780287914
+- Pendências impeditivas: resultado final do ensaio gerado, preflight direto com CA confiável e credenciais fornecidas por canal seguro, versão/chave efetiva Appsmith e testes admin/operador, consumidores externos, migrations e autorização expressa. Não liberar o bloqueio nem implantar remotamente nesta etapa.
