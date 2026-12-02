@@ -120,3 +120,7 @@ Portões que restam para implantação: referência suplementar revisada e prefl
 - Base e inventário: node database/tests/run_catalogo_crm_etapa14.mjs --preflight-workers-base
 - Renovação condicional: node database/tests/run_catalogo_crm_etapa14.mjs --concorrencia-renovacao
 - Recuperação: node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata ARQUIVO_NOVO
+
+A coleta inicial autorizada, em uma janela futura, pode usar executar-preflight.ps1 -CaFile CA -Coletar. Ela exige a mesma identidade TLS e produz contagens e hashes auditáveis, versões de migrations e as exceções históricas identificadas. O estado fica AGUARDANDO_REVISAO_INDEPENDENTE, com código diferente de zero. Nenhuma referência é atualizada automaticamente. Um revisor deve conferir o inventário com a evidência de origem antes de fornecer MAGIKA_PREFLIGHT_REFERENCIA.
+
+O ensaio ensaiar-administrador-restrito executou as 43 etapas com login não superusuário e testou rollback por falha imediatamente antes do COMMIT. A cópia efêmera exigiu delegação temporária de SET ROLE para transferir proprietários e CREATE nos dois schemas pertinentes. O ensaio conferiu que os três acessos foram retirados. O hash dessa cópia fica no log do ensaio e vincula apenas o guard e as delegações daquele laboratório. Ela não é variante de produção. A regressão condicional de administradores transferiu o titular único sem desabilitar a restrição do catálogo. A regressão condicional de renovação usou as fixtures operacionais do modo concorrencia-renovacao.

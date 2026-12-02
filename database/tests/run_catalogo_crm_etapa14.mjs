@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash,randomBytes } from 'node:crypto'
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -367,6 +367,40 @@ try {
     executar(reverter)
     compararReversaoSeguranca(antes,await snapshotSeguranca(client))
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
+    // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
+    const {gerarPacote,bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
+    const pacote=gerarPacote({incluirComposicaoH1:true})
+    assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
+    assert.equal(pacote.sql.split(bloqueio).length,2)
+    const guard="DO $$ BEGIN IF current_database() <> '"+database+"' OR current_user <> '"+admin+
+      "' OR session_user <> '"+admin+"' OR (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) THEN RAISE EXCEPTION 'Somente administrador descartavel'; END IF; END $$;"
+    await client.query('CREATE ROLE authenticator NOLOGIN NOINHERIT; CREATE ROLE supabase_auth_admin NOLOGIN NOINHERIT')
+    await client.query('CREATE ROLE magika_integracao_api NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB')
+    await client.query('GRANT magika_integracao_api TO '+admin+' WITH ADMIN TRUE, INHERIT FALSE, SET TRUE')
+    await client.query('GRANT USAGE ON SCHEMA auth TO '+admin+' WITH GRANT OPTION; GRANT EXECUTE ON FUNCTION auth.uid() TO '+admin+' WITH GRANT OPTION; GRANT REFERENCES ON auth.users TO '+admin)
+    await client.query('GRANT CREATE ON DATABASE '+nome(database)+' TO '+admin)
+    const integral=pacote.sql.replace(bloqueio,()=>guard)
+      .replaceAll("session_user <> 'postgres'","session_user <> '"+admin+"'")
+    const primeiraTransferencia='alter function integracao_privada.custom_access_token_hook(jsonb) owner to magika_integracao_api;'
+    const ultimaTransferencia='alter function integracao_privada.identidade_crm() owner to magika_integracao_api;'
+    assert.equal(integral.split(primeiraTransferencia).length,2)
+    assert.equal(integral.split(ultimaTransferencia).length,2)
+    const delegada=integral.replace(primeiraTransferencia,'GRANT CREATE ON SCHEMA integracao_privada, public TO magika_integracao_api;\n'+primeiraTransferencia)
+      .replace(ultimaTransferencia,ultimaTransferencia+'\nREVOKE CREATE ON SCHEMA integracao_privada, public FROM magika_integracao_api;')
+    assert.throws(()=>executar(pacote.sql),/PACOTE OPERACIONAL BLOQUEADO/)
+    const antesIntegral=await snapshotSeguranca(client)
+    assert.throws(()=>executar(delegada.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
+    assert.deepEqual(await snapshotSeguranca(client),antesIntegral)
+    executar(delegada)
+    await client.query('REVOKE magika_integracao_api FROM '+admin)
+    assert.equal(executar("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid='public.executar_rpc_worker_operacional(text,jsonb,uuid)'::regprocedure;"),admin)
+    const {rows:[delegacao]}=await client.query(`SELECT
+      pg_has_role($1,'magika_integracao_api','SET') AS membro,
+      has_schema_privilege('magika_integracao_api','public','CREATE') AS publico,
+      has_schema_privilege('magika_integracao_api','integracao_privada','CREATE') AS privado`,[admin])
+    assert.deepEqual(delegacao,{membro:false,publico:false,privado:false})
+    console.log('OK aplicacao integral H1 de 43 etapas e rollback por administrador sem superusuario')
+    console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)

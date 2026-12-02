@@ -12,7 +12,7 @@ const grant="GRANT magika_executor_notificacoes TO postgres WITH ADMIN FALSE, IN
 const revoke="REVOKE magika_executor_notificacoes FROM postgres GRANTED BY postgres;"
 mkdirSync(out,{recursive:true})
 for(const modo of ['aplicar','reverter']){
- let sql=readFileSync(new URL('./candidata-seguranca-'+modo+'.sql',import.meta.url),'utf8')
+ let sql=readFileSync(new URL('./candidata-seguranca-'+modo+'.sql',import.meta.url),'utf8').replace(/\r\n/g,'\n')
  sql=substituir(sql,original,guard)
  sql=sql.replaceAll("IF current_database() !~ '^magika_concorrencia_[a-f0-9]{10}$' THEN","IF current_database() <> 'postgres' THEN")
  if(modo==='aplicar'){

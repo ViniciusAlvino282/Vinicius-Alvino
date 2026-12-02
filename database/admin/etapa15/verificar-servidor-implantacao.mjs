@@ -1,5 +1,5 @@
 import {gerarPacote} from './gerar-pacote-operacional.mjs'
-import {inventariarPreflight,avaliarPreflight} from './inventario-preflight-pos-h1.mjs'
+import {inventariarPreflight,avaliarPreflight,resumirInventario} from './inventario-preflight-pos-h1.mjs'
 // Preflight autenticado, somente leitura. Nunca autoriza DDL.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -21,7 +21,7 @@ export function validarIdentidade(r){
  assert.ok(r.versao>=170000&&r.versao<180000,'Versao PostgreSQL divergente')
 
 }
-export async function consultarIdentidade(client,{compararCatalogo=false,referenciaOperacional}={}){
+export async function consultarIdentidade(client,{compararCatalogo=false,referenciaOperacional,coleta=false}={}){
  try{
  await client.connect()
  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -31,26 +31,41 @@ export async function consultarIdentidade(client,{compararCatalogo=false,referen
   await comparar(client)
   await compararPrivilegios(client)
  }
- const preflight=referenciaOperacional?avaliarPreflight(await inventariarPreflight(client),referenciaOperacional):null
+ let preflight
+ if(referenciaOperacional || coleta){
+  const leitura=await inventariarPreflight(client)
+  preflight=coleta?{
+   autorizado:false,resultado:'AGUARDANDO_REVISAO_INDEPENDENTE',evidencias:resumirInventario(leitura.inventario),
+   migrations:leitura.inventario.migrations,historico:leitura.historico,semTitular:leitura.semTitular
+  }:avaliarPreflight(leitura,referenciaOperacional)
+ }
  await client.query('ROLLBACK')
  return preflight?{...r,preflight}:r
  }finally{await client.end()}
 }
-export async function main(e=process.env){
+export async function main(e=process.env,{coleta=false}={}){
 const destino=validarDestinoDeclarado({projectRef:e.MAGIKA_PROJECT_REF,apiUrl:e.MAGIKA_API_URL,dbHost:e.MAGIKA_DB_HOST,dbPort:e.MAGIKA_DB_PORT,dbName:e.MAGIKA_DB_NAME,dbUser:e.MAGIKA_DB_USER,tlsMode:e.MAGIKA_DB_TLS_MODE})
 assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
 assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
 const client=new Client({host:destino.dbHost,port:destino.dbPort,database:destino.dbName,user:destino.dbUser,password:e.MAGIKA_DB_PASSWORD,ssl:{ca:readFileSync(e.MAGIKA_DB_CA_FILE,'utf8'),rejectUnauthorized:true,servername:destino.dbHost},connectionTimeoutMillis:10000,statement_timeout:15000,options:'-c default_transaction_read_only=on'})
-assert.ok(e.MAGIKA_PREFLIGHT_REFERENCIA,'Informe o inventário operacional revisado')
-const referenciaOperacional=JSON.parse(readFileSync(e.MAGIKA_PREFLIGHT_REFERENCIA,'utf8'))
 const candidatas=gerarPacote({incluirComposicaoH1:true}).manifesto.migrations.flatMap(({path})=>/\/migrations\/(\d+)_/.exec(path)?.slice(1)??[])
-assert.deepEqual(referenciaOperacional.candidatas,candidatas,'Sequência candidata diverge do manifesto H1')
-const r=await consultarIdentidade(client,{compararCatalogo:true,referenciaOperacional})
-if(r.preflight.resultado==='BLOQUEADO')process.exitCode=1
+let referenciaOperacional
+if(!coleta){
+ assert.ok(e.MAGIKA_PREFLIGHT_REFERENCIA,'Informe o inventário operacional revisado')
+ referenciaOperacional=JSON.parse(readFileSync(e.MAGIKA_PREFLIGHT_REFERENCIA,'utf8'))
+ assert.deepEqual(referenciaOperacional.candidatas,candidatas,'Sequência candidata diverge do manifesto H1')
+}
+const r=await consultarIdentidade(client,{compararCatalogo:true,referenciaOperacional,coleta})
+if(coleta)r.preflight.candidatas=candidatas
+if(r.preflight.resultado!=='COMPATIVEL_COM_REFERENCIA')process.exitCode=1
  console.log(JSON.stringify({destino,identidade:r,autorizado:false,catalogoComparado:true,privilegiosComparados:true}))
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
- try { await main() }
+ try {
+  const args=process.argv.slice(2)
+  assert.ok(args.length===0 || (args.length===1 && args[0]==='--coleta'),'Argumentos de preflight inválidos')
+  await main(process.env,{coleta:args.length===1})
+ }
  catch(erro){
   const codigo=typeof erro.code==='string'&&/^[A-Z0-9_]+$/.test(erro.code)?erro.code:'PREFLIGHT_FALHOU'
   console.error(JSON.stringify({autorizado:false,resultado:'BLOQUEADO',codigo}))

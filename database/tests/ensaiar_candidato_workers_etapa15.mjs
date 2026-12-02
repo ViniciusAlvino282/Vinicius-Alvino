@@ -120,6 +120,23 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
    })
    if(condicional.error)throw condicional.error
    assert.equal(condicional.status,0,'Regressão condicional de renovação falhou')
+   const antesH1=await client.query("SELECT attname FROM pg_attribute WHERE attrelid='public.operacoes_criacao_grupo_whatsapp'::regclass AND attname='execucao_integracao_id' AND NOT attisdropped")
+   assert.equal(antesH1.rowCount,0)
+   await client.query('BEGIN')
+   try {
+    const {rows:[op]}=await client.query(`INSERT INTO public.operacoes_criacao_grupo_whatsapp
+      (turma_id,nome_grupo,primeiro_aluno_id,primeira_matricula_id,primeiro_pagamento_id,status,resultado)
+      SELECT m.turma_id,'Fixture pos H1',p.aluno_id,m.id,p.id,'indeterminada',
+        '{"reconciliacao":{"consulta_conclusiva":false}}'
+      FROM public.pagamentos p JOIN public.matriculas m ON m.id=p.matricula_id
+      WHERE m.turma_id is not null ORDER BY p.id LIMIT 1 RETURNING id`)
+    assert.ok(op)
+    const {inventariarPreflight}=await import('../admin/etapa15/inventario-preflight-pos-h1.mjs')
+    const historico=await inventariarPreflight(client)
+    assert.ok(historico.historico.some(r=>r.operacao_id===op.id))
+    assert.ok(historico.semTitular.some(r=>r.operacao_id===op.id))
+    console.log('OK preflight histórico identifica ambiguidade e ausência de titular na base sem coluna de integração')
+   } finally {await client.query('ROLLBACK')}
   }
   return
  }

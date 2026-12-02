@@ -49,9 +49,14 @@ export async function inventariarPreflight(client) {
     order by o.turma_id,o.id`)).rows:[]
   return {inventario,historico,semTitular}
 }
+export function resumirInventario(inventario) {
+  return Object.fromEntries(Object.entries(inventario).map(([nome,linhas])=>[
+    nome,{sha256:digest(linhas),quantidade:linhas?.length??null}
+  ]))
+}
 export function avaliarPreflight({inventario,historico,semTitular}, referencia) {
   assert.ok(referencia?.migrations && Array.isArray(referencia.candidatas), 'Referência revisada e sequência candidata são obrigatórias')
-  const evidencias=Object.fromEntries(Object.entries(inventario).map(([nome,linhas])=>[nome,{sha256:digest(linhas),quantidade:linhas?.length??null}]))
+  const evidencias=resumirInventario(inventario)
   const divergencias=Object.entries(evidencias).filter(([nome,v])=>v.sha256!==referencia.hashes?.[nome])
     .map(([componente])=>({componente,tipo:'inventario_divergente'}))
   const aplicadas=new Set((inventario.migrations??[]).map(m=>m.version))
