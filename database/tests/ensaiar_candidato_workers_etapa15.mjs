@@ -125,6 +125,13 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
  executar(psql,politica+'aplicar.sql')
  try {
   executar(psql,'database/tests/politica_tentativas_estatica_etapa15.sql')
+  // Consulta administrativa isolada; usar fixtures e papeis sinteticos.
+  executar(psql,'database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql')
+  try {
+   executar(psql,'database/tests/consulta_tentativas_esgotadas_etapa15.sql')
+  } finally {
+   psql('BEGIN; DROP FUNCTION public.crm_listar_tentativas_esgotadas(integer); DROP FUNCTION magika_private.crm_listar_tentativas_esgotadas(integer); COMMIT;')
+  }
  } finally {
   executar(psql,politica+'reverter.sql')
  }
