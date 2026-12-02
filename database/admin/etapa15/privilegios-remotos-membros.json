@@ -1,0 +1,98 @@
+[
+  {
+    "papel": "anon",
+    "membro": "authenticator",
+    "origem": "supabase_admin",
+    "admin_option": false,
+    "inherit_option": false,
+    "set_option": true
+  },
+  {
+    "papel": "anon",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "authenticated",
+    "membro": "authenticator",
+    "origem": "supabase_admin",
+    "admin_option": false,
+    "inherit_option": false,
+    "set_option": true
+  },
+  {
+    "papel": "authenticated",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "authenticator",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "pg_create_subscription",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "pg_monitor",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "pg_read_all_data",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "pg_signal_backend",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "service_role",
+    "membro": "authenticator",
+    "origem": "supabase_admin",
+    "admin_option": false,
+    "inherit_option": false,
+    "set_option": true
+  },
+  {
+    "papel": "service_role",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": true,
+    "inherit_option": true,
+    "set_option": true
+  },
+  {
+    "papel": "supabase_privileged_role",
+    "membro": "postgres",
+    "origem": "supabase_admin",
+    "admin_option": false,
+    "inherit_option": true,
+    "set_option": true
+  }
+]
