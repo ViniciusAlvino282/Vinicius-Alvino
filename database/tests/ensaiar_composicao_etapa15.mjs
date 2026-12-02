@@ -11,6 +11,7 @@ import { isIP } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { Client } from 'pg'
 import { validarComposicaoWorkers } from './composicao_workers_integracao.mjs'
+import { verificarConcorrenciaReivindicacoes } from './concorrencia_reivindicacoes_compostas_etapa15.mjs'
 
 export async function ensaiarComposicao({container,database,connectionString}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
@@ -24,12 +25,16 @@ export async function ensaiarComposicao({container,database,connectionString}) {
  const usuario='magika_login_auditoria_'+randomBytes(16).toString('hex')
  const senha=randomBytes(32).toString('hex')
  const administrador=randomUUID(), titular=randomUUID()
- const exec=(args,input)=>{
+ const exec=(args,input,diagnosticoFixture=false)=>{
   const r=spawnSync('docker',args,{input,encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024})
-  if(r.error||r.status!==0) throw Error('Comando Docker de laboratorio falhou')
+  if(r.error||r.status!==0) {
+   const detalhe=diagnosticoFixture && r.stderr?.split(/\r?\n/).find(linha=>linha.includes('ERROR:'))
+     ?.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi,'[id]')
+   throw Error(detalhe || 'Comando Docker de laboratorio falhou')
+  }
   return r.stdout.trim()
  }
- const sql=(db,query)=>exec(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-f','-'],query)
+ const sql=(db,query,diagnosticoFixture=false)=>exec(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=terse','-f','-'],query,diagnosticoFixture)
  const bloqueios=db=>JSON.parse(sql(db,`select coalesce(json_agg(x order by tabela),'[]') from
    (select conrelid::regclass::text as tabela,pg_get_constraintdef(oid) as definicao,convalidated as validada
     from pg_constraint where conname='integracao_bloqueada') x`))
@@ -125,6 +130,11 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   sql(banco,readFileSync(new URL('./isolamento_cruzado_etapa15.sql',import.meta.url),'utf8'))
   sql(banco,readFileSync(new URL('./isolamento_academico_crm_etapa15.sql',import.meta.url),'utf8'))
   console.log('OK isolamento academico CRM em tres escopos')
+  sql(banco,readFileSync(new URL('./reivindicacoes_compostas_etapa15.sql',import.meta.url),'utf8'),true)
+  console.log('OK reivindicacoes compostas: 54 fronteiras, 20 negativas e titularidade do lease')
+  const urlClone=new URL(url)
+  urlClone.pathname='/'+banco
+  await verificarConcorrenciaReivindicacoes(urlClone.href)
   await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
   assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
   assert.deepEqual(bloqueios(database),original)

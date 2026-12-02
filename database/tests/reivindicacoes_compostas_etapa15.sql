@@ -1,0 +1,136 @@
+-- Fronteiras e autorização no candidato instalado sobre a composição integral.
+BEGIN;
+DO $teste$
+DECLARE
+  escopo uuid;
+  execucao uuid := gen_random_uuid();
+  admin uuid := gen_random_uuid();
+  titular uuid := gen_random_uuid();
+  outro uuid := gen_random_uuid();
+  bot uuid := gen_random_uuid();
+  sessao uuid := gen_random_uuid();
+  inclusor uuid := gen_random_uuid();
+  removedor uuid := gen_random_uuid();
+  trabalhador uuid;
+  curso uuid;
+  turma uuid;
+  grupo uuid;
+  produto uuid;
+  aluno uuid;
+  matricula uuid;
+  pagamento uuid;
+  operacao uuid;
+  acao text;
+  teto integer;
+  tentativa integer;
+  seq integer := 0;
+  modo text;
+  falha text;
+  chamada text;
+  obtido integer;
+  esperado integer;
+  persistido public.operacoes_grupo_whatsapp%rowtype;
+  antes jsonb;
+  depois jsonb;
+BEGIN
+  IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$'
+    OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname='integracao_bloqueada') THEN
+    RAISE EXCEPTION 'Teste exige clone de composição';
+  END IF;
+  INSERT INTO auth.users(id) VALUES(admin),(titular),(outro);
+  INSERT INTO integracao_privada.identidades(usuario_id,papel) VALUES(admin,'administrador'),(titular,'executor');
+  INSERT INTO integracao_privada.execucoes(id,nome,status,criada_por) VALUES(execucao,'Fixture limites','ativa',admin);
+  SET LOCAL ROLE magika_integracao;
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',admin)::text,true);
+  PERFORM public.autorizar_executor_integracao(execucao,titular,clock_timestamp()+interval '1 hour');
+  RESET ROLE;
+  INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES(bot,'Fixture composição','+5581999900940',true,true);
+  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(bot,3)
+    ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
+  INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em) VALUES(sessao,bot,'conectado',now());
+  INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
+    VALUES(inclusor,sessao,titular,'inclusao',now()+interval '1 hour'),(removedor,sessao,titular,'remocao',now()+interval '1 hour');
+
+  FOREACH escopo IN ARRAY ARRAY[NULL::uuid,execucao] LOOP
+    INSERT INTO public.cursos(nome,formato,execucao_integracao_id) VALUES('Fixture limites','turma',escopo) RETURNING id INTO curso;
+    INSERT INTO public.turmas(curso_id,nome,status,inicio_em,data_inicio,execucao_integracao_id)
+      VALUES(curso,'Fixture limites','ativa',now()-interval '1 day',current_date-1,escopo) RETURNING id INTO turma;
+    INSERT INTO public.grupos_whatsapp(nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao,execucao_integracao_id)
+      VALUES('Fixture limites',CASE WHEN escopo IS NULL THEN '120363790900000010@g.us' ELSE 'mg-int-'||gen_random_uuid()::text||'@g.us' END,
+        true,true,true,'operacao_controlada',escopo) RETURNING id INTO grupo;
+    INSERT INTO public.turmas_grupos_whatsapp(turma_id,grupo_whatsapp_id,ativo,execucao_integracao_id) VALUES(turma,grupo,true,escopo);
+    INSERT INTO public.produtos(curso_id,turma_id,nome,tipo,duracao_dias,execucao_integracao_id)
+      VALUES(curso,turma,'Fixture limites','matricula_turma',30,escopo) RETURNING id INTO produto;
+
+    FOREACH teto IN ARRAY ARRAY[1,3,10] LOOP
+      UPDATE public.configuracoes_bot SET limite_tentativas=CASE WHEN escopo IS NULL THEN teto ELSE 11-teto END WHERE bot_id=bot;
+      UPDATE integracao_privada.execucoes SET limite_tentativas_participacao=teto WHERE id=escopo;
+      FOREACH acao IN ARRAY ARRAY['adicionar','remover'] LOOP
+        trabalhador:=CASE WHEN acao='adicionar' THEN inclusor ELSE removedor END;
+        FOR tentativa IN teto-1..teto+1 LOOP
+          seq:=seq+1;
+          INSERT INTO public.alunos(nome,telefone,execucao_integracao_id)
+            VALUES('Fixture limites','+558199993'||lpad(seq::text,4,'0'),escopo) RETURNING id INTO aluno;
+          IF acao='adicionar' THEN
+            INSERT INTO public.matriculas(aluno_id,curso_id,turma_id,produto_id,status,execucao_integracao_id)
+              VALUES(aluno,curso,turma,produto,'solicitada',escopo) RETURNING id INTO matricula;
+            INSERT INTO public.pagamentos(aluno_id,matricula_id,produto_id,valor,status,execucao_integracao_id)
+              VALUES(aluno,matricula,produto,1,'aprovado',escopo) RETURNING id INTO pagamento;
+            SELECT o.id INTO STRICT operacao FROM public.operacoes_grupo_whatsapp o WHERE o.pagamento_id=pagamento AND o.acao='adicionar';
+          ELSE
+            INSERT INTO public.participacoes_grupo(aluno_id,grupo_id,status,execucao_integracao_id)
+              VALUES(aluno,grupo,'remocao_pendente',escopo);
+            INSERT INTO public.operacoes_grupo_whatsapp(aluno_id,grupo_id,acao,status,execucao_integracao_id)
+              VALUES(aluno,grupo,acao,'pendente',escopo) RETURNING id INTO operacao;
+          END IF;
+          UPDATE public.operacoes_grupo_whatsapp SET tentativas=tentativa,status='falha',agendada_para=now()-interval '1 hour' WHERE id=operacao;
+
+          FOREACH modo IN ARRAY CASE WHEN escopo IS NULL THEN ARRAY['especifica','lote'] ELSE ARRAY['simulada'] END LOOP
+            chamada:=CASE modo
+              WHEN 'lote' THEN CASE WHEN acao='adicionar' THEN 'public.reivindicar_operacoes_grupo_whatsapp($1,50,180)' ELSE 'public.reivindicar_remocoes_grupo_whatsapp($1,50,180)' END
+              WHEN 'especifica' THEN CASE WHEN acao='adicionar' THEN 'public.reivindicar_inclusao_especifica_grupo_whatsapp($1,$2,180)' ELSE 'public.reivindicar_remocao_especifica_grupo_whatsapp($1,$2,180)' END
+              ELSE CASE WHEN acao='adicionar' THEN 'public.reivindicar_inclusao_integracao($3,$1,$2,180)' ELSE 'public.reivindicar_remocao_integracao($3,$1,$2,180)' END END;
+
+            IF tentativa=teto-1 AND teto=3 THEN
+              SELECT to_jsonb(o) INTO antes FROM public.operacoes_grupo_whatsapp o WHERE o.id=operacao;
+              FOREACH falha IN ARRAY CASE WHEN escopo IS NULL THEN ARRAY['ausente','outro','expirado','revogado'] ELSE ARRAY['ausente','outro'] END LOOP
+                BEGIN
+                  IF falha='expirado' THEN UPDATE magika_private.vinculos_workers_operacionais SET valido_ate=now()-interval '1 second' WHERE worker_id=trabalhador; END IF;
+                  IF falha='revogado' THEN UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=trabalhador; END IF;
+                  IF escopo IS NULL THEN SET LOCAL ROLE service_role; ELSE SET LOCAL ROLE magika_integracao; END IF;
+                  PERFORM set_config('request.jwt.claims',CASE falha WHEN 'ausente' THEN '{}' WHEN 'outro' THEN jsonb_build_object('sub',outro)::text ELSE jsonb_build_object('sub',titular)::text END,true);
+                  EXECUTE 'SELECT count(*) FROM '||chamada USING trabalhador,operacao,escopo;
+                  RAISE EXCEPTION 'Identidade recusada era obrigatória em % (%)',modo,falha;
+                EXCEPTION WHEN insufficient_privilege THEN NULL;
+                END;
+              END LOOP;
+              SELECT to_jsonb(o) INTO depois FROM public.operacoes_grupo_whatsapp o WHERE o.id=operacao;
+              IF antes IS DISTINCT FROM depois THEN RAISE EXCEPTION 'Negativas mudaram a operação'; END IF;
+            END IF;
+
+            PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',titular)::text,true);
+            IF escopo IS NULL THEN SET LOCAL ROLE service_role; ELSE SET LOCAL ROLE magika_integracao; END IF;
+            EXECUTE 'SELECT count(*) FROM '||chamada||' r WHERE r.operacao_id=$2' INTO obtido USING trabalhador,operacao,escopo;
+            RESET ROLE;
+            esperado:=CASE WHEN tentativa=teto-1 THEN 1 ELSE 0 END;
+            IF obtido<>esperado THEN RAISE EXCEPTION 'Fronteira divergente (% %, limite %, tentativas %)',modo,acao,teto,tentativa; END IF;
+            SELECT o.* INTO STRICT persistido FROM public.operacoes_grupo_whatsapp o WHERE o.id=operacao;
+            IF persistido.tentativas<>tentativa+esperado
+              OR persistido.status<>(CASE WHEN esperado=1 THEN 'processando' ELSE 'falha' END)
+              OR persistido.worker_id IS DISTINCT FROM (CASE WHEN esperado=1 THEN trabalhador ELSE NULL END)
+              OR persistido.executor_integracao_lease_id IS DISTINCT FROM (CASE WHEN esperado=1 AND escopo IS NOT NULL THEN titular ELSE NULL END)
+              OR (persistido.lease_token IS NOT NULL)<>(esperado=1) THEN
+              RAISE EXCEPTION 'Estado divergente após reivindicação';
+            END IF;
+            -- Reutilizar a mesma fixture nas duas entradas operacionais.
+            IF modo='especifica' AND esperado=1 THEN
+              UPDATE public.operacoes_grupo_whatsapp SET status='falha',tentativas=tentativa,worker_id=NULL,lease_token=NULL,lease_expires_at=NULL WHERE id=operacao;
+            END IF;
+          END LOOP;
+          UPDATE public.operacoes_grupo_whatsapp SET status='cancelada',worker_id=NULL,lease_token=NULL,lease_expires_at=NULL WHERE id=operacao;
+        END LOOP;
+      END LOOP;
+    END LOOP;
+  END LOOP;
+END $teste$;
+ROLLBACK;

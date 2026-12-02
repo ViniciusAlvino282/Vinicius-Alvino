@@ -1,7 +1,9 @@
 -- Somente laboratorio composto. Mantem filtros e titular das definicoes de integracao.
--- Escopo simulado mantem autorizacao propria; nao representa politica de tentativas simulada.
+-- O limite simulado pertence a execucao e independe do bot operacional.
 BEGIN;
 DO $$ BEGIN IF current_database() !~ '^magika_concorrencia_[a-f0-9]{10}$' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $$;
+ALTER TABLE integracao_privada.execucoes ADD COLUMN limite_tentativas_participacao integer
+ NOT NULL DEFAULT 3 CHECK (limite_tentativas_participacao BETWEEN 1 AND 10);
 CREATE FUNCTION magika_private.limite_worker_vinculado(p_worker uuid,p_finalidade text)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE b uuid; s uuid;
@@ -24,8 +26,18 @@ declare
   v_grupo_id uuid;
   v_op public.operacoes_grupo_whatsapp%rowtype;
   v_plano jsonb;
+  v_limite integer;
 begin
-  if p_execucao_id is null then perform magika_private.limite_worker_vinculado(p_worker_id,'inclusao'); end if;
+  if p_execucao_id is null then
+    v_limite := magika_private.limite_worker_vinculado(p_worker_id,'inclusao');
+  else
+    perform integracao_privada.verificar_executor(p_execucao_id);
+    if p_identidade is distinct from auth.uid() then
+      raise exception 'Identidade de integracao nao autorizada.' using errcode='42501';
+    end if;
+    select e.limite_tentativas_participacao into strict v_limite
+      from integracao_privada.execucoes e where e.id=p_execucao_id;
+  end if;
   if p_worker_id is null or p_operacao_id is null then
     raise exception 'Worker e operacao sao obrigatorios.';
   end if;
@@ -55,8 +67,9 @@ begin
     and (o.lease_expires_at is null or o.lease_expires_at <= pg_catalog.now());
 
   select * into v_op from public.operacoes_grupo_whatsapp o
-  where o.execucao_integracao_id is not distinct from p_execucao_id and o.id = p_operacao_id and o.tipo_concessao = 'renovacao'
-    and o.status in ('pendente','falha') and o.agendada_para <= pg_catalog.now()
+  where o.execucao_integracao_id is not distinct from p_execucao_id and o.id = p_operacao_id
+    and o.acao = 'adicionar' and o.tipo_concessao = 'renovacao'
+    and o.status in ('pendente','falha') and o.agendada_para <= pg_catalog.now() and o.tentativas < v_limite
   for update;
   if found then
     v_plano := public.calcular_renovacao_whatsapp(v_op);
@@ -76,8 +89,10 @@ begin
         and p.termina_em > p.inicio_em then 'periodo_origem_aguardando_vigencia'
         else 'periodo_origem_sem_vigencia' end
   from public.periodos_acesso p
-  where o.execucao_integracao_id is not distinct from p_execucao_id and o.id=p_operacao_id and o.tipo_concessao='reinsercao'
-    and o.status in ('pendente','falha') and p.id=o.periodo_origem_id
+  where o.execucao_integracao_id is not distinct from p_execucao_id and o.id=p_operacao_id
+    and o.acao='adicionar' and o.tipo_concessao='reinsercao'
+    and o.status in ('pendente','falha') and o.tentativas < v_limite and p.id=o.periodo_origem_id
+    and p.execucao_integracao_id is not distinct from p_execucao_id
     and p.aluno_id=o.aluno_id and p.grupo_id=o.grupo_id
     and not public.periodo_vigente_para_reinsercao(p,pg_catalog.clock_timestamp());
 
@@ -95,7 +110,7 @@ begin
     where o.execucao_integracao_id is not distinct from p_execucao_id and o.id = p_operacao_id and o.acao = 'adicionar'
       and o.status in ('pendente','falha')
       and o.agendada_para <= pg_catalog.now()
-      and (p_execucao_id is not null or o.tentativas < magika_private.limite_worker_vinculado(p_worker_id,'inclusao'))
+      and o.tentativas < v_limite
       and (
         (o.tipo_concessao = 'primeira_concessao'
           and exists (select 1 from public.primeira_concessao_operacional(o)))
@@ -161,8 +176,18 @@ AS $function$
 declare
   v_aluno_id uuid;
   v_grupo_id uuid;
+  v_limite integer;
 begin
-  if p_execucao_id is null then perform magika_private.limite_worker_vinculado(p_worker_id,'remocao'); end if;
+  if p_execucao_id is null then
+    v_limite := magika_private.limite_worker_vinculado(p_worker_id,'remocao');
+  else
+    perform integracao_privada.verificar_executor(p_execucao_id);
+    if p_identidade is distinct from auth.uid() then
+      raise exception 'Identidade de integracao nao autorizada.' using errcode='42501';
+    end if;
+    select e.limite_tentativas_participacao into strict v_limite
+      from integracao_privada.execucoes e where e.id=p_execucao_id;
+  end if;
   if p_worker_id is null or p_operacao_id is null then
     raise exception 'Worker e operação são obrigatórios.';
   end if;
@@ -222,7 +247,7 @@ begin
       and o.acao = 'remover'
       and o.status in ('pendente','falha')
       and o.agendada_para <= pg_catalog.now()
-      and (p_execucao_id is not null or o.tentativas < magika_private.limite_worker_vinculado(p_worker_id,'remocao'))
+      and o.tentativas < v_limite
       and not exists (
         select 1 from public.periodos_acesso pa
         where pa.execucao_integracao_id is not distinct from p_execucao_id and pa.aluno_id = o.aluno_id
@@ -276,8 +301,10 @@ CREATE OR REPLACE FUNCTION public.reivindicar_operacoes_grupo_whatsapp(p_worker_
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  v_limite integer;
 begin
-  perform magika_private.limite_worker_vinculado(p_worker_id,'inclusao');
+  v_limite := magika_private.limite_worker_vinculado(p_worker_id,'inclusao');
   if p_worker_id is null then raise exception 'worker_id é obrigatório.'; end if;
   if p_limite is null or p_limite < 1 or p_limite > 50 then
     raise exception 'Limite deve estar entre 1 e 50.';
@@ -322,7 +349,7 @@ begin
     where o.execucao_integracao_id is null and o.acao = 'adicionar'
       and o.status in ('pendente','falha')
       and o.agendada_para <= pg_catalog.now()
-      and (o.tentativas < magika_private.limite_worker_vinculado(p_worker_id,'inclusao'))
+      and o.tentativas < v_limite
       and not exists (select 1 from public.operacoes_grupo_whatsapp rem
         where rem.execucao_integracao_id is null and rem.aluno_id=o.aluno_id
           and rem.grupo_id=o.grupo_id and rem.acao='remover'
@@ -375,8 +402,10 @@ CREATE OR REPLACE FUNCTION public.reivindicar_remocoes_grupo_whatsapp(p_worker_i
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+declare
+  v_limite integer;
 begin
-  perform magika_private.limite_worker_vinculado(p_worker_id,'remocao');
+  v_limite := magika_private.limite_worker_vinculado(p_worker_id,'remocao');
   if p_worker_id is null then
     raise exception 'worker_id é obrigatório.';
   end if;
@@ -420,7 +449,7 @@ begin
     where o.execucao_integracao_id is null and o.acao = 'remover'
       and o.status in ('pendente','falha')
       and o.agendada_para <= pg_catalog.now()
-      and (o.tentativas < magika_private.limite_worker_vinculado(p_worker_id,'remocao'))
+      and o.tentativas < v_limite
       and not exists (
         select 1
         from public.periodos_acesso pa

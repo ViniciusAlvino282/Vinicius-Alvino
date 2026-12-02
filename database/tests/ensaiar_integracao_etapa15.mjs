@@ -42,10 +42,9 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
  if(modo==='integracao-composicao'){
   const {ensaiarComposicao}=await import('./ensaiar_composicao_etapa15.mjs')
-  await ensaiarComposicao({container,database,connectionString})
-  // Ensaio candidato separado, depois da regressao legada no clone descartavel.
-  // O banco principal deste modo tambem e descartavel e conserva os bloqueios de integracao.
   const base='database/admin/etapa15/'
+  const identidade=ler(base+'candidata-identidade-worker.sql')
+  const candidata=ler(base+'candidata-identidade-escopo-composto.sql')
   const assinaturas=[
    'integracao_privada.reivindicar_inclusao_especifica(uuid,uuid,integer,uuid,uuid)',
    'integracao_privada.reivindicar_remocao_especifica(uuid,uuid,integer,uuid,uuid)',
@@ -58,9 +57,23 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
    return rows
   }
   const antes=await capturar()
-  psql(ler(base+'candidata-identidade-worker.sql'))
+  const verificarReversao=async()=>{
+   assert.deepEqual(await capturar(),antes)
+   const {rows:[estado]}=await client.query(`select
+     to_regprocedure('magika_private.limite_worker_vinculado(uuid,text)') is null as sem_funcao,
+     not exists(select 1 from pg_attribute where attrelid='integracao_privada.execucoes'::regclass
+       and attname='limite_tentativas_participacao' and not attisdropped) as sem_coluna`)
+   assert.deepEqual(estado,{sem_funcao:true,sem_coluna:true})
+  }
+  const rollback=sql=>psql(sqlAtomico(sql).replace(/COMMIT;\s*$/,'ROLLBACK;'))
+  rollback(identidade)
+  assert.equal((await client.query("select to_regclass('magika_private.vinculos_workers_operacionais') as vinculos")).rows[0].vinculos,null)
+  psql(identidade)
   try {
-   psql(ler(base+'candidata-identidade-escopo-composto.sql'))
+   rollback(candidata)
+   await verificarReversao()
+   console.log('OK rollback transacional da identidade e das reivindicacoes compostas')
+   psql(candidata)
    try {
     const depois=await capturar()
     for(let i=0;i<antes.length;i++){
@@ -74,9 +87,11 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
     await verificarContratosIntegracao(client)
     await auditarPapeisIntegracao(client)
     console.log('OK candidato composto: quatro definicoes, proprietarios, ACL e contratos')
+    // O dump do banco com o candidato aplicado alimenta o clone funcional.
+    await ensaiarComposicao({container,database,connectionString})
    } finally {
-    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nCOMMIT;')
-    assert.deepEqual(await capturar(),antes)
+    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
+    await verificarReversao()
     console.log('OK reversao das quatro definicoes apos COMMIT')
    }
   } finally {
