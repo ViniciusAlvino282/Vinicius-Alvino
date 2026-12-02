@@ -23,3 +23,12 @@ Estado: ensaio experimental homologado; NÃO AUTORIZADO PARA PRODUÇÃO.
 ## Portões
 Bloco 05 permanece aberto: limite definitivo, encaminhamento administrativo, reconciliação complementar, regressão final e evidências.
 Bloco 07 preparação parcial: preflight TLS direto, Appsmith publicado e consumidores externos, recuperação específica e autorização explícita. Implantação NO-GO.
+
+## Checkpoint 2338761 — variante estática de 12 etapas
+CI 46795330409: quatro workflows, 13 modos PostgreSQL e consolidação aprovados. Job reversão 143167918316, artefato 15564315465. Aplicação/reversão específica após COMMIT, rollback de ambos, guard, rollback integral, preservação das operações e equivalência com pacote original após reversão aprovados. A variante é opcional, bloqueada e fora das migrations automáticas; o ensaio estrutural não comprova comportamento das RPCs estáticas sob identidade real do worker. Referência homologada substitui 07baad9 para este escopo.
+
+### Auditoria complementar dos consumidores
+- workerGrupos.js, workerInclusaoGrupos.js, workerCriacaoGrupos.js e worker.js usam UUID aleatório por processo como worker_id; não identificada associação explícita a bot_id nas chamadas inspecionadas. Não interpretar worker_id como bot_id. workersIntegracao.js usa wrappers específicos, cuja autorização por execução precisa ser preservada.
+- Catálogo remoto exportado: reivindicar_notificacoes já possui teto literal n.tentativas < 5, independente do limite configurado; lease expirado antes do envio permite falha/reagendamento, depois do início resulta em resultado_indeterminado. Não substituir teto por 3 sem homologar contratos, reenvio administrativo e contagem histórica.
+- Reserva de criação exige revisão separada do ciclo de falha segura, contador e identificação da operação: não aplicar automaticamente predicado das operações de participação.
+- Bloco A concluído no laboratório; B aberto, C parcial. Manter variante desabilitada por padrão até validação funcional, identidade e decisão sobre esgotamento. Nenhuma mutação remota autorizada.
