@@ -136,6 +136,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   sql(banco,readFileSync(new URL('./reivindicacoes_compostas_etapa15.sql',import.meta.url),'utf8'),true)
   console.log('OK reivindicacoes compostas: 54 fronteiras, 20 negativas e titularidade do lease')
   console.log('OK Central de Operacoes: tres estados, administrador e operador, isolamento e projecao')
+  console.log('OK notificacoes: teto independente de cinco e inicio recusado com vinculo revogado')
   sql(banco,`set magika.fixture_criacao_bot='${botCriacao}';\n`+readFileSync(new URL('./tentativas_criacao_compostas_etapa15.sql',import.meta.url),'utf8'),true)
   console.log('OK criacao de grupos: 18 fronteiras, marcador idempotente, lease incorreto e expiracao antes e apos inicio')
   const urlClone=new URL(url)

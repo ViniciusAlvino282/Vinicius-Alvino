@@ -79,7 +79,17 @@ export async function verificarConcorrenciaReivindicacoes(connectionString) {
   await iniciar(a)
   await assert.rejects(reivindicar(a,workerA),{code:'42501'})
   await a.query('rollback')
-  console.log('OK lote concorrente: vencedor único, persistência após COMMIT e revogação serializada')
+  const {rows:[{lease_token:lease}]}=await controle.query('select lease_token from public.operacoes_grupo_whatsapp where id=$1',[operacao])
+  for(const fase of ['autorizar','iniciar']) {
+   await iniciar(a)
+   await assert.rejects(a.query('select public.transicionar_mutacao_whatsapp($1,$2,$3,$4,$5)',
+    [operacao,workerA,lease,fase,'5581999900942@s.whatsapp.net']),{code:'42501'})
+   await a.query('rollback')
+  }
+  const {rows:[marcadores]}=await controle.query(`select mutacao_autorizada_em is null as sem_autorizacao,
+    mutacao_inicio_em is null as sem_inicio from public.operacoes_grupo_whatsapp where id=$1`,[operacao])
+  assert.deepEqual(marcadores,{sem_autorizacao:true,sem_inicio:true})
+  console.log('OK lote concorrente: vencedor único, persistência após COMMIT e revogação bloqueou autorização e início')
  } finally {await Promise.allSettled([a.end(),b.end(),controle.end()])}
 }
 

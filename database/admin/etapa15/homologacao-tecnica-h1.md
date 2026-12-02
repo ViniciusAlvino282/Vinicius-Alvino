@@ -6,11 +6,11 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 
 | Bloco | Situação | Critério pendente |
 | --- | --- | --- |
-| A · Composição SQL | Validação funcional com 11 + 25 migrations. CI da primeira composição aprovada. | Fechar caminhos alternativos de autorização dos processos operacionais no Bloco B. |
+| A · Composição SQL | Validação funcional com 11 + 25 migrations. Autorização e início operacionais recusam vínculo revogado. | Fechar os caminhos alternativos de autorização e os contratos dos processos operacionais no Bloco B. |
 | B · Workers | Criação individual e múltipla, política de tentativas e ciclo SQL/WhatsApp sintético exercitados. | Migrar os quatro entrypoints operacionais da credencial privilegiada para identidades dedicadas. Homologar a autenticação e os marcadores de todos os workers com o cliente real. |
 | C · Concorrência e recuperação | Lote, corrida no marcador, revogação e interrupção com persistência verificados. | Completar a matriz de reconciliação negativa conclusiva e falha temporária, e testar interrupção e reinício dos processos operacionais completos. |
 | D · Central de Operações | Interface candidata publicada em `codex/homologacao-tecnica-h1`. REST real validado no PostgREST descartável. | Validar ações administrativas e a integração no runtime de homologação do Appsmith. |
-| E · Pacote | Aplicações sequencial e integral de 42 etapas, hashes e rollback intermediário verificados localmente. | Consolidar a variante definitiva após B e C. Reverter com preservação de novas tentativas e registrar a referência homologada. |
+| E · Pacote | Aplicações sequencial e integral de 42 etapas, falha intermediária e reversão da criação com nova tentativa preservada. | Consolidar a variante definitiva após B, C e D e registrar a referência homologada. |
 
 ## Evidência do candidato inicial
 
@@ -25,6 +25,9 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 - Os 31 contratos da integração e os privilégios do papel técnico passaram antes e depois da aplicação. Conexões separadas confirmaram o rollback transacional, a restauração das quatro definições após COMMIT e a preservação dos contratos, ACLs e proprietários registrados.
 - O limite de inclusão e remoção simulado é privado por execução, com padrão 3 e faixa 1–10 em laboratório. O limite operacional continua vinculado ao bot da sessão autenticada. O candidato consulta o limite uma vez por reivindicação e conserva a ordem de locks da autorização existente.
 - A primeira composição funcional foi publicada em `994d3db8183fd664e987a1e19b76291b0baacf7c`. Conferidos pela API os quatro workflows, os 13 modos PostgreSQL e a consolidação. Foram inspecionados `resultado.json` e `execucao.log` no artefato `15606207565` do job de composição `143481759793`. [GitHub Actions](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46887313426)
+- O candidato `43f6cb5aabce36aa14da5e06f4591a0f70342ba1` teve quatro workflows e 13 modos PostgreSQL mais consolidação aprovados. O conteúdo do artefato `15609032830` do job `143497025706` confirmou criação, revogação, REST e perda de resposta após COMMIT. [GitHub Actions](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46891640958)
+- Em laboratório, a transição pública operacional passou a conferir novamente o vínculo para `autorizar` e `iniciar`. O ensaio usou um lease válido persistido antes da revogação. As duas chamadas posteriores foram recusadas e preservaram os marcadores. O caminho de retorno continua vinculado à credencial registrada para recuperar tentativas em curso.
+- Reivindicar notificações operacionais e registrar o início do envio agora também exige o vínculo ativo. O ensaio passou com 4, 5 e 6 tentativas e um limite do bot de 3. Apenas a operação de 4 tentativas recebeu o lease, com incremento a 5. A revogação recusou o início com lease válido. Os dois wrappers preservam assinatura, proprietário e ACL e usam o escopo operacional da função privada.
 
 ## Criação, recuperação e Central de Operações
 
@@ -36,8 +39,9 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 
 ## Pacote candidato
 
-- `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1` gera SQL bloqueado e manifesto com 42 etapas, hashes SHA-256 e normalização UTF-8/LF. O SHA-256 do SQL ensaiado é `7fc72ee968e59f139382fd220c163a6541780da9d957767d88ab5886791dbe58`.
+- `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1` gera SQL bloqueado e manifesto com 42 etapas, hashes SHA-256 e normalização UTF-8/LF. O SHA-256 do SQL ensaiado é `d8160c8e1672c616454be4cb1b6b2a4feb2d62a7fe45a173a4793512e80ff4f9`.
 - `node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata <evidência.json>` passou com falha injetada antes da proposta de consultas CRM, rollback de papéis e esquema, equivalência entre catálogos integral e sequencial e preservação das 22 operações originais nas duas aplicações. A normalização de finais de linha fez a reversão legada passar também em Windows.
+- Uma criação indeterminada gravada depois do COMMIT permaneceu com uma tentativa registrada após restaurar as definições anteriores da reserva e do marcador. A comparação em conexões independentes confirmou dados idênticos, ACLs, proprietários e contratos restaurados. O ensaio preserva a coluna de contagem.
 
 ## Portões de implantação
 

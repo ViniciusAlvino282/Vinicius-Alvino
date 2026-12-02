@@ -173,16 +173,42 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   // A falha no meio do pacote também precisa desfazer os papéis criados pelas migrations.
   assert.equal(run(atomico,"SELECT count(*) FROM pg_roles WHERE rolname IN ('magika_integracao','magika_integracao_api','magika_simulador');"),'0')
   run(atomico,copiaComposta)
+  const funcoesCriacao=`SELECT jsonb_agg(jsonb_build_object('def',pg_get_functiondef(p.oid),'dono',p.proowner,
+    'acl',p.proacl,'contrato',pg_get_function_arguments(p.oid),'retorno',pg_get_function_result(p.oid),
+    'configuracao',p.proconfig,'definer',p.prosecdef) ORDER BY p.proname)
+    FROM pg_proc p WHERE p.oid IN (
+      'integracao_privada.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid,uuid,uuid)'::regprocedure,
+      'integracao_privada.reservar_criacao_grupo_whatsapp(uuid,uuid,integer,uuid,uuid)'::regprocedure);`
+  let originaisCriacao
   for(const {path,sha256} of composto.manifesto.migrations){
    const conteudo=readFileSync(new URL(path,root),'utf8').replace(/\r\n/g,'\n')
    assert.equal(hash(conteudo),sha256,path)
+   if(path.endsWith('/candidata-tentativas-criacao-h1.sql'))originaisCriacao=JSON.parse(run(sequencial,funcoesCriacao))
    run(sequencial,sqlAtomico(conteudo))
   }
   assert.equal(snapshot(atomico).schema,snapshot(sequencial).schema,'Catálogo H1 divergiu entre aplicação integral e sequencial')
-  assert.deepEqual(compararOriginais(atomico,baseOperacional),compararOriginais(sequencial,baseOperacional))
+  assert.equal(hash(JSON.stringify(compararOriginais(atomico,baseOperacional))),
+   hash(JSON.stringify(compararOriginais(sequencial,baseOperacional))))
+  assert.equal(originaisCriacao.length,2)
+  // Manter o histórico adicionado pela candidata. Em laboratório, restaurar só as definições.
+  const tentativaNova=run(atomico,`INSERT INTO public.operacoes_criacao_grupo_whatsapp
+    (turma_id,nome_grupo,primeiro_aluno_id,primeira_matricula_id,primeiro_pagamento_id,
+     status,tentativas_externas,chamada_externa_iniciada_em)
+    SELECT turma_id,'Fixture escrita depois do pacote',primeiro_aluno_id,primeira_matricula_id,primeiro_pagamento_id,
+      'indeterminada',1,clock_timestamp() FROM public.operacoes_criacao_grupo_whatsapp WHERE status='falha' ORDER BY id LIMIT 1 RETURNING id;`)
+  assert.match(tentativaNova,/^[0-9a-f-]{36}$/)
+  const posEscrita=snapshot(atomico)
+  const reverterCriacao='BEGIN;\n'+originaisCriacao.map(x=>x.def+';').join('\n')+'\nCOMMIT;'
+  assert.throws(()=>run(atomico,sqlAtomico(reverterCriacao,true)),/22012/)
+  assert.deepEqual(snapshot(atomico),posEscrita)
+  run(atomico,reverterCriacao)
+  assert.deepEqual(JSON.parse(run(atomico,funcoesCriacao)),originaisCriacao)
+  assert.equal(snapshot(atomico).data,posEscrita.data)
+  assert.equal(run(atomico,`SELECT tentativas_externas FROM public.operacoes_criacao_grupo_whatsapp WHERE id='${tentativaNova}' AND status='indeterminada';`),'1')
   evidence.composicaoH1={manifesto:composto.manifesto,guard:true,rollbackIntermediario:true,catalogosEquivalentes:true,
-   registrosOriginaisPreservados:true}
+   registrosOriginaisPreservados:true,reversaoCriacaoPreservaTentativasPosCommit:true}
   console.log('OK pacote H1 de 42 etapas: hashes, guard, falha intermediaria e equivalencia sequencial')
+  console.log('OK reversao das definicoes de criacao preservou tentativa persistida apos COMMIT')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')
  }

@@ -13,6 +13,7 @@ DECLARE
   sessao uuid := gen_random_uuid();
   inclusor uuid := gen_random_uuid();
   removedor uuid := gen_random_uuid();
+  notificador uuid := gen_random_uuid();
   trabalhador uuid;
   curso uuid;
   turma uuid;
@@ -37,6 +38,8 @@ DECLARE
   identidade_crm uuid;
   lista text;
   resposta jsonb;
+  notificacao uuid;
+  lease_notificacao uuid;
 BEGIN
   IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$'
     OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname='integracao_bloqueada') THEN
@@ -56,7 +59,8 @@ BEGIN
     ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
   INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em) VALUES(sessao,bot,'conectado',now());
   INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
-    VALUES(inclusor,sessao,titular,'inclusao',now()+interval '1 hour'),(removedor,sessao,titular,'remocao',now()+interval '1 hour');
+    VALUES(inclusor,sessao,titular,'inclusao',now()+interval '1 hour'),(removedor,sessao,titular,'remocao',now()+interval '1 hour'),
+      (notificador,sessao,titular,'notificacao',now()+interval '1 hour');
 
   FOREACH escopo IN ARRAY ARRAY[NULL::uuid,execucao] LOOP
     INSERT INTO public.cursos(nome,formato,execucao_integracao_id) VALUES('Fixture limites','turma',escopo) RETURNING id INTO curso;
@@ -159,6 +163,35 @@ BEGIN
         END LOOP;
       END LOOP;
     END LOOP;
+  END LOOP;
+
+  UPDATE public.configuracoes_bot SET limite_tentativas=3 WHERE bot_id=bot;
+  INSERT INTO public.alunos(nome,telefone) VALUES('Fixture notificações','+5581999900947') RETURNING id INTO aluno;
+  FOR tentativa IN 4..6 LOOP
+    INSERT INTO public.notificacoes(aluno_id,tipo,canal,status,chave_evento,mensagem,tentativas,agendada_para)
+      VALUES(aluno,'mensagem_manual','whatsapp','falha',gen_random_uuid()::text,'Fixture',tentativa,now()-interval '1 hour')
+      RETURNING id INTO notificacao;
+    PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',titular)::text,true);
+    SET LOCAL ROLE service_role;
+    SELECT n.lease_token INTO lease_notificacao FROM public.reivindicar_notificacoes(100,notificador,600) n WHERE n.notificacao_id=notificacao;
+    RESET ROLE;
+    IF (lease_notificacao IS NOT NULL) IS DISTINCT FROM (tentativa=4) THEN RAISE EXCEPTION 'Teto próprio de notificações foi alterado'; END IF;
+    IF tentativa=4 THEN
+      BEGIN
+        UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=notificador;
+        SET LOCAL ROLE service_role;
+        PERFORM public.iniciar_envio_notificacao(notificacao,notificador,lease_notificacao);
+        RAISE EXCEPTION 'Vínculo revogado iniciou envio';
+      EXCEPTION WHEN insufficient_privilege THEN NULL;
+      END;
+      IF (SELECT envio_iniciado_em FROM public.notificacoes WHERE id=notificacao) IS NOT NULL THEN RAISE EXCEPTION 'Recusa de notificação alterou a fila'; END IF;
+      SET LOCAL ROLE service_role;
+      IF public.iniciar_envio_notificacao(notificacao,notificador,lease_notificacao) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Notificador vinculado recusado'; END IF;
+      RESET ROLE;
+    END IF;
+    IF (SELECT n.tentativas FROM public.notificacoes n WHERE n.id=notificacao)<>greatest(5,tentativa) THEN
+      RAISE EXCEPTION 'Contador da fila de notificações divergente';
+    END IF;
   END LOOP;
 END $teste$;
 ROLLBACK;

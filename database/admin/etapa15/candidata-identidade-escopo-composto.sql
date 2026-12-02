@@ -15,6 +15,49 @@ BEGIN
  RETURN magika_private.validar_vinculo_worker_operacional(p_worker,b,s,p_finalidade);
 END $$;
 REVOKE ALL ON FUNCTION magika_private.limite_worker_vinculado(uuid,text) FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.transicionar_mutacao_whatsapp(
+  p_operacao_id uuid,p_worker_id uuid,p_lease_token uuid,p_fase text,p_jid text DEFAULT NULL
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
+DECLARE finalidade text;
+BEGIN
+  IF p_fase IN ('autorizar','iniciar') THEN
+    SELECT CASE o.acao WHEN 'adicionar' THEN 'inclusao' WHEN 'remover' THEN 'remocao' END INTO finalidade
+    FROM public.operacoes_grupo_whatsapp o
+    WHERE o.id=p_operacao_id AND o.execucao_integracao_id IS NULL
+      AND o.worker_id=p_worker_id AND o.lease_token=p_lease_token;
+    IF finalidade IS NULL THEN RETURN false; END IF;
+    PERFORM magika_private.limite_worker_vinculado(p_worker_id,finalidade);
+  END IF;
+  -- Retornos tardios continuam sujeitos ao titular e à credencial gravados pela função privada.
+  RETURN integracao_privada.transicionar_mutacao_whatsapp(
+    p_operacao_id,p_worker_id,p_lease_token,p_fase,p_jid,NULL,NULL
+  );
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.reivindicar_notificacoes(
+  p_limite integer DEFAULT 10,p_worker_id uuid DEFAULT NULL,p_lease_segundos integer DEFAULT 600
+) RETURNS TABLE(notificacao_id uuid,aluno_id uuid,aluno_nome text,telefone text,grupo_id uuid,grupo_nome text,
+  tipo text,mensagem text,tentativas integer,worker_id uuid,lease_token uuid,lease_expires_at timestamptz)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
+BEGIN
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'notificacao');
+  -- O contrato da fila continua aplicando seu teto de cinco, independente do limite do bot.
+  RETURN QUERY SELECT * FROM integracao_privada.reivindicar_notificacoes(p_limite,p_worker_id,p_lease_segundos,NULL,NULL);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.iniciar_envio_notificacao(p_notificacao_id uuid,p_worker_id uuid,p_lease_token uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
+BEGIN
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'notificacao');
+  UPDATE public.notificacoes n
+  SET envio_iniciado_em=pg_catalog.now(),lease_expires_at=pg_catalog.now()+interval '10 minutes',updated_at=pg_catalog.now()
+  WHERE n.execucao_integracao_id IS NULL AND n.id=p_notificacao_id AND n.status='processando'
+    AND n.worker_id=p_worker_id AND n.lease_token=p_lease_token
+    AND n.lease_expires_at>pg_catalog.now() AND n.envio_iniciado_em IS NULL;
+  RETURN FOUND;
+END $function$;
+
 CREATE OR REPLACE FUNCTION integracao_privada.reivindicar_inclusao_especifica(p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer, p_execucao_id uuid, p_identidade uuid)
  RETURNS TABLE(operacao_id uuid, lease_token uuid, lease_expires_at timestamp with time zone, pagamento_id uuid, matricula_id uuid, aluno_id uuid, aluno_telefone text, grupo_id uuid, grupo_jid text, comprado_em timestamp with time zone, duracao_dias integer, turma_inicio_em timestamp with time zone, fuso_horario text, tipo_concessao text, periodo_origem_id uuid, periodo_base_id uuid)
  LANGUAGE plpgsql

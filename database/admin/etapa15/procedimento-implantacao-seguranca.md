@@ -2,11 +2,11 @@
 
 ## Variante composta da H1
 
-O [checkpoint da H1](homologacao-tecnica-h1.md) registra as evidências vigentes. Gerar a variante exclusivamente para revisão com `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1`. O manifesto referencia as 11 migrations operacionais, 25 de integração, duas propostas de isolamento e quatro candidatos de laboratório na ordem ensaiada. Conferir a referência Git e os hashes SHA-256 antes de comparar a aplicação sequencial e integral. O arquivo gerado começa com um bloqueio incondicional.
+Gerar a variante de revisão com `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1`. O manifesto referencia as 11 migrations operacionais, 25 de integração, duas propostas de isolamento e quatro candidatos de laboratório na ordem ensaiada. Conferir a referência Git e os hashes SHA-256 antes de comparar a aplicação sequencial e integral. O arquivo gerado começa com um bloqueio incondicional. [Checkpoint H1](homologacao-tecnica-h1.md)
 
 Antes de preflight remoto, preparar a lista de papéis, ACLs, funções, dependências, consumidores e migrations esperadas para o alvo confirmado. O procedimento de preflight executa comparações somente leitura com TLS e identificação do servidor. Usar a aprovação explícita para qualquer mutação posterior. A referência definitiva e o preflight remoto efetivo permanecem pendentes.
 
-Se a criação já tiver registrado tentativas depois do COMMIT, preservar `tentativas_externas`, as operações e as evidências externas. O ensaio de reversão de definições em banco de origem vazio e a preservação das operações no clone são evidências do laboratório. Validar uma reversão específica com tentativas persistidas antes de autorizar implantação.
+Se a criação já tiver registrado tentativas depois do COMMIT, preservar `tentativas_externas`, as operações e as evidências externas. O ensaio restaurou as definições da reserva e do marcador em clone com uma tentativa posterior ao COMMIT, mantendo o estado indeterminado e o contador. Confirmar a estratégia de recuperação para cada candidato e o inventário de consumidores antes da implantação.
 
 Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3f3db15, CI 46785099003: 13/13 modos, consolidação e quatro workflows aprovados.
 

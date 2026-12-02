@@ -48,7 +48,10 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
    'integracao_privada.reivindicar_inclusao_especifica(uuid,uuid,integer,uuid,uuid)',
    'integracao_privada.reivindicar_remocao_especifica(uuid,uuid,integer,uuid,uuid)',
    'public.reivindicar_operacoes_grupo_whatsapp(uuid,integer,integer)',
-   'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)'
+   'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)',
+   'public.transicionar_mutacao_whatsapp(uuid,uuid,uuid,text,text)',
+   'public.reivindicar_notificacoes(integer,uuid,integer)',
+   'public.iniciar_envio_notificacao(uuid,uuid,uuid)'
   ]
   const assinaturasCriacao=[
    'integracao_privada.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid,uuid,uuid)',
@@ -80,16 +83,18 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
    try {
     const depois=await capturar()
     for(let i=0;i<antes.length;i++){
-     const {ddl:original,...contrato}=antes[i]
-     const {ddl:novo,...efetivo}=depois[i]
+     const {ddl:original,prosecdef:eraDefiner,...contrato}=antes[i]
+     const {ddl:novo,prosecdef:definer,...efetivo}=depois[i]
      assert.deepEqual(efetivo,contrato)
+     const notificacao=/^(reivindicar_notificacoes|iniciar_envio_notificacao)\(/.test(contrato.assinatura)
+     assert.equal(definer,notificacao||eraDefiner)
      assert.notEqual(novo,original)
      assert.ok(novo.includes('limite_worker_vinculado'))
-     assert.ok(novo.includes('execucao_integracao_id'))
+     assert.ok(novo.includes('execucao_integracao_id')||novo.includes('integracao_privada.reivindicar_notificacoes('))
     }
     await verificarContratosIntegracao(client)
     await auditarPapeisIntegracao(client)
-    console.log('OK candidato composto: quatro definicoes, proprietarios, ACL e contratos')
+    console.log('OK candidato composto: sete definicoes, proprietarios, ACL e contratos')
     psql(ler(base+'candidata-consulta-tentativas-esgotadas.sql'))
     try {
      const antesCriacao=await capturar(assinaturasCriacao)
@@ -111,7 +116,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
    } finally {
     psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
     await verificarReversao()
-    console.log('OK reversao das quatro definicoes apos COMMIT')
+    console.log('OK reversao das sete definicoes apos COMMIT')
    }
   } finally {
    psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
