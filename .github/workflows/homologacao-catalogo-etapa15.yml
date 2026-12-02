@@ -24,6 +24,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Validar gerador offline de SQL
         run: node database/admin/etapa15/testar-gerador-implantacao.mjs
+      - name: Validar configuracao declarada de destino
+        run: node database/admin/etapa15/testar-destino-implantacao.mjs
       - run: docker pull postgres:17
       - name: Validar bloqueios SQL em PostgreSQL isolado
         if: matrix.modo == 'ensaiar-administrador-restrito'
