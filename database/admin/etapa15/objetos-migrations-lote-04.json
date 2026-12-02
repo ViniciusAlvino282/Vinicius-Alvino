@@ -1,0 +1,331 @@
+{
+  "criterio": "Inventario lexical preliminar; inclui DDL em corpos e comentarios, nao resolve overloads nem efeitos indiretos.",
+  "resultados": [
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.grupos_simulados",
+          "linha": 19
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.participantes_simulados",
+          "linha": 23
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.grupos_simulados",
+          "linha": 31
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.participantes_simulados",
+          "linha": 32
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.executar_criacao_simulada",
+          "linha": 35
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.consultar_grupo_simulado",
+          "linha": 61
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.localizar_efeito_criacao_integracao",
+          "linha": 83
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.efeitos_mudanca_simulada",
+          "linha": 100
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.observacoes_simuladas",
+          "linha": 117
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.efeitos_mudanca_simulada",
+          "linha": 123
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.observacoes_simuladas",
+          "linha": 124
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.executar_mudanca_simulada",
+          "linha": 127
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.observar_mudanca_simulada",
+          "linha": 190
+        }
+      ],
+      "acl": 9,
+      "dml": [
+        "integracao_privada.grupos_simulados",
+        "integracao_privada.participantes_simulados",
+        "integracao_privada.efeitos_mudanca_simulada",
+        "integracao_privada.observacoes_simuladas"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_remocao_integracao",
+          "linha": 2
+        }
+      ],
+      "acl": 2,
+      "dml": [
+        "public.operacoes_grupo_whatsapp",
+        "public.participacoes_grupo"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_inclusao_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_inclusao_grupo_whatsapp",
+          "linha": 251
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_integracao",
+          "linha": 258
+        }
+      ],
+      "acl": 3,
+      "dml": [
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_criacao_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_criacao_grupo_whatsapp",
+          "linha": 169
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_criacao_grupo_whatsapp_multipla",
+          "linha": 174
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.confirmar_criacao_grupo_whatsapp_multipla",
+          "linha": 376
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.observacoes_criacao_simulada",
+          "linha": 381
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.observacoes_criacao_simulada",
+          "linha": 388
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.observar_criacao_simulada",
+          "linha": 391
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_criacao_integracao",
+          "linha": 411
+        }
+      ],
+      "acl": 7,
+      "dml": [
+        "public.grupos_whatsapp",
+        "public.turmas_grupos_whatsapp",
+        "public.participacoes_grupo",
+        "public.operacoes_grupo_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.participantes_criacao_grupo_whatsapp",
+        "integracao_privada.observacoes_criacao_simulada"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.verificar_identidade_simulada",
+          "linha": 2
+        }
+      ],
+      "acl": 2,
+      "dml": []
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.acionar_transporte_simulado",
+          "linha": 2
+        }
+      ],
+      "acl": 2,
+      "dml": []
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.observacoes_simuladas",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.observar_mudanca_simulada",
+          "linha": 7
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_integracao",
+          "linha": 28
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_criacao_integracao",
+          "linha": 93
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "integracao_privada.observacoes_simuladas",
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.provisionamentos_fixture",
+          "linha": 2
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.provisionamentos_fixture",
+          "linha": 8
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.provisionar_fixture_integracao",
+          "linha": 11
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.previsualizar_limpeza_integracao",
+          "linha": 52
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.limpar_fixture_integracao",
+          "linha": 90
+        }
+      ],
+      "acl": 3,
+      "dml": [
+        "public.cursos",
+        "public.turmas",
+        "public.produtos",
+        "public.alunos",
+        "public.matriculas",
+        "public.pagamentos",
+        "integracao_privada.provisionamentos_fixture",
+        "integracao_privada.execucoes",
+        "integracao_privada.observacoes_simuladas",
+        "integracao_privada.efeitos_mudanca_simulada",
+        "integracao_privada.observacoes_criacao_simulada",
+        "integracao_privada.participantes_simulados",
+        "integracao_privada.grupos_simulados",
+        "integracao_privada.efeitos_criacao_simulada",
+        "public.investigacoes_criacao_whatsapp",
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.operacoes_grupo_whatsapp",
+        "public.notificacoes",
+        "public.periodos_acesso",
+        "public.participacoes_grupo",
+        "public.turmas_grupos_whatsapp",
+        "public.grupos_whatsapp",
+        "public.turma_encontros",
+        "public.curso_materiais",
+        "public.curso_midias",
+        "public.curso_aulas",
+        "public.curso_modulos",
+        "public.curso_categorias",
+        "integracao_privada.autorizacoes"
+      ]
+    }
+  ]
+}
