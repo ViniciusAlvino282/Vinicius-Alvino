@@ -28,6 +28,8 @@ jobs:
         run: node database/admin/etapa15/testar-destino-implantacao.mjs
       - name: Validar identidade e ciclo de conexao
         run: node database/admin/etapa15/testar-identidade-servidor.mjs
+      - name: Validar comparador de catalogo
+        run: node database/admin/etapa15/testar-comparador-catalogo.mjs
       - run: docker pull postgres:17
       - name: Validar TLS real e transacao somente leitura
         if: matrix.modo == 'ensaiar-administrador-restrito'
