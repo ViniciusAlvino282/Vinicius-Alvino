@@ -384,7 +384,28 @@ try {
   await client.connect()
   await restaurar(client)
   await comparar(client)
-  if (process.argv[2] === '--preflight-workers-base') {
+  if (process.argv[2] === '--ensaiar-administrador-restrito') {
+    // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
+    const admin='magika_admin_laboratorio'
+    await client.query('CREATE ROLE '+admin+' LOGIN INHERIT NOSUPERUSER CREATEDB CREATEROLE REPLICATION BYPASSRLS')
+    await client.query('GRANT anon,authenticated,service_role,pg_read_all_data TO '+admin+' WITH ADMIN OPTION')
+    await client.query('GRANT CREATE,USAGE ON SCHEMA public,magika_private TO '+admin)
+    for(const r of catalogo.relations) await client.query('ALTER '+(r.relkind==='v'?'VIEW':'TABLE')+' '+relacao(r)+' OWNER TO '+admin)
+    for(const f of catalogo.functions) await client.query('ALTER FUNCTION '+objeto(f.nspname,f.proname)+'('+f.args+') OWNER TO '+admin)
+    for(const n of ['public','magika_private']) await client.query('ALTER SCHEMA '+nome(n)+' OWNER TO '+admin)
+    const executar=input=>docker(['exec','-i',container,'psql','-U',admin,'-XAtq','-d',database,'-v','ON_ERROR_STOP=1','-f','-'],input)
+    assert.match(executar('SELECT current_user,session_user,rolsuper FROM pg_roles WHERE rolname=current_user;'),/magika_admin_laboratorio\|magika_admin_laboratorio\|f/)
+    const antes=await snapshotSeguranca(client)
+    const ler=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
+    const adaptar=s=>s.replace("current_user <> 'postgres'","current_user <> '"+admin+"'").replace('OWNER TO postgres;','OWNER TO '+admin+';')
+    const aplicar=adaptar(ler('aplicar')),reverter=adaptar(ler('reverter'))
+    executar(aplicar)
+    const {rows:[estado]}=await client.query("SELECT pg_get_userbyid(proowner) AS dono,prosecdef FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure")
+    assert.deepEqual(estado,{dono:'magika_executor_notificacoes',prosecdef:true})
+    executar(reverter)
+    compararReversaoSeguranca(antes,await snapshotSeguranca(client))
+    console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
+  } else if (process.argv[2] === '--preflight-workers-base') {
     const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
     await verificarContratosWorkers(client, { modo: 'base' })
     console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
