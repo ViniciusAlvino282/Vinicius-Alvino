@@ -1,0 +1,288 @@
+{
+  "status": "REFERENCIA_REVISADA_NAO_AUTORIZA_IMPLANTACAO",
+  "autorizado": false,
+  "coleta": "2026-12-02",
+  "commitColeta": "9a00cd72e4d3eddaaa964c5de35d4e4b635e3e00",
+  "migrations": [
+    {
+      "version": "20261114012439",
+      "name": "create_initial_course_management_schema"
+    },
+    {
+      "version": "20261114015223",
+      "name": "create_operational_management_views"
+    },
+    {
+      "version": "20261114204654",
+      "name": "whatsapp_group_authorization_structure"
+    },
+    {
+      "version": "20261115000058",
+      "name": "whatsapp_group_queue_leases_and_confirmation"
+    },
+    {
+      "version": "20261115000216",
+      "name": "harden_whatsapp_queue_claim_and_timezone"
+    },
+    {
+      "version": "20261115000243",
+      "name": "fix_ambiguous_lease_expiry_reference"
+    },
+    {
+      "version": "20261115000617",
+      "name": "add_whatsapp_operation_reconciliation"
+    },
+    {
+      "version": "20261115001107",
+      "name": "revalidate_group_before_confirming_membership"
+    },
+    {
+      "version": "20261115002809",
+      "name": "add_group_removal_queue_and_reconciliation"
+    },
+    {
+      "version": "20261115011838",
+      "name": "add_specific_group_removal_claim"
+    },
+    {
+      "version": "20261115012852",
+      "name": "add_specific_group_inclusion_claim"
+    },
+    {
+      "version": "20261115020837",
+      "name": "preserve_group_departure_timestamp_on_reinclusion"
+    },
+    {
+      "version": "20261115031017",
+      "name": "preserve_inclusion_reconciliation_history"
+    },
+    {
+      "version": "20261115031301",
+      "name": "preserve_group_operation_finalization_history"
+    },
+    {
+      "version": "20261115031453",
+      "name": "preserve_group_inclusion_confirmation_history"
+    },
+    {
+      "version": "20261115031543",
+      "name": "preserve_group_removal_operation_history"
+    },
+    {
+      "version": "20261115031631",
+      "name": "preserve_group_removal_reconciliation_history"
+    },
+    {
+      "version": "20261115031758",
+      "name": "revoke_direct_group_operation_table_access"
+    },
+    {
+      "version": "20261115031932",
+      "name": "restrict_service_role_group_operations_table_access"
+    },
+    {
+      "version": "20261115033321",
+      "name": "unificar_fluxo_pagamento_periodo_participacao_operacao"
+    },
+    {
+      "version": "20261116203210",
+      "name": "fix_group_access_reinsertion_and_removal_lease"
+    },
+    {
+      "version": "20261117014641",
+      "name": "concessoes_e_reinsercao"
+    },
+    {
+      "version": "20261117014646",
+      "name": "seguranca_remocao_reconciliacao"
+    },
+    {
+      "version": "20261117014652",
+      "name": "concessoes_integradas_confirmacao_presenca"
+    },
+    {
+      "version": "20261117014742",
+      "name": "corrige_ambiguidade_reinsercao"
+    },
+    {
+      "version": "20261117014811",
+      "name": "index_periodo_origem"
+    },
+    {
+      "version": "20261117015017",
+      "name": "fallback_duracao_primeira_concessao"
+    },
+    {
+      "version": "20261117015053",
+      "name": "reivindicacao_remocao_participacao_atual"
+    },
+    {
+      "version": "20261117211011",
+      "name": "indices_para_fks_sem_cobertura"
+    },
+    {
+      "version": "20261119224344",
+      "name": "criacao_grupo_whatsapp_por_turma"
+    },
+    {
+      "version": "20261119224350",
+      "name": "concessoes_confirmacao_reconciliacao_v2"
+    },
+    {
+      "version": "20261119224550",
+      "name": "corrige_ambiguidade_registro_renovacao"
+    },
+    {
+      "version": "20261120004538",
+      "name": "renovacao_valida_vinculo_ativo_turma"
+    },
+    {
+      "version": "20261120004805",
+      "name": "renovacao_rpc_definer_restrita"
+    },
+    {
+      "version": "20261120005416",
+      "name": "recuperacao_lease_chamada_externa"
+    },
+    {
+      "version": "20261120010543",
+      "name": "limpa_marcador_apos_reconciliacao"
+    },
+    {
+      "version": "20261127023329",
+      "name": "magika_central_configuracoes_v1"
+    },
+    {
+      "version": "20261127024724",
+      "name": "magika_central_configuracoes_seguranca_v1"
+    },
+    {
+      "version": "20261127061846",
+      "name": "magika_dashboard_snapshot_autenticado_v1"
+    },
+    {
+      "version": "20261128015120",
+      "name": "magika_dashboard_operador_leitura_alunos_grupos_acessos_v2"
+    },
+    {
+      "version": "20261128015947",
+      "name": "magika_dashboard_operador_leitura_pendencias_v3"
+    },
+    {
+      "version": "20261128030124",
+      "name": "magika_modelos_mensagens_autorizacao_preview_v1"
+    },
+    {
+      "version": "20261128030145",
+      "name": "magika_gerador_modelos_proximas_notificacoes_v1"
+    },
+    {
+      "version": "20261128034701",
+      "name": "magika_central_configuracoes_controles_v1"
+    },
+    {
+      "version": "20261128035041",
+      "name": "magika_central_seguranca_perfis_sessoes_v1"
+    },
+    {
+      "version": "20261128035238",
+      "name": "magika_central_auditoria_acessos_preferencias_v1"
+    },
+    {
+      "version": "20261129181520",
+      "name": "crm_dashboard_relatorios_20261129"
+    },
+    {
+      "version": "20261129193714",
+      "name": "magika_cursos_mvp_aditivo_v1"
+    },
+    {
+      "version": "20261129193926",
+      "name": "magika_cursos_conteudo_mvp_v1"
+    },
+    {
+      "version": "20261129194200",
+      "name": "magika_cursos_midia_cronograma_mvp_v1"
+    },
+    {
+      "version": "20261129201236",
+      "name": "magika_curso_salvar_rest_adapter_v1"
+    },
+    {
+      "version": "20261129201836",
+      "name": "magika_curso_salvar_param_compat_v1"
+    },
+    {
+      "version": "20261129202243",
+      "name": "magika_curso_save_json_fallback_v1"
+    },
+    {
+      "version": "20261129202620",
+      "name": "magika_curso_save_nested_json_v1"
+    },
+    {
+      "version": "20261129202841",
+      "name": "magika_curso_save_singleton_array_v1"
+    },
+    {
+      "version": "20261129212216",
+      "name": "magika_curso_editar_modulos_aulas_v1"
+    },
+    {
+      "version": "20261130003926",
+      "name": "revogar_truncate_trigger_papeis_api"
+    },
+    {
+      "version": "20261130220741",
+      "name": "endurecer_privilegios_crm_rls_privado"
+    }
+  ],
+  "candidatas": [
+    "20261120120000",
+    "20261120121000",
+    "20261126120000",
+    "20261126121000",
+    "20261126122000",
+    "20261126123000",
+    "20261126124000",
+    "20261126125000",
+    "20261126126000",
+    "20261126127000",
+    "20261126128000",
+    "20261126129000",
+    "20261127051203",
+    "20261127052414",
+    "20261127052632",
+    "20261127053107",
+    "20261127053349",
+    "20261127054234",
+    "20261127054515",
+    "20261127055309",
+    "20261127055544",
+    "20261127060500",
+    "20261127060635",
+    "20261127060808",
+    "20261127061031",
+    "20261127061152",
+    "20261127061312",
+    "20261127062053",
+    "20261127063143",
+    "20261127231200",
+    "20261127234500",
+    "20261127234600",
+    "20261127234700",
+    "20261128002200",
+    "20261128010000",
+    "20261128010500"
+  ],
+  "hashes": {
+    "schemas": "cdec198eecf0f8e6a1835c9ebb8b588c9a254e0db220715ab79c99d8d276b886",
+    "papeis": "cc4b8e3859ece0ae0b179a1e568e89cd6a349de2af626835f33927d274f57812",
+    "memberships": "23a9b31459f0ca846ad0f2516f4c645ce0989365e1e8c8ab1391363c6332e02e",
+    "objetos": "32d6963680732f9801f02077ded2a64fa4e10bf59747e9314fb3c7794360e886",
+    "politicas": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "dependencias": "be8caf0279dbad0569be6dc02264138ac4a125fecf674f018a20f7b8a7046250",
+    "migrations": "66e849ee7eb0bbb1011e43c28994b17eb01558f718b9737b1e44bcaeb7f42a7d",
+    "cron": "c00defd641f6c2cc9ad4c7756735488d425bd57bc0e2ce2e37e0ce16b933a86e"
+  }
+}
