@@ -32,6 +32,8 @@ jobs:
         run: node database/admin/etapa15/testar-comparador-catalogo.mjs
       - name: Validar comparador de privilegios efetivos
         run: node database/admin/etapa15/testar-comparador-privilegios.mjs
+      - name: Validar preflight integrado
+        run: node database/admin/etapa15/testar-preflight-integrado.mjs
       - run: docker pull postgres:17
       - name: Validar TLS real e transacao somente leitura
         if: matrix.modo == 'ensaiar-administrador-restrito'
