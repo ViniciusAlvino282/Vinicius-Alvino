@@ -43,7 +43,10 @@ test('repositorio consulta grupo e respeita o contrato de todas as RPCs', async 
   const { supabase, chamadasRpc, chamadasQuery } = criarSupabaseMock()
   const repositorio = createSupabaseGroupCreationRepository({ supabase, workerId })
   assert.equal(await repositorio.buscarGrupoDaTurma(turmaId), null)
-  assert.deepEqual(chamadasQuery[0], ['from', 'turmas_grupos_whatsapp'])
+  assert.deepEqual(chamadasRpc.shift(), {
+    nome: 'consultar_grupo_turma_worker', parametros: { p_turma_id: turmaId, p_worker_id: workerId }
+  })
+  assert.deepEqual(chamadasQuery, [])
   const reserva = await repositorio.reservarCriacao({ turmaId })
   assert.equal(reserva.adquirida, true)
   assert.equal(reserva.operacaoId, operacaoId)

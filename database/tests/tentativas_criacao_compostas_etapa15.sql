@@ -112,6 +112,21 @@ BEGIN
           IF chamada IS DISTINCT FROM 'preparado' THEN RAISE EXCEPTION 'Preparação da correlação falhou'; END IF;
         END IF;
         IF NOT simulado THEN
+          SET LOCAL ROLE authenticated;
+          IF public.consultar_grupo_turma_worker(turma,worker) IS NOT NULL THEN
+            RAISE EXCEPTION 'Turma sem grupo apresentou vinculo';
+          END IF;
+          IF public.consultar_correlacao_criacao_worker(operacao,worker,token)
+            IS DISTINCT FROM '{"referencia_criacao":null,"nome_enviado":null}'::jsonb THEN
+            RAISE EXCEPTION 'Projecao de correlacao incorreta';
+          END IF;
+          IF public.consultar_correlacao_criacao_worker(operacao,worker,gen_random_uuid()) IS NOT NULL THEN
+            RAISE EXCEPTION 'Lease incorreto retornou correlacao';
+          END IF;
+          RESET ROLE;
+        END IF;
+
+        IF NOT simulado THEN
           BEGIN
             INSERT INTO public.operacoes_criacao_grupo_whatsapp(turma_id,nome_grupo,primeiro_aluno_id,
               primeira_matricula_id,primeiro_pagamento_id,status,resultado)

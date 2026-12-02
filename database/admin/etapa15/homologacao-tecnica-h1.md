@@ -85,3 +85,7 @@ O processo de notificações usa SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WORKER_
 O candidato mantém sem débito as linhas excepcionais sem evidência confiável e bloqueia novas reservas e chamadas externas no mesmo escopo quando há recibo ambíguo ou estado de criação incompatível com a falta de início. A fixture exercitou ambos os bloqueios com dados descartáveis. A consulta de futuro preflight está em database/admin/etapa15/preflight-historico-criacao.sql. Ela lista IDs e causas candidatas à análise, sem executar RPCs ou consultar dados remotos nesta etapa. Evidência perdida não pode ser inferida somente pelo contador legado.
 
 A variante candidata atual de 42 etapas tem SHA-256 ba30a7c185696e0db2661753b3bd9ffe775a7961c5bb11861d54478e0c5055d1. O hash anterior registra uma variante já ensaiada.
+
+Na criação de grupos, o repositório consulta o grupo da turma por uma projeção autenticada. A leitura da correlação exige o lease vigente e precede o marcador de início. O ensaio local comprovou a projeção, a ausência de grupo e a recusa de lease incorreto. A leitura da ferramenta de recuperação e as demais RPCs do processo de criação ainda precisam migrar antes da homologação do entrypoint.
+
+A variante com as duas novas projeções tem SHA-256 3e1973f829b505d78ba10c11c53aa1ee0baace3b526cf34d9a2c310ecbc57260.

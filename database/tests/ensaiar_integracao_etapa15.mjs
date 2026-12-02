@@ -142,7 +142,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
      psql('BEGIN; DROP FUNCTION public.crm_listar_tentativas_esgotadas(integer); DROP FUNCTION magika_private.crm_listar_tentativas_esgotadas(integer); COMMIT;')
     }
    } finally {
-    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nREVOKE EXECUTE ON FUNCTION '+assinaturasNotificacao+' FROM authenticated;\nGRANT EXECUTE ON FUNCTION '+assinaturasNotificacao+' TO service_role;\nDROP FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text);\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
+    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nREVOKE EXECUTE ON FUNCTION '+assinaturasNotificacao+' FROM authenticated;\nGRANT EXECUTE ON FUNCTION '+assinaturasNotificacao+' TO service_role;\nDROP FUNCTION public.consultar_grupo_turma_worker(uuid,uuid);\nDROP FUNCTION public.consultar_correlacao_criacao_worker(uuid,uuid,uuid);\nDROP FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text);\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
     await verificarReversao()
     console.log('OK reversao das dez definicoes apos COMMIT')
    }

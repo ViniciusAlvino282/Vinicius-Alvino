@@ -22,8 +22,9 @@ export function criarCorrelacaoOperacional({ supabase, workerId, ambiente, adapt
     async preparar({ operacaoId, turmaId, leaseToken, nome }) {
       const conta = adapter.contaCriacao()
       if (!conta) throw new Error('Conta autorizada sem PN confirmado.')
-      const { data: operacao, error: erroLeitura } = await supabase.from('operacoes_criacao_grupo_whatsapp')
-        .select('referencia_criacao,nome_enviado').eq('id', operacaoId).single()
+      const { data: operacao, error: erroLeitura } = await supabase.rpc('consultar_correlacao_criacao_worker', {
+        p_operacao_id: operacaoId, p_worker_id: workerId, p_lease_token: leaseToken
+      })
       if (erroLeitura || !operacao) throw new Error('Operacao de criacao indisponivel.')
       for (let tentativa = 0; tentativa < 4; tentativa++) {
         const referencia = operacao.referencia_criacao ?? gerarReferenciaCriacao()

@@ -9,7 +9,7 @@ function exigirDados(data, erro, contexto) {
 
 /**
  * Repositorio Supabase para o fluxo de criacao de grupo.
- * Deve ser instanciado somente no backend com credencial service_role.
+ * Deve ser instanciado no backend com a identidade operacional de criacao.
  * Nao conecta nem inicia o WhatsApp.
  */
 export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
@@ -18,23 +18,9 @@ export function createSupabaseGroupCreationRepository({ supabase, workerId }) {
   }
 
   async function buscarGrupoDaTurma(turmaId) {
-    const { data, error } = await supabase
-      .from('turmas_grupos_whatsapp')
-      .select('grupo:grupos_whatsapp!inner(id, whatsapp_group_id, ativo)')
-      .eq('turma_id', turmaId)
-      .eq('ativo', true)
-      .eq('grupo.ativo', true)
-      .limit(1)
-      .maybeSingle()
-
-    exigirDados(data, error, 'Falha ao consultar grupo vinculado a turma')
-
-    if (!data?.grupo) return null
-
-    return {
-      id: data.grupo.id,
-      whatsapp_group_id: data.grupo.whatsapp_group_id
-    }
+    return executarRpc('consultar_grupo_turma_worker', {
+      p_turma_id: turmaId, p_worker_id: workerId
+    }, 'Falha ao consultar grupo vinculado a turma')
   }
 
   async function reservarCriacao({ turmaId, maxParticipantes = 1 }) {

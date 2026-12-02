@@ -671,4 +671,34 @@ END $$;
 REVOKE ALL ON FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text) TO authenticated,service_role;
 
+CREATE FUNCTION public.consultar_grupo_turma_worker(p_turma_id uuid,p_worker_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'criacao');
+  RETURN (
+    SELECT jsonb_build_object('id',g.id,'whatsapp_group_id',g.whatsapp_group_id)
+    FROM public.turmas_grupos_whatsapp tg
+    JOIN public.turmas t ON t.id=tg.turma_id AND t.execucao_integracao_id IS NULL
+    JOIN public.grupos_whatsapp g ON g.id=tg.grupo_whatsapp_id AND g.execucao_integracao_id IS NULL
+    WHERE tg.turma_id=p_turma_id AND tg.ativo AND g.ativo
+  );
+END $$;
+
+CREATE FUNCTION public.consultar_correlacao_criacao_worker(p_operacao_id uuid,p_worker_id uuid,p_lease_token uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'criacao');
+  RETURN (
+    SELECT jsonb_build_object('referencia_criacao',o.referencia_criacao,'nome_enviado',o.nome_enviado)
+    FROM public.operacoes_criacao_grupo_whatsapp o
+    WHERE o.id=p_operacao_id AND o.worker_id=p_worker_id AND o.lease_token=p_lease_token
+      AND o.execucao_integracao_id IS NULL AND o.status='processando'
+      AND o.lease_expires_at>clock_timestamp() AND o.chamada_externa_iniciada_em IS NULL
+  );
+END $$;
+REVOKE ALL ON FUNCTION public.consultar_grupo_turma_worker(uuid,uuid),
+  public.consultar_correlacao_criacao_worker(uuid,uuid,uuid) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.consultar_grupo_turma_worker(uuid,uuid),
+  public.consultar_correlacao_criacao_worker(uuid,uuid,uuid) TO authenticated;
+
 COMMIT;
