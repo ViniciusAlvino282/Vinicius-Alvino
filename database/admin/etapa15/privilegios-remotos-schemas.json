@@ -1,0 +1,68 @@
+[
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "direitos": [
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "direitos": [
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "direitos": [
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "direitos": [
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "direitos": [
+      "CREATE",
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "direitos": [
+      "CREATE",
+      "USAGE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "direitos": [
+      "USAGE"
+    ]
+  }
+]
