@@ -65,10 +65,16 @@ BEGIN
  INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES(bot,'Fixture limite','+5581999900901',true,true);
  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(bot,3) ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
  IF magika_private.limite_tentativas_bot_unico_ensaio() IS DISTINCT FROM 3 THEN RAISE EXCEPTION 'Limite nao resolvido'; END IF;
- INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES(outro,'Fixture ambigua','+5581999900902',true,true);
+ -- A restricao V1 impede dois bots operacionais. Preservar e testar a restricao.
+ BEGIN
+  INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES(outro,'Fixture ambigua','+5581999900902',true,true);
+  RAISE EXCEPTION 'Segundo bot operacional indevidamente permitido';
+ EXCEPTION WHEN unique_violation THEN
+  IF SQLERRM NOT LIKE '%magika_v1_um_bot_operacional%' THEN RAISE; END IF;
+ END;
+ INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES(outro,'Fixture inativa','+5581999900902',true,false);
  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(outro,4) ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
- IF magika_private.limite_tentativas_bot_unico_ensaio() IS NOT NULL THEN RAISE EXCEPTION 'Bot ambiguo deveria bloquear'; END IF;
- UPDATE public.bots SET habilitado_operacao=false WHERE id=outro;
+ IF magika_private.limite_tentativas_bot_unico_ensaio() IS DISTINCT FROM 3 THEN RAISE EXCEPTION 'Bot desabilitado alterou limite'; END IF;
 
  FOREACH ac IN ARRAY ARRAY['adicionar','remover'] LOOP
   FOR n IN 2..4 LOOP
@@ -100,6 +106,6 @@ BEGIN
    END IF;
   END LOOP;
  END LOOP;
- RAISE NOTICE 'OK limite bot unico: ausencia, ambiguidade, seis fronteiras especificas e quatro negativas em lote; sem efeitos externos';
+ RAISE NOTICE 'OK limite bot unico: ausencia, unicidade V1, bot desabilitado, seis fronteiras especificas e quatro negativas em lote; sem efeitos externos';
 END $$;
 ROLLBACK;
