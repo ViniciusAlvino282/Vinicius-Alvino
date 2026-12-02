@@ -1,0 +1,428 @@
+{
+  "criterio": "Triagem preliminar por finalidade predominante, baseada em nomes e inventario lexical; predecessores indicam ordem historica dos arquivos, nao dependencias SQL comprovadas. Nenhuma autorizacao de aplicacao.",
+  "counts": {
+    "operacional": 13,
+    "integracao_mista": 17,
+    "simulacao_com_autorizacao": 1,
+    "simulacao": 6,
+    "ciclo_fixtures": 1
+  },
+  "classified": [
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "digest": "2ad74e1383fc639a7accb8dbe839d920",
+      "matches": [],
+      "status": "homonima_divergente",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": []
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "digest": "e80dce7b00607252603a25a6bbed2887",
+      "matches": [],
+      "status": "homonima_divergente",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "digest": "bb700b06a39f320a0d0f570207d54ac6",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "digest": "88e47dc4ab495fd674cadb021f13e5ae",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "digest": "5c81031353924135e1907640da196edc",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "digest": "c8c4e9aba1965827738ca5a0c811f7e3",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "digest": "52ba932daaec1c419968fcf37487db7f",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "digest": "14a930c379fdfcff29c0ee5de7ceeb64",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126122000_encadeia_periodos_renovacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "digest": "bb78b85edbe5f4a0ed1e83175c5e0b4f",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126123000_consolida_regras_renovacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "digest": "bbaf9fe5145a1ec1ef562c6136bbb807",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "digest": "40236b28b09a35759d1e8ae763ce5ad8",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "digest": "e64b4f50557c8437fb34150501f8eb2c",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126126000_correlacao_hibrida_criacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "digest": "89955b274ddc1457f58d8f0777d51054",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "operacional",
+      "decisao": "avaliar delta operacional sobre catalogo atual",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126127000_protege_jid_insercao_criacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "digest": "c01c14666020406521e820f0e4147089",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "digest": "51f5e6b91d01b58e2f6a193812235975",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "digest": "180bcfc554a29ed81f91329dc1e9a874",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "digest": "57afc805043575133e617927d5ac222d",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "digest": "03ded2f84efae6ac590dcebce655fc16",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "digest": "a83192a8619854187ada6f0c64e72d0b",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "digest": "4550fdf5264c867041369f9cf9664bb0",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+      "digest": "c88c0437a5781cfe3ff6033646c53ca6",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+      "digest": "d081f703364b151a8bc68941597cb59e",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+      "digest": "e23ea437962ffb7b78292a3d31087027",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+      "digest": "452454b22acb4c2c788652ebf9e8f2a7",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+      "digest": "1f60a258310229a3c659c796a649579c",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127060500_isola_registro_jid_criacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+      "digest": "1965376ed0bccb91f1e5368e2b742a31",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+      "digest": "f0eb2809169681b334700ed6f4a5d104",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+      "digest": "4cfb6a98807bc177e272d4e9f73bc9f6",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+      "digest": "86010d23822524169fa6666eebcbf311",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+      "digest": "d65afc9e805385538acf16f562cfaf1a",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "integracao_mista",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "digest": "255f02d43536dabb09857206b2b0e24d",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao_com_autorizacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "digest": "155eed4c36c452340f6d31edef8f30d5",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "digest": "cb1de1c55e93ba259b4ea42edf3def96",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127231200_reconcilia_remocao_simulada.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "digest": "4de1650165eccb92e496a1aebe5d8eea",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "digest": "241d6d49833b0ae7c5539d477a6b4de6",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127234600_reconcilia_criacao_simulada.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "digest": "33076a9740ce9a37763e573456f322e4",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "digest": "a747afd3d62347524a708720a7dca07b",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "simulacao",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "digest": "4ca1f9106ca78cb35e2ea208a46c2119",
+      "matches": [],
+      "status": "sem_correspondencia_textual",
+      "finalidade": "ciclo_fixtures",
+      "decisao": "nao aplicar separadamente antes de resolver dependencias e arquitetura",
+      "dependenciaPreliminar": [
+        "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql"
+      ]
+    }
+  ]
+}
