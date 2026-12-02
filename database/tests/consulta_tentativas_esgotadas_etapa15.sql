@@ -1,5 +1,16 @@
 BEGIN;
 DO $$ BEGIN IF current_database() !~ '^magika_concorrencia_[a-f0-9]{10}$' THEN RAISE EXCEPTION 'Banco descartavel obrigatorio'; END IF; END $$;
+-- O runner de workers restaura somente catalogo; criar identidades sinteticas locais.
+INSERT INTO auth.users(id,email) VALUES
+ ('00000000-0000-4000-8000-000000000001','fixture-admin@example.invalid'),
+ ('00000000-0000-4000-8000-000000000003','fixture-operador@example.invalid'),
+ ('00000000-0000-4000-8000-000000000004','fixture-inativo@example.invalid')
+ON CONFLICT(id) DO NOTHING;
+INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo) VALUES
+ ('00000000-0000-4000-8000-000000000001','administrador',true),
+ ('00000000-0000-4000-8000-000000000003','operador',true),
+ ('00000000-0000-4000-8000-000000000004','operador',false)
+ON CONFLICT(usuario_id) DO UPDATE SET perfil=excluded.perfil,ativo=excluded.ativo;
 UPDATE public.bots SET habilitado_operacao=false WHERE habilitado_operacao;
 INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao) VALUES ('a1500000-0000-4000-8000-000000000011','Bot consulta fixture','+5581999900911',true,true);
 INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES ('a1500000-0000-4000-8000-000000000011',3) ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=3;
