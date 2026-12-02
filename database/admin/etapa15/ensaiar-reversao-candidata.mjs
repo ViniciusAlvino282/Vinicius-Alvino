@@ -120,7 +120,6 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   assert.equal(run(integral,helper),'0')
   assert.deepEqual(snapshot(integral),antesPolitica,'Reversao especifica divergiu')
   assert.deepEqual(estadoOperacional(integral),originaisPolitica)
-  const variante=database+'_politica'
   // O guard interno da politica aceita somente o nome descartavel _integral.
   // Usar o clone restaurado original com o nome base, sem alterar a origem:
   // criar outro clone com nome valido derivado do identificador do laboratorio.
@@ -132,7 +131,10 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
    assert.throws(()=>run(bancoVariante,politica.sql),/PACOTE OPERACIONAL BLOQUEADO/)
    assert.deepEqual(snapshot(bancoVariante),evidence.base)
    const copiaPolitica=politica.sql.replace(bloqueio,()=>guardLab.replace(database,bancoVariante))
-   assert.throws(()=>run(bancoVariante,copiaPolitica.replace(/COMMIT;\\s*$/, 'SELECT 1/0;\\nCOMMIT;')),/22012/)
+   const falhaIntegral=sqlAtomico(copiaPolitica,true)
+   assert.notEqual(falhaIntegral,copiaPolitica)
+   assert.ok(falhaIntegral.endsWith('SELECT 1/0;\nCOMMIT;\n'))
+   assert.throws(()=>run(bancoVariante,falhaIntegral),/22012/)
    assert.deepEqual(snapshot(bancoVariante),evidence.base)
    run(bancoVariante,copiaPolitica)
    assert.equal(run(bancoVariante,helper),'1')
