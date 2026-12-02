@@ -2,6 +2,7 @@ BEGIN;
 DO $$ BEGIN
  IF current_database() !~ '^magika_concorrencia_[a-f0-9]{10}$' THEN RAISE EXCEPTION 'Banco descartavel obrigatorio'; END IF;
 END $$;
+INSERT INTO public.configuracoes_sistema(id) VALUES (1) ON CONFLICT DO NOTHING;
 INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao)
  VALUES ('cc010000-0000-4000-8000-000000000001','Bot H1 fixture','+5581999900950',true,true);
 INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES ('cc010000-0000-4000-8000-000000000001',3)

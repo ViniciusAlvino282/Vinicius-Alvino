@@ -1,18 +1,18 @@
 
-import { randomUUID } from 'node:crypto'
+import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { classificarParticipantesIniciais, createBaileysGroupCreationAdapter } from './baileysCriacaoGrupo.js'
 import { journalOperacional } from './correlacaoCriacaoGrupo.js'
 
 export async function recuperarCriacaoGrupo({ supabase, adapter, journal, operacaoId, ambiente, executorId }) {
-  const { data: op, error } = await supabase.from('operacoes_criacao_grupo_whatsapp')
-    .select('id,turma_id,nome_grupo,primeiro_aluno_id,primeiro_jid_planejado,chamada_externa_iniciada_em,whatsapp_group_jid,conta_criacao,referencia_criacao,nome_enviado,status')
-    .eq('id', operacaoId).single()
-  if (error || !op) throw new Error('Operacao indisponivel.')
-  const { data: reservados, error: erroParticipantes } = await supabase.from('participantes_criacao_grupo_whatsapp')
-    .select('aluno_id,jid_planejado').eq('operacao_criacao_id', operacaoId).order('ordem')
-  if (erroParticipantes || !reservados) throw new Error('Participantes reservados indisponiveis.')
+  const { data: evidencia, error } = await supabase.rpc('consultar_recuperacao_criacao_worker', {
+    p_operacao_id: operacaoId, p_worker_id: executorId
+  })
+  if (error || !evidencia?.operacao || !Array.isArray(evidencia.participantes)) {
+    throw new Error('Operacao indisponivel.')
+  }
+  const { operacao: op, participantes: reservados } = evidencia
   const multipla = reservados.length > 0
   const participantes = (multipla ? reservados : op.primeiro_jid_planejado ?
     [{ aluno_id: op.primeiro_aluno_id, jid_planejado: op.primeiro_jid_planejado }] : [])
@@ -84,29 +84,32 @@ async function main() {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(operacaoId ?? '') ||
       ambiente !== 'PRODUCAO' || process.env.WA_RECUPERACAO_CONFIRMA !== 'SIM' ||
       !process.env.WA_CONTA_AUTORIZADA || !isAbsolute(process.env.WA_AUTH_DIR ?? '') ||
-      !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+      !process.env.WORKER_OPERACIONAL_ID) {
     throw new Error('Configuracao de recuperacao incompleta.')
   }
   const journal = journalOperacional(ambiente)
-  const [{ createClient }, { createWhatsApp }] = await Promise.all([
-    import('@supabase/supabase-js'), import('./whatsapp.js')
-  ])
-  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } })
+  const { createWhatsApp } = await import('./whatsapp.js')
+  const executorId = process.env.WORKER_OPERACIONAL_ID
+  const supabase = clienteRpcWorkerOperacional(
+    await autenticarWorkerOperacional(process.env, 'criacao', { recuperacao: true }), executorId)
   const wa = createWhatsApp({ permitirPareamento: false })
   const encerrar = () => wa.stop().catch(() => { process.exitCode = 1 })
   process.once('SIGINT', encerrar)
   process.once('SIGTERM', encerrar)
   try {
+    const acesso = await supabase.rpc('consultar_recuperacao_criacao_worker', {
+      p_operacao_id: operacaoId, p_worker_id: executorId
+    })
+    if (acesso.error || !acesso.data?.operacao) throw new Error('Recuperacao operacional indisponivel.')
     wa.start()
     await wa.waitOpen(120000)
     const resultado = await recuperarCriacaoGrupo({ supabase, journal,
-      adapter: createBaileysGroupCreationAdapter(wa), operacaoId, ambiente, executorId: randomUUID() })
+      adapter: createBaileysGroupCreationAdapter(wa), operacaoId, ambiente, executorId })
     console.log(JSON.stringify(resultado))
   } finally {
     process.off('SIGINT', encerrar)
     process.off('SIGTERM', encerrar)
-    await wa.stop()
+    await Promise.allSettled([wa.stop(), encerrarClienteWorkerOperacional(supabase)])
   }
 }
 

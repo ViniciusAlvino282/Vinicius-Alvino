@@ -62,8 +62,9 @@ BEGIN
           SET LOCAL ROLE magika_integracao;
           SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
         ELSE
-          SET LOCAL ROLE service_role;
-          SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+          SET LOCAL ROLE authenticated;
+          reserva:=public.executar_rpc_worker_operacional('reservar_criacao_grupo_whatsapp',
+            jsonb_build_object('p_turma_id',turma,'p_lease_segundos',240),worker)->0;
         END IF;
         RESET ROLE;
         reservado:=reserva->>'status';
@@ -82,7 +83,7 @@ BEGIN
             marcado:=public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token);
             SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
           ELSE
-            SET LOCAL ROLE service_role;
+            SET LOCAL ROLE postgres;
             marcado:=public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token);
             SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
           END IF;
@@ -96,8 +97,9 @@ BEGIN
             SET LOCAL ROLE magika_integracao;
             SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
           ELSE
-            SET LOCAL ROLE service_role;
-            SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+            SET LOCAL ROLE authenticated;
+          reserva:=public.executar_rpc_worker_operacional('reservar_criacao_grupo_whatsapp',
+            jsonb_build_object('p_turma_id',turma,'p_lease_segundos',240),worker)->0;
           END IF;
           RESET ROLE;
           IF reserva->>'status' IS DISTINCT FROM 'reserva_adquirida' THEN RAISE EXCEPTION 'Nova reserva após reagendamento não foi liberada'; END IF;
@@ -132,20 +134,38 @@ BEGIN
               primeira_matricula_id,primeiro_pagamento_id,status,resultado)
             VALUES(turma,'Recibo ambiguo',aluno,matricula,pagamento,'falha',
               '{"reconciliacao":{"consulta_conclusiva":false}}');
-            SET LOCAL ROLE service_role;
+            SET LOCAL ROLE postgres;
             IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token) IS DISTINCT FROM false THEN
               RAISE EXCEPTION 'Historico indeterminado permitiu iniciar chamada';
             END IF;
             RESET ROLE;
             UPDATE public.operacoes_criacao_grupo_whatsapp SET status='falha',worker_id=NULL,lease_token=NULL,
               lease_expires_at=NULL WHERE id=operacao;
-            SET LOCAL ROLE service_role;
+            SET LOCAL ROLE postgres;
             SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
             IF reservado IS DISTINCT FROM 'historico_indeterminado' THEN
               RAISE EXCEPTION 'Historico indeterminado nao bloqueou a reserva: %',reservado;
             END IF;
             RAISE EXCEPTION USING ERRCODE='P9012',MESSAGE='Reverter fixture de historico excepcional';
           EXCEPTION WHEN SQLSTATE 'P9012' THEN NULL;
+          END;
+        END IF;
+
+        IF NOT simulado THEN
+          IF NOT EXISTS (
+            SELECT 1 FROM magika_private.titulares_operacionais h
+            WHERE h.fila='criacao' AND h.operacao_id=operacao AND h.usuario_id=ator
+              AND h.lease_token=token
+          ) THEN
+            RAISE EXCEPTION 'Reserva dedicada sem titular persistido';
+          END IF;
+          BEGIN
+            UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=worker;
+            SET LOCAL ROLE authenticated;
+            PERFORM public.executar_rpc_worker_operacional('marcar_inicio_criacao_grupo_whatsapp',
+              jsonb_build_object('p_operacao_id',operacao,'p_lease_token',token),worker);
+            RAISE EXCEPTION 'Inicio dedicado aceitou vinculo revogado';
+          EXCEPTION WHEN insufficient_privilege THEN NULL;
           END;
         END IF;
 
@@ -156,10 +176,19 @@ BEGIN
           IF public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Início simulado legítimo recusado'; END IF;
           marcado:=public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token);
         ELSE
-          SET LOCAL ROLE service_role;
-          IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,gen_random_uuid()) IS DISTINCT FROM false THEN RAISE EXCEPTION 'Lease operacional incorreto iniciou'; END IF;
-          IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Início operacional legítimo recusado'; END IF;
-          marcado:=public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token);
+          SET LOCAL ROLE authenticated;
+          BEGIN
+            PERFORM public.executar_rpc_worker_operacional('marcar_inicio_criacao_grupo_whatsapp',
+              jsonb_build_object('p_operacao_id',operacao,'p_lease_token',gen_random_uuid()),worker);
+            RAISE EXCEPTION 'Lease operacional incorreto iniciou';
+          EXCEPTION WHEN insufficient_privilege THEN NULL;
+          END;
+          IF public.executar_rpc_worker_operacional('marcar_inicio_criacao_grupo_whatsapp',
+            jsonb_build_object('p_operacao_id',operacao,'p_lease_token',token),worker) IS DISTINCT FROM 'true'::jsonb THEN
+            RAISE EXCEPTION 'Inicio operacional legitimo recusado';
+          END IF;
+          marcado:=(public.executar_rpc_worker_operacional('marcar_inicio_criacao_grupo_whatsapp',
+            jsonb_build_object('p_operacao_id',operacao,'p_lease_token',token),worker))::boolean;
         END IF;
         RESET ROLE;
         IF marcado IS DISTINCT FROM false THEN RAISE EXCEPTION 'Início repetido aceito'; END IF;
@@ -171,7 +200,7 @@ BEGIN
           SET LOCAL ROLE magika_integracao;
           SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
         ELSE
-          SET LOCAL ROLE service_role;
+          SET LOCAL ROLE postgres;
           SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
         END IF;
         RESET ROLE;
@@ -179,7 +208,25 @@ BEGIN
         SELECT executor_integracao_lease_id INTO titular FROM public.operacoes_criacao_grupo_whatsapp WHERE id=operacao;
         IF titular IS DISTINCT FROM (CASE WHEN simulado THEN ator END) THEN RAISE EXCEPTION 'Vínculo da reconciliação perdido'; END IF;
         IF NOT simulado THEN
-          SET LOCAL ROLE service_role;
+          BEGIN
+            UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=worker;
+            SET LOCAL ROLE authenticated;
+            IF public.consultar_recuperacao_criacao_worker(operacao,worker)->'operacao'->>'status' IS DISTINCT FROM 'indeterminada' THEN
+              RAISE EXCEPTION 'Titular revogado perdeu a leitura da prova';
+            END IF;
+            PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid())::text,true);
+            BEGIN
+              PERFORM public.consultar_recuperacao_criacao_worker(operacao,worker);
+              RAISE EXCEPTION 'Outro usuario leu prova da operacao';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+            RAISE EXCEPTION USING ERRCODE='P9013',MESSAGE='Reverter revogacao da fixture';
+          EXCEPTION WHEN SQLSTATE 'P9013' THEN NULL;
+          END;
+        END IF;
+
+        IF NOT simulado THEN
+          SET LOCAL ROLE postgres;
           BEGIN
             PERFORM public.reconciliar_criacao_grupo_whatsapp(operacao,false,NULL,'{"consulta_conclusiva":true,"grupo_encontrado":true}');
             RAISE EXCEPTION USING ERRCODE='P9011',MESSAGE='Evidência contraditória aceita';

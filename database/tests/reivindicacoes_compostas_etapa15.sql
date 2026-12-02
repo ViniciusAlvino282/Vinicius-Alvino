@@ -108,7 +108,7 @@ BEGIN
                 BEGIN
                   IF falha='expirado' THEN UPDATE magika_private.vinculos_workers_operacionais SET valido_ate=now()-interval '1 second' WHERE worker_id=trabalhador; END IF;
                   IF falha='revogado' THEN UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=trabalhador; END IF;
-                  IF escopo IS NULL THEN SET LOCAL ROLE service_role; ELSE SET LOCAL ROLE magika_integracao; END IF;
+                  IF escopo IS NULL THEN SET LOCAL ROLE postgres; ELSE SET LOCAL ROLE magika_integracao; END IF;
                   PERFORM set_config('request.jwt.claims',CASE falha WHEN 'ausente' THEN '{}' WHEN 'outro' THEN jsonb_build_object('sub',outro)::text ELSE jsonb_build_object('sub',titular)::text END,true);
                   EXECUTE 'SELECT count(*) FROM '||chamada USING trabalhador,operacao,escopo;
                   RAISE EXCEPTION 'Identidade recusada era obrigatória em % (%)',modo,falha;
@@ -120,8 +120,17 @@ BEGIN
             END IF;
 
             PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',titular)::text,true);
-            IF escopo IS NULL THEN SET LOCAL ROLE service_role; ELSE SET LOCAL ROLE magika_integracao; END IF;
-            EXECUTE 'SELECT count(*) FROM '||chamada||' r WHERE r.operacao_id=$2' INTO obtido USING trabalhador,operacao,escopo;
+            IF escopo IS NULL THEN SET LOCAL ROLE postgres; ELSE SET LOCAL ROLE magika_integracao; END IF;
+            IF escopo IS NULL AND modo='especifica' THEN
+              SET LOCAL ROLE authenticated;
+              SELECT count(*) INTO obtido FROM jsonb_array_elements(public.executar_rpc_worker_operacional(
+                CASE acao WHEN 'adicionar' THEN 'reivindicar_inclusao_especifica_grupo_whatsapp'
+                  ELSE 'reivindicar_remocao_especifica_grupo_whatsapp' END,
+                jsonb_build_object('p_operacao_id',operacao,'p_lease_segundos',240),trabalhador)) r
+              WHERE r->>'operacao_id'=operacao::text;
+            ELSE
+              EXECUTE 'SELECT count(*) FROM '||chamada||' r WHERE r.operacao_id=$2' INTO obtido USING trabalhador,operacao,escopo;
+            END IF;
             RESET ROLE;
             esperado:=CASE WHEN tentativa=teto-1 THEN 1 ELSE 0 END;
             IF obtido<>esperado THEN RAISE EXCEPTION 'Fronteira divergente (% %, limite %, tentativas %)',modo,acao,teto,tentativa; END IF;

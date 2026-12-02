@@ -1,3 +1,4 @@
+import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { executarCriacaoGrupo } from './fluxoCriacaoGrupo.js'
@@ -13,7 +14,7 @@ const modo = (process.env.WORKER_CRIACAO_MODE || 'SIMULACAO')
   .toUpperCase()
 
 const turmaId = (process.env.WORKER_CRIACAO_TURMA_ID || '').trim()
-const workerId = randomUUID()
+const workerId = modo === 'PRODUCAO' ? process.env.WORKER_OPERACIONAL_ID : randomUUID()
 
 class ErroConfiguracao extends Error {}
 
@@ -143,24 +144,9 @@ async function executarProducao(maxParticipantes) {
     )
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_SECRET_KEY
-  if (!supabaseUrl || !supabaseKey) {
-    throw new ErroConfiguracao('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no ambiente do worker.')
-  }
-
-  // Imports tardios: o modo de simulacao nunca carrega nem inicia o Baileys.
-  const [{ createClient }, { createWhatsApp }, { createBaileysGroupCreationAdapter }, { createSupabaseGroupCreationRepository }] =
-    await Promise.all([
-      import('@supabase/supabase-js'),
-      import('./whatsapp.js'),
-      import('./baileysCriacaoGrupo.js'),
-      import('./repositorioCriacaoGrupo.js')
-    ])
-
-  const supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  })
+  const [{ createWhatsApp }, { createBaileysGroupCreationAdapter }, { createSupabaseGroupCreationRepository }] =
+    await Promise.all([import('./whatsapp.js'), import('./baileysCriacaoGrupo.js'), import('./repositorioCriacaoGrupo.js')])
+  const supabase = clienteRpcWorkerOperacional(await autenticarWorkerOperacional(process.env, 'criacao'), workerId)
   const repositorio = createSupabaseGroupCreationRepository({ supabase, workerId })
   const wa = createWhatsApp()
   const adapter = createBaileysGroupCreationAdapter(wa)
@@ -195,7 +181,7 @@ async function executarProducao(maxParticipantes) {
   } finally {
     process.off('SIGINT', encerrar)
     process.off('SIGTERM', encerrar)
-    await wa.stop()
+    await Promise.allSettled([wa.stop(), encerrarClienteWorkerOperacional(supabase)])
   }
 }
 

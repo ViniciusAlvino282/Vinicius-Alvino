@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomBytes,randomUUID } from 'node:crypto'
+import { createHash,randomBytes,randomUUID } from 'node:crypto'
 import { spawn,spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
@@ -144,7 +144,35 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   urlClone.pathname='/'+banco
   await verificarConcorrenciaReivindicacoes(urlClone.href)
   await verificarRestCentral({container,banco,sql})
-  const escopoInterrompido=await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar,
+  const verificarRecuperacaoIntegral=async escopo=>{
+   assert.match(escopo,/^[0-9a-f-]{36}$/)
+   await encerrar()
+   const inventario=db=>JSON.parse(sql(db,`select json_build_object(
+     'periodos',(select count(*) from public.periodos_acesso where execucao_integracao_id='${escopo}'),
+     'operacoes_indeterminadas',(select count(*) from public.operacoes_grupo_whatsapp
+       where execucao_integracao_id='${escopo}' and status='indeterminada'),
+     'tentativas',(select coalesce(sum(tentativas_externas),0) from public.operacoes_criacao_grupo_whatsapp
+       where execucao_integracao_id='${escopo}'),
+     'efeitos_mudanca',(select count(*) from integracao_privada.efeitos_mudanca_simulada where execucao_id='${escopo}'),
+     'efeitos_criacao',(select count(*) from integracao_privada.efeitos_criacao_simulada where execucao_id='${escopo}'))`))
+   const estado=inventario(banco)
+   for(const [campo,valor] of Object.entries(estado))assert.ok(valor>0,'Fixture sem '+campo)
+   const recuperado=banco+'_recuperado'
+   const dumpCompleto=db=>exec(['exec',container,'pg_dump','-U','postgres','--quote-all-identifiers',db])
+   const digest=dump=>createHash('sha256').update(dump.replace(/^\\(?:un)?restrict\b.*$/gm,'')).digest('hex')
+   const checkpoint=dumpCompleto(banco)
+   exec(['exec',container,'createdb','-U','postgres','-T','template0',recuperado])
+   try {
+    sql(recuperado,checkpoint,true)
+    assert.deepEqual(inventario(recuperado),estado)
+    assert.equal(digest(dumpCompleto(recuperado)),digest(checkpoint))
+    assert.equal(digest(dumpCompleto(banco)),digest(checkpoint))
+    console.log('OK recuperacao integral pos-uso em clone: periodos, tentativas, estados, efeitos, proprietarios e ACLs preservados')
+   } finally {
+    sql('postgres','drop database '+recuperado+' with (force)')
+   }
+  }
+  const escopoInterrompido=await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar,verificarRecuperacaoIntegral,
    configurarBot: id=>sql(banco,`update integracao_privada.execucoes set bot_criacao_id='${botCriacao}' where id='${id}'`),
    verificarInicioCriacao:cenario=>verificarConcorrenciaInicioCriacao(urlClone.href,cenario),
    verificarRevogacao:cenario=>verificarRevogacaoEmFase(urlClone.href,cenario)})

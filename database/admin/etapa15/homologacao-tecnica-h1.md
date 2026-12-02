@@ -7,10 +7,12 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 | Bloco | Situação | Critério pendente |
 | --- | --- | --- |
 | A · Composição SQL | Validação funcional com 11 + 25 migrations. Autorização e início operacionais recusam vínculo revogado. | Fechar os caminhos alternativos de autorização e os contratos dos processos operacionais no Bloco B. |
-| B · Workers | Quatro comandos CLI usam Auth e RPC restrita em `INTEGRACAO`. Criação individual e múltipla, tentativas e transporte persistente exercitados. | Migrar o modo operacional da credencial privilegiada para identidades dedicadas e homologar a autenticação e os marcadores nesse modo. |
+| B · Workers | Quatro entrypoints com Auth operacional. Vínculos e recusas em GoTrue e PostgREST reais. | Executar mutações completas dos subprocessos com transporte persistente e homologar a recuperação de operações legadas sem titular atribuído. |
+
 | C · Concorrência e recuperação | Lote, concorrência no marcador, revogação, ausência conclusiva e interrupção com persistência verificados. | Completar falhas temporárias e reinício dos processos operacionais completos. |
-| D · Central de Operações | Fluxo técnico exercitado no Appsmith CE local, no navegador e pelo executor de ações, com Auth e REST isolados. | Completar a matriz das ações administrativas além de consulta de usuários e solicitação e decisão de reinício. |
-| E · Pacote | Aplicações sequencial e integral de 42 etapas, falha intermediária e reversão da criação com nova tentativa preservada. | Consolidar a variante definitiva após B, C e D e registrar a referência homologada. |
+| D · Central de Operações | Matriz ampliada pelo executor do Appsmith CE local e estados verificados no navegador. | Cobrir as demais ações administrativas do contrato de configuração. |
+
+| E · Pacote | 43 etapas, rollback intermediário e recuperação integral pós-uso em clone. | Consolidar a versão definitiva após o fechamento dos demais blocos. |
 
 ## Evidência do candidato inicial
 
@@ -89,3 +91,13 @@ A variante candidata atual de 42 etapas tem SHA-256 ba30a7c185696e0db2661753b3bd
 Na criação de grupos, o repositório consulta o grupo da turma por uma projeção autenticada. A leitura da correlação exige o lease vigente e precede o marcador de início. O ensaio local comprovou a projeção, a ausência de grupo e a recusa de lease incorreto. A leitura da ferramenta de recuperação e as demais RPCs do processo de criação ainda precisam migrar antes da homologação do entrypoint.
 
 A variante com as duas novas projeções tem SHA-256 3e1973f829b505d78ba10c11c53aa1ee0baace3b526cf34d9a2c310ecbc57260.
+
+## Workers operacionais, Appsmith e recuperação integral
+
+Os quatro entrypoints operacionais usam chave publicável, credenciais Auth dedicadas e UUID de worker persistente. Inclusão, remoção e criação usam uma RPC com operações enumeradas. O candidato retira EXECUTE de 25 assinaturas legadas dos papéis da API. As validações de fase e contratos seguem nas rotinas de origem. A reserva persiste a identidade junto ao lease. Retornos de mutações já iniciadas e a recuperação de criação admitem o titular original após revogação, sujeitos às transições e provas do banco. Registros legados anteriores à atribuição da titularidade exigem uma estratégia administrativa de recuperação homologada.
+
+O PostgreSQL descartável executou as reivindicações de inclusão e remoção, a reserva e o marcador de criação pelo papel autenticado. Os ensaios confirmaram recusa de lease incorreto, revogação antes do início, leitura de evidência pelo titular revogado e recusa da mesma leitura para outra conta. Uma sessão GoTrue e PostgREST real para cada finalidade confirmou o vínculo e a recusa após revogação. Quatro subprocessos executaram o modo operacional em loopback com o módulo de transporte substituído, até consultar fila sintética sem mutação. A regressão Node retornou 286 aprovados, zero falhas e duas omissões por dependência de fixture. Permanece pendente a evidência de uma mutação completa de cada subprocesso operacional com transporte persistente e reinício.
+
+No Appsmith CE publicado apenas localmente, administrador e operador consultaram solicitações de reinício e sessões de bot e salvaram preferências pessoais. Parâmetros do bot e parâmetros gerais foram gravados pelo administrador e recusados para o operador. A consulta de auditoria e a alteração de acesso ficaram restritas ao administrador. Depois da desativação sintética do operador, o JWT anterior recebeu 403 no snapshot. As ações foram executadas no próprio Appsmith, usando os serviços isolados.
+
+O pacote bloqueado de 43 etapas passou em aplicações sequencial e integral e no rollback de falha intermediária. SHA-256 f981ad205ea0a84d30c176d5237cff459dcda2d6529bed95f00d0865ff7ee954. A recuperação integral foi ensaiada sobre o banco descartável após uma inclusão interrompida com efeito externo simulado gravado. O dump completo restaurado em outro banco coincidiu com o original nos dados e no catálogo, inclusive períodos, tentativas, operações indeterminadas, efeitos, proprietários e ACLs. A origem foi preservada. Essa estratégia restaura o estado pós-uso em clone. A ativação de uma restauração sobre um destino real exige autorização e validação de corte futuras.

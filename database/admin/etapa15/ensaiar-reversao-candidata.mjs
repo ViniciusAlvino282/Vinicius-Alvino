@@ -149,7 +149,7 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   console.log('OK pacote integral: guard, rollback, restauracao e equivalencia')
 
   const composto=gerarPacote({incluirComposicaoH1:true})
-  assert.equal(composto.manifesto.migrations.length,42)
+  assert.equal(composto.manifesto.migrations.length,43)
   assert.equal(composto.manifesto.status,'BLOQUEADO')
   assert.equal(composto.manifesto.sha256,hash(composto.sql))
   const clonar=nome=>{
@@ -207,7 +207,7 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   assert.equal(run(atomico,`SELECT tentativas_externas FROM public.operacoes_criacao_grupo_whatsapp WHERE id='${tentativaNova}' AND status='indeterminada';`),'1')
   evidence.composicaoH1={manifesto:composto.manifesto,guard:true,rollbackIntermediario:true,catalogosEquivalentes:true,
    registrosOriginaisPreservados:true,reversaoCriacaoPreservaTentativasPosCommit:true}
-  console.log('OK pacote H1 de 42 etapas: hashes, guard, falha intermediaria e equivalencia sequencial')
+  console.log('OK pacote H1 de 43 etapas: hashes, guard, falha intermediaria e equivalencia sequencial')
   console.log('OK reversao das definicoes de criacao preservou tentativa persistida apos COMMIT')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')

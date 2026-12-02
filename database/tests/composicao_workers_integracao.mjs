@@ -38,7 +38,7 @@ const ambiente = email => ({
   INTEGRACAO_AUTH_EMAIL:email, INTEGRACAO_AUTH_PASSWORD:'fixture-local', INTEGRACAO_CONFIRMADA:'SIM'
 })
 
-export async function validarComposicaoWorkers({ consulta, administrador, titular, diretorio, iniciar, encerrar, verificarRevogacao, verificarInicioCriacao, configurarBot }) {
+export async function validarComposicaoWorkers({ consulta, administrador, titular, diretorio, iniciar, encerrar, verificarRevogacao, verificarInicioCriacao, configurarBot, verificarRecuperacaoIntegral }) {
   const admin = ambiente('admin@fixture.invalid')
   const executor = ambiente('executor@fixture.invalid')
   let aposMarcadorRemocao
@@ -236,6 +236,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
           assert.equal(interrompida.status,'indeterminada')
           assert.equal(consulta(`select count(*) from integracao_privada.efeitos_mudanca_simulada
             where operacao_id='${inclusaoPosterior}';`),'1')
+          await verificarRecuperacaoIntegral(execucaoId)
           await encerrar()
           trabalho.transporte = await iniciar(execucaoId)
           const prova = await criarTransporteWhatsAppSimulado(trabalho.transporte).observar(execucaoId,inclusaoPosterior)

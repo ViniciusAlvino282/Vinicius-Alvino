@@ -18,7 +18,8 @@ export function gerarPacote({incluirPoliticaTentativas=false,incluirComposicaoH1
   'database/admin/etapa15/candidata-identidade-worker.sql',
   'database/admin/etapa15/candidata-identidade-escopo-composto.sql',
   'database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql',
-  'database/admin/etapa15/candidata-tentativas-criacao-h1.sql')
+  'database/admin/etapa15/candidata-tentativas-criacao-h1.sql',
+  'database/admin/etapa15/candidata-rpc-workers-operacionais.sql')
  if(incluirPoliticaTentativas)caminhos.push('database/admin/etapa15/candidata-limite-tentativas-aplicar.sql')
  const entradas=caminhos.map(path=>{
   const arquivo=readFileSync(new URL(path,root))

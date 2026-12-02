@@ -39,6 +39,9 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
  if(modo==='integracao-appsmith-runtime'){
+  for(const nome of ['identidade-worker','identidade-escopo-composto','tentativas-criacao-h1','rpc-workers-operacionais']) {
+   aplicar('database/admin/etapa15/candidata-'+nome+'.sql')
+  }
   psql(ler('database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql'))
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
   await prepararBackendAppsmithH1({container,database,psql})
@@ -129,11 +132,17 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
      rollback(criacao)
      assert.deepEqual(await capturar(assinaturasCriacao),antesCriacao)
      psql(criacao)
+     const rpcsOperacionais=ler(base+'candidata-rpc-workers-operacionais.sql')
+     const revogacoes=/REVOKE EXECUTE ON FUNCTION\s+([\s\S]+?)\s+FROM PUBLIC,anon,authenticated,service_role;/.exec(rpcsOperacionais)
+     assert.ok(revogacoes)
+     psql(rpcsOperacionais)
      try {
       // O dump do banco com os candidatos aplicados alimenta o clone funcional.
       await ensaiarComposicao({container,database,connectionString})
      } finally {
       // As escritas funcionais ficam no clone. Este banco nunca recebe tentativas após a aplicação.
+      psql('GRANT EXECUTE ON FUNCTION '+revogacoes[1]+' TO service_role;')
+      psql('DROP FUNCTION public.consultar_recuperacao_criacao_worker(uuid,uuid); DROP FUNCTION public.executar_rpc_worker_operacional(text,jsonb,uuid); DROP TABLE magika_private.titulares_operacionais;')
       psql('BEGIN;\n'+antesCriacao.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_tentativas_criacao(uuid,uuid,uuid);\nALTER TABLE public.operacoes_criacao_grupo_whatsapp DROP COLUMN tentativas_externas;\nALTER TABLE integracao_privada.execucoes DROP COLUMN bot_criacao_id;\nCOMMIT;')
       assert.deepEqual(await capturar(assinaturasCriacao),antesCriacao)
       console.log('OK rollback e reversao apos COMMIT do marcador e da reserva de criacao')

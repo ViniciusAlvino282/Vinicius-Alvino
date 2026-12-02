@@ -1,3 +1,4 @@
+import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 
 import { randomUUID } from 'node:crypto'
 import { simularMutacaoGrupo } from './simulacaoMutacaoGrupo.js'
@@ -21,7 +22,7 @@ const limit = Number.parseInt(env.WORKER_GRUPOS_LIMIT || '1', 10)
 
 const operacaoId = (env.WORKER_GRUPOS_OPERACAO_ID || '').trim()
 
-const workerId = randomUUID()
+const workerId = mode === 'PRODUCAO' ? env.WORKER_OPERACIONAL_ID : randomUUID()
 
 function sair(mensagem) {
   console.error(mensagem)
@@ -459,22 +460,8 @@ async function main() {
   console.log('Modo de execução: ciclo único.')
   console.log('Limite: uma operação.')
 
-  const supabaseUrl = env.SUPABASE_URL
-  const supabaseKey = env.SUPABASE_SECRET_KEY
-
-  if (!supabaseUrl || !supabaseKey) {
-    sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
-  }
-
-  const { createClient } = await import('@supabase/supabase-js')
+  supabase = clienteRpcWorkerOperacional(await autenticarWorkerOperacional(env, 'remocao'), workerId)
   const { createWhatsApp } = await import('./whatsapp.js')
-
-  supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  })
 
   wa = createWhatsApp({
     onLoggedOut: () => {
@@ -504,7 +491,7 @@ if (entradaDireta) {
       console.error('Erro fatal no worker de grupos. Consulte o estado operacional.')
       process.exitCode = 1
     })
-    .finally(() => {
-      if (wa) wa.stop()
+    .finally(async () => {
+      await Promise.allSettled([wa?.stop(), encerrarClienteWorkerOperacional(supabase)])
     })
 }

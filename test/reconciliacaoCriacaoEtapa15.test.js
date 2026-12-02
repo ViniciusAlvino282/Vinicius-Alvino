@@ -9,11 +9,10 @@ const detalhe={id:jid,addressingMode:'pn',participants:[{id:aluno},{id:conta,adm
 function fixture(modo) {
  const estado={consultas:0,mutacoes:0,confirmacoes:0,investigacoes:0,status:'indeterminada'}
  const supabase={
-  from(tabela) {
-   const q={select:()=>q,eq:()=>q,single:async()=>({data:{...op,status:estado.status}}),order:async()=>({data:[{aluno_id:'aluno',jid_planejado:aluno}]})}
-   return q
-  },
   async rpc(nome,args) {
+   if(nome==='consultar_recuperacao_criacao_worker') {
+    return {data:{operacao:{...op,status:estado.status},participantes:[{aluno_id:'aluno',jid_planejado:aluno}]}}
+   }
    if(nome==='recuperar_jid_criacao_whatsapp') {
     estado.investigacoes++
     if(modo==='falha-persistencia') return {error:true}

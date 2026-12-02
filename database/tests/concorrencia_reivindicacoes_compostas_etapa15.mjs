@@ -50,7 +50,7 @@ export async function verificarConcorrenciaReivindicacoes(connectionString) {
   await controle.query(`insert into public.operacoes_grupo_whatsapp(id,aluno_id,grupo_id,acao,status,agendada_para)
     values($1,$2,$3,'remover','pendente',now()-interval '1 hour')`,[operacao,aluno,grupo])
 
-  const iniciar=client=>definirPapel(client,'service_role',usuario)
+  const iniciar=client=>definirPapel(client,'postgres',usuario)
   const reivindicar=(client,worker)=>client.query('select operacao_id from public.reivindicar_remocoes_grupo_whatsapp($1,1,180)',[worker])
   await Promise.all([iniciar(a),iniciar(b)])
   assert.deepEqual((await reivindicar(a,workerA)).rows,[{operacao_id:operacao}])

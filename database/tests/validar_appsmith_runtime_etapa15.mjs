@@ -135,11 +135,13 @@ async function executar(nome,bindings,statusEsperado){
 }
 
 const tokens={}
+const usuarios={}
 for(const perfil of perfis){
  const conta=backend.contas[perfil]
  const login=await executar('Q_Painel_Login',{'this.params.email':conta.email,'this.params.password':conta.password},200)
  assert.ok(typeof login.access_token==='string'&&login.access_token.split('.').length===3,'Auth não retornou uma sessão válida')
  tokens[perfil]=login.access_token
+ usuarios[perfil]=login.user.id
  const snapshot=await executar('Q_Painel_Snapshot',{'this.params.accessToken':tokens[perfil]},200)
  assert.equal(snapshot.perfil,perfil)
  assert.deepEqual(['operacoes','indeterminadas','falhas_definitivas'].map(k=>snapshot.central_operacoes[k].length),[1,1,1])
@@ -180,3 +182,39 @@ const atualizado=await editar(tokens.administrador,200)
 assert.equal(atualizado.id,bot.id)
 assert.equal(atualizado.nome,'Bot sintético editado '+sufixo)
 console.log('OK ações do Appsmith: cadastro e edição de bot restritos ao administrador')
+
+const adminToken=tokens.administrador
+const operadorToken=tokens.operador
+const botFixture='cc010000-0000-4000-8000-000000000001'
+const contextoBot={'this.params.botId':botFixture}
+const porPerfil=(nome,token,campos,status)=>executar(nome,{'this.params.accessToken':token,...campos},status)
+for (const token of [adminToken,operadorToken]) {
+ const lista=await porPerfil('Q_Config_RestartListar',token,{},200)
+ assert.ok(lista.some(r=>r.id===pedido.id&&r.status==='rejeitada'))
+ const sessoes=await porPerfil('Q_Config_BotSessoes',token,contextoBot,200)
+ assert.ok(Array.isArray(sessoes))
+ const preferencias=await porPerfil('Q_Config_PrefsSalvar',token,{
+   'JSON.stringify(this.params.tema)':'escuro','JSON.stringify(this.params.fonte)':'grande'
+ },200)
+ assert.equal(preferencias.tema,'escuro')
+ assert.equal(preferencias.tamanho_fonte,'grande')
+}
+
+for (const [nome,campos] of [
+ ['Q_Config_BotParametros',{...contextoBot,'this.params.limite':'5','this.params.intervalo':'60'}],
+ ['Q_Config_GlobalParametros',{'JSON.stringify(this.params.idioma)':'pt-BR','JSON.stringify(this.params.fuso)':'America/Fortaleza'}]
+]) {
+ await porPerfil(nome,operadorToken,campos,403)
+ assert.ok(await porPerfil(nome,adminToken,campos,200))
+}
+await porPerfil('Q_Config_AuditoriaAcessos',operadorToken,{},403)
+assert.ok(Array.isArray(await porPerfil('Q_Config_AuditoriaAcessos',adminToken,{},200)))
+
+const alterarUsuario={
+ 'this.params.usuarioId':usuarios.operador,'JSON.stringify(this.params.perfil)':'operador',
+ 'this.params.ativo':'false','JSON.stringify(this.params.justificativa)':'Desativacao sintetica H1'
+}
+await porPerfil('Q_Config_UsuarioAlterar',operadorToken,alterarUsuario,403)
+assert.ok(await porPerfil('Q_Config_UsuarioAlterar',adminToken,alterarUsuario,200))
+await porPerfil('Q_Painel_Snapshot',operadorToken,{},403)
+console.log('OK acoes do Appsmith: sessoes, preferencias, parametros, auditoria e revogacao do acesso CRM')

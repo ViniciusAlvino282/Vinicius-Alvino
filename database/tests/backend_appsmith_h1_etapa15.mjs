@@ -1,6 +1,7 @@
+import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from '../../src/autenticacaoWorkerOperacional.js'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { randomBytes,randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -105,6 +106,46 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
    assert.ok(Array.isArray(snapshot.dados.central_operacoes.operacoes))
    contas[perfil]=conta
   }
+  const botOperacional='cc010000-0000-4000-8000-000000000001'
+  const sessaoOperacional=randomUUID()
+  psql(`INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em)
+    VALUES('${sessaoOperacional}','${botOperacional}','conectado',now());`)
+  for(const finalidade of ['notificacao','inclusao','remocao','criacao']){
+   const conta={email:`worker-${finalidade}-${sufixo}@example.com`,password:randomBytes(18).toString('hex')}
+   const signup=await post(gateway+'/auth/v1/signup',conta)
+   assert.equal(signup.status,200,'GoTrue recusou conta operacional sintetica')
+   const usuario=signup.dados.user.id
+   assert.match(usuario,/^[0-9a-f-]{36}$/)
+   const worker=randomUUID()
+   psql(`INSERT INTO auth.users(id,email) VALUES('${usuario}','${conta.email}');
+     INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
+       VALUES('${worker}','${sessaoOperacional}','${usuario}','${finalidade}',now()+interval '1 hour');`)
+   const ambiente={SUPABASE_URL:gateway,SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture_h1',
+    WORKER_AUTH_EMAIL:conta.email,WORKER_AUTH_PASSWORD:conta.password,
+    WORKER_OPERACIONAL_ID:worker,WORKER_BOT_ID:botOperacional,WORKER_SESSAO_ID:sessaoOperacional}
+   const cliente=await autenticarWorkerOperacional(ambiente,finalidade)
+   try {
+    const dedicado=finalidade==='notificacao'?cliente:clienteRpcWorkerOperacional(cliente,worker)
+    const nome={notificacao:'reivindicar_notificacoes',inclusao:'reivindicar_inclusao_especifica_grupo_whatsapp',
+      remocao:'reivindicar_remocao_especifica_grupo_whatsapp',criacao:'consultar_grupo_turma_worker'}[finalidade]
+    const alvo=randomUUID()
+    const args={p_worker_id:worker,...(finalidade==='criacao'?{p_turma_id:alvo}:
+      finalidade==='notificacao'?{p_limite:1}:{p_operacao_id:alvo})}
+    // Grupo/operacao inexistente: testar as RPCs sem reservar trabalho ou conectar transporte.
+    const livre=await dedicado.rpc(nome,args)
+    if(['inclusao','remocao'].includes(finalidade)) {
+     assert.equal(livre.error?.code,'42501')
+     assert.equal((await cliente.rpc(nome,args)).error?.code,'42501')
+    } else {
+     assert.equal(livre.error,null)
+     assert.deepEqual(livre.data,finalidade==='criacao'?null:[])
+    }
+    psql(`UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id='${worker}';`)
+    assert.equal((await dedicado.rpc(nome,args)).error?.code,'42501')
+   } finally { await encerrarClienteWorkerOperacional(cliente) }
+  }
+  console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
+
   await writeFile(arquivo,JSON.stringify({url:`http://${api}`,host:gateway,contas}),{mode:0o600})
   console.log('OK GoTrue e PostgREST reais: administrador e operador autenticados no backend descartável')
   console.log('APP_H1_DATASOURCE '+`http://${api}`)

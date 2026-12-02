@@ -13,17 +13,13 @@ test('journal aponta para grupo renomeado e recupera identidade antes de autoriz
     referencia: op.referencia_criacao, nome: op.nome_enviado, jid: '12345@g.us' }
   const chamadas = []
   const supabase = {
-    from(tabela) {
-      const query = {
-        select: () => query, eq: () => query,
-        single: async () => ({ data: op }),
-        order: async () => ({ data: [{ aluno_id: 'primeiro', jid_planejado: primeiro },
-          { aluno_id: 'ultimo', jid_planejado: ultimo }] })
-      }
-      assert.ok(['operacoes_criacao_grupo_whatsapp','participantes_criacao_grupo_whatsapp'].includes(tabela))
-      return query
-    },
     async rpc(nome, args) {
+      if (nome === 'consultar_recuperacao_criacao_worker') {
+        return { data: { operacao: op, participantes: [
+          { aluno_id: 'primeiro', jid_planejado: primeiro },
+          { aluno_id: 'ultimo', jid_planejado: ultimo }
+        ] } }
+      }
       chamadas.push(nome)
       if (nome === 'recuperar_jid_criacao_whatsapp') {
         assert.equal(args.p_journal, registro)

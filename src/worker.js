@@ -1,6 +1,6 @@
 
 import { randomUUID } from 'node:crypto'
-import { autenticarWorkerOperacional } from './autenticacaoWorkerOperacional.js'
+import { autenticarWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { mascarar, entre, dormir } from './util.js'
 import { pathToFileURL } from 'node:url'
 import { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
@@ -379,7 +379,7 @@ async function main() {
   }
   supabase = await autenticarWorkerOperacional(env, 'notificacao')
   if (encerrando) {
-    await supabase.auth.signOut({ scope: 'local' })
+    await encerrarClienteWorkerOperacional(supabase)
     return
   }
   const { createWhatsApp } = await import('./whatsapp.js')
@@ -408,7 +408,7 @@ async function main() {
     }
   }
 
-  await wa.stop()
+  await Promise.allSettled([wa.stop(), encerrarClienteWorkerOperacional(supabase)])
   process.exit(0)
 }
 

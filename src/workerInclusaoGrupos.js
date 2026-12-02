@@ -1,3 +1,4 @@
+import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 
 import { randomUUID } from 'node:crypto'
 import { simularMutacaoGrupo } from './simulacaoMutacaoGrupo.js'
@@ -21,7 +22,7 @@ const mode = (env.WORKER_INCLUSAO_MODE || 'SIMULACAO')
 const limit = Number.parseInt(env.WORKER_INCLUSAO_LIMIT || '1', 10)
 let operacaoId = (env.WORKER_INCLUSAO_OPERACAO_ID || '').trim().toLowerCase()
 const consumirCompensacoes = env.WORKER_INCLUSAO_COMPENSACOES === 'SIM'
-const workerId = randomUUID()
+const workerId = mode === 'PRODUCAO' ? env.WORKER_OPERACIONAL_ID : randomUUID()
 
 function sair(mensagem) {
   console.error(mensagem)
@@ -629,22 +630,8 @@ async function main() {
     return
   }
 
-  const supabaseUrl = env.SUPABASE_URL
-  const supabaseKey = env.SUPABASE_SECRET_KEY
-
-  if (!supabaseUrl || !supabaseKey) {
-    sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env.')
-  }
-
-  const { createClient } = await import('@supabase/supabase-js')
+  supabase = clienteRpcWorkerOperacional(await autenticarWorkerOperacional(env, 'inclusao'), workerId)
   const { createWhatsApp } = await import('./whatsapp.js')
-
-  supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  })
 
   if (consumirCompensacoes) {
     if (operacaoId) throw new Error('Informe uma operacao explicita ou habilite a fila de compensacao.')
@@ -682,7 +669,7 @@ if (entradaDireta) {
       console.error('Erro fatal no worker de inclusão:', JSON.stringify(resumirErroInclusao(erro)))
       process.exitCode = 1
     })
-    .finally(() => {
-      if (wa) wa.stop()
+    .finally(async () => {
+      await Promise.allSettled([wa?.stop(), encerrarClienteWorkerOperacional(supabase)])
     })
 }
