@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
+      - name: Validar gerador offline de SQL
+        run: node database/admin/etapa15/testar-gerador-implantacao.mjs
       - run: docker pull postgres:17
       - name: Executar homologacao e registrar resultado
         shell: bash
