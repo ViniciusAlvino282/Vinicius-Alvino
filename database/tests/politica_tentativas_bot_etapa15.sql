@@ -87,9 +87,9 @@ BEGIN
    ELSE
     SELECT count(*) INTO obtido FROM public.reivindicar_remocao_especifica_grupo_whatsapp(trabalhador,operacao,180);
    END IF;
-   IF obtido<>CASE WHEN n=2 THEN 1 ELSE 0 END THEN RAISE EXCEPTION 'Fronteira especifica %, %',ac,n; END IF;
+   IF obtido<>(CASE WHEN n=2 THEN 1 ELSE 0 END) THEN RAISE EXCEPTION 'Fronteira especifica %, %',ac,n; END IF;
    SELECT tentativas,status INTO obtido,estado FROM public.operacoes_grupo_whatsapp WHERE id=operacao;
-   IF obtido<>CASE WHEN n=2 THEN 3 ELSE n END OR estado<>CASE WHEN n=2 THEN 'processando' ELSE 'falha' END THEN RAISE EXCEPTION 'Estado de fronteira %, %',ac,n; END IF;
+   IF obtido<>(CASE WHEN n=2 THEN 3 ELSE n END) OR estado<>(CASE WHEN n=2 THEN 'processando' ELSE 'falha' END) THEN RAISE EXCEPTION 'Estado de fronteira %, %',ac,n; END IF;
    IF n>=3 THEN
     IF ac='adicionar' THEN
      IF EXISTS(SELECT 1 FROM public.reivindicar_operacoes_grupo_whatsapp(trabalhador,50,180) r WHERE r.operacao_id=operacao) THEN RAISE EXCEPTION 'Inclusao esgotada em lote'; END IF;
