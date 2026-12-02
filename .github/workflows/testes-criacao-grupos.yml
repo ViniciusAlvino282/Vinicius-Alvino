@@ -6,6 +6,7 @@ on:
       - codex/auditoria-correcoes-iniciais
       - codex/continuidade-etapa14
       - codex/preparacao-implantacao-pos-h1
+      - fix/preflight-session-pooler
   workflow_dispatch:
   pull_request:
     branches:
