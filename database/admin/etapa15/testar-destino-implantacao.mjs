@@ -30,3 +30,9 @@ for(const campo of Object.keys(base)){
  assert.throws(()=>validarDestinoDeclarado(copia))
 }
 console.log('OK '+casos.length+' destinos invalidos e '+Object.keys(base).length+' campos ausentes bloqueados')
+
+const pooler={...base,dbHost:'aws-1-us-west-2.pooler.supabase.com',dbUser:'postgres.'+ref}
+assert.equal(validarDestinoDeclarado(pooler).autorizado,false)
+for(const invalido of [{dbUser:'postgres'},{dbUser:'postgres.outro'},{dbPort:6543},{dbHost:'aws-2-us-west-2.pooler.supabase.com'},{dbHost:pooler.dbHost+'.example.com'},{tlsMode:'require'}])assert.throws(()=>validarDestinoDeclarado({...pooler,...invalido}))
+assert.throws(()=>validarDestinoDeclarado({...base,dbUser:pooler.dbUser}))
+console.log('OK Session Pooler exato e 7 destinos invalidos bloqueados')
