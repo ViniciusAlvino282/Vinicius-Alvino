@@ -398,18 +398,24 @@ try {
     const antes=await snapshotSeguranca(client)
     const ler=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
     const adaptar=s=>s.replace("current_user <> 'postgres'","current_user <> '"+admin+"'").replace('OWNER TO postgres;','OWNER TO '+admin+';')
-    // PostgreSQL 17: CREATEROLE nao implica SET ROLE no papel criado.
-    // Manter ADMIN OPTION, mas habilitar SET apenas na transferencia de propriedade.
-    const grantTemporario='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN TRUE, INHERIT TRUE, SET TRUE;'
-    const restringir='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;'
+    // O criador recebe ADMIN OPTION do bootstrap; nao reconceder ADMIN a si.
+    // Usar uma associacao separada, concedida pelo proprio administrador,
+    // com ADMIN FALSE e apenas SET/INHERIT temporarios.
+    const verificarCriador="DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=current_user::regrole AND admin_option) THEN RAISE EXCEPTION 'Associacao administrativa original ausente'; END IF; END $$;"
+    const grantTemporario='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN FALSE, INHERIT TRUE, SET TRUE GRANTED BY '+admin+';'
+    const restringir='REVOKE magika_executor_notificacoes FROM '+admin+' GRANTED BY '+admin+';'
     const aplicar=adaptar(ler('aplicar'))
-      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;',()=>grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;')
+      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;',()=>verificarCriador+'\n'+grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;')
       .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;',()=> 'ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;\n'+restringir)
     const reverter=adaptar(ler('reverter'))
-      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';',()=>grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';\n'+restringir)
+      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';',()=>verificarCriador+'\n'+grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';\n'+restringir)
     executar(aplicar)
-    const {rows:[associacao]}=await client.query("SELECT admin_option,inherit_option,set_option FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=$1::regrole",[admin])
-    assert.deepEqual(associacao,{admin_option:true,inherit_option:false,set_option:false})
+    const {rows:associacoes}=await client.query("SELECT pg_get_userbyid(grantor) AS origem,admin_option,inherit_option,set_option FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=$1::regrole",[admin])
+    assert.equal(associacoes.length,1)
+    assert.equal(associacoes[0].admin_option,true)
+    assert.equal(associacoes[0].inherit_option,false)
+    assert.equal(associacoes[0].set_option,false)
+    assert.notEqual(associacoes[0].origem,admin)
     const {rows:[estado]}=await client.query("SELECT pg_get_userbyid(proowner) AS dono,prosecdef FROM pg_proc WHERE oid='public.gerar_notificacoes_automaticas()'::regprocedure")
     assert.deepEqual(estado,{dono:'magika_executor_notificacoes',prosecdef:true})
     executar(reverter)
