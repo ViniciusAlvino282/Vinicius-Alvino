@@ -104,6 +104,12 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
     psql(ler(base+'candidata-consulta-tentativas-esgotadas.sql'))
     try {
      const antesCriacao=await capturar(assinaturasCriacao)
+     const backfill=sqlAtomico(criacao)
+       .replace(/^BEGIN;\s*/i,'')
+       .replace(/COMMIT;\s*$/i,'')
+     psql(['BEGIN;',ler('database/tests/historico_criacao_etapa15.sql'),backfill,
+       ler('database/tests/verificar_historico_criacao_etapa15.sql'),'ROLLBACK;'].join('\n'))
+     console.log('OK backfill historico: inicio, recibo de ausencia, reserva e consulta inconclusiva')
      rollback(criacao)
      assert.deepEqual(await capturar(assinaturasCriacao),antesCriacao)
      psql(criacao)

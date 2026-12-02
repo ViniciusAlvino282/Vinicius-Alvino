@@ -6,7 +6,11 @@ ALTER TABLE integracao_privada.execucoes ADD COLUMN bot_criacao_id uuid REFERENC
 ALTER TABLE public.operacoes_criacao_grupo_whatsapp ADD COLUMN tentativas_externas integer NOT NULL DEFAULT 0 CHECK (tentativas_externas>=0);
 -- O contador legado registra reservas. A evidência histórica de início é independente dele.
 UPDATE public.operacoes_criacao_grupo_whatsapp SET tentativas_externas=1
-WHERE chamada_externa_iniciada_em IS NOT NULL OR resultado ? 'reconciliacao';
+WHERE chamada_externa_iniciada_em IS NOT NULL
+   OR (status = 'falha'
+       AND whatsapp_group_jid IS NULL
+       AND resultado->'reconciliacao'->>'consulta_conclusiva' = 'true'
+       AND resultado->'reconciliacao'->>'grupo_encontrado' = 'false');
 
 CREATE FUNCTION magika_private.limite_tentativas_criacao(p_worker_id uuid,p_execucao_id uuid,p_identidade uuid)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
