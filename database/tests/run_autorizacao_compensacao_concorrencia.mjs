@@ -232,6 +232,41 @@ try {
   assert.equal(await ok(a,"select to_jsonb(count(*)) from public.operacoes_grupo_whatsapp where aluno_id="+q(opBloqueada.aluno)+" and tipo_concessao='reinsercao'"),0)
   assert.equal((await estado(a,opBloqueada)).status,'processando')
   log('OK_reinsercao_remocao',{disputas:3,reinsercoes:1,periodoPreservado:true,remocaoPendenteCancelada:true,remocaoProcessandoBloqueouReinsercao:true})
+
+  // Caracterizacao do reagendamento e da exclusao de indeterminadas.
+  // Nao declara aprovado um limite maximo que ainda nao existe no contrato.
+  const idRe=reinsercao.operacao_id
+  const lerTentativas=()=>ok(a,"select jsonb_build_object('status',status,'tentativas',tentativas,'agendada_para',agendada_para,'worker_id',worker_id,'lease_token',lease_token) from public.operacoes_grupo_whatsapp where id="+q(idRe))
+  const primeiraTentativa=await ok(a,reivindicar(idRe,w))
+  assert.equal(primeiraTentativa.length,1)
+  assert.equal((await lerTentativas()).tentativas,1)
+  const finalizarRe=(worker,token,status,segundos)=>"select to_jsonb(public.finalizar_operacao_grupo_whatsapp("+[idRe,worker,token,status,'Fixture tentativas'].map(q).join(',')+",'{}'::jsonb,"+segundos+"))"
+  assert.equal(await ok(a,finalizarRe(w,primeiraTentativa[0].lease_token,'falha',300)),true)
+  const falha=await lerTentativas()
+  assert.equal(falha.status,'falha')
+  assert.equal(falha.tentativas,1)
+  assert.equal(falha.worker_id,null)
+  assert.equal(falha.lease_token,null)
+  assert.equal(await ok(b,"select to_jsonb(agendada_para > clock_timestamp()) from public.operacoes_grupo_whatsapp where id="+q(idRe)),true)
+  assert.deepEqual(await ok(b,reivindicar(idRe,rival)),[])
+  assert.deepEqual(await lerTentativas(),falha)
+  // Avanca apenas o relogio da fixture persistida, sem espera artificial de 300s.
+  await ok(a,"update public.operacoes_grupo_whatsapp set agendada_para=clock_timestamp()-interval '1 second' where id="+q(idRe))
+  const segundaTentativa=await ok(b,reivindicar(idRe,rival))
+  assert.equal(segundaTentativa.length,1)
+  assert.notEqual(segundaTentativa[0].lease_token,primeiraTentativa[0].lease_token)
+  assert.equal((await lerTentativas()).tentativas,2)
+  const antesTokenAntigo=await lerTentativas()
+  const tokenAntigo=await a.query(finalizarRe(w,primeiraTentativa[0].lease_token,'falha',0))
+  assert.equal(tokenAntigo.state,'P0001')
+  assert.deepEqual(await lerTentativas(),antesTokenAntigo)
+  assert.equal(await ok(b,finalizarRe(rival,segundaTentativa[0].lease_token,'indeterminada',300)),true)
+  const indeterminada=await lerTentativas()
+  assert.equal(indeterminada.status,'indeterminada')
+  assert.deepEqual(await ok(a,reivindicar(idRe,w)),[])
+  assert.deepEqual(await lerTentativas(),indeterminada)
+  assert.deepEqual(await ok(b,"select to_jsonb(p) from public.periodos_acesso p where id="+q(periodoRe)),periodoAntes)
+  log('OK_reagendamento_tentativas',{tentativas:2,intervaloRespeitado:true,tokenAntigoRecusado:true,indeterminadaNaoReivindicada:true,limiteMaximo:'NAO_HOMOLOGADO'})
   log('resultado_final',{disputas:8,compensacoes:conta,reivindicacoesCompensacao:1,pagamentosAprovados:2})
 } catch (erro) {
   erroPrincipal = erro
