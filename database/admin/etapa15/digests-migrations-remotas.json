@@ -1,0 +1,408 @@
+[
+  {
+    "version": "20261114012439",
+    "name": "create_initial_course_management_schema",
+    "digest": "9f5da41616f93e1e55d9aeec437cb07e",
+    "caracteres": 5913,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261114015223",
+    "name": "create_operational_management_views",
+    "digest": "d73e92beda01f7b58c72c3eb76d70188",
+    "caracteres": 3304,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261114204654",
+    "name": "whatsapp_group_authorization_structure",
+    "digest": "b81725f2ac605250fd26aa5526cd079a",
+    "caracteres": 2187,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115000058",
+    "name": "whatsapp_group_queue_leases_and_confirmation",
+    "digest": "1869543fe6399bfe4b3894b88554548a",
+    "caracteres": 15478,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115000216",
+    "name": "harden_whatsapp_queue_claim_and_timezone",
+    "digest": "df8f09ce39391f9f1839653c544374f5",
+    "caracteres": 7458,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115000243",
+    "name": "fix_ambiguous_lease_expiry_reference",
+    "digest": "62431e8fff65478200cfa06950f9c215",
+    "caracteres": 3213,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115000617",
+    "name": "add_whatsapp_operation_reconciliation",
+    "digest": "9dd8c199aa2fc1a6b9f8371b1ad0d82e",
+    "caracteres": 3052,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115001107",
+    "name": "revalidate_group_before_confirming_membership",
+    "digest": "d7dd1734b64f6a3d5aef9c1e88734734",
+    "caracteres": 7391,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115002809",
+    "name": "add_group_removal_queue_and_reconciliation",
+    "digest": "c2ebfb64aa4274000fd69c46ad817d14",
+    "caracteres": 18169,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115011838",
+    "name": "add_specific_group_removal_claim",
+    "digest": "301e690092b68d2cc290cde2d6e3eda3",
+    "caracteres": 3001,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115012852",
+    "name": "add_specific_group_inclusion_claim",
+    "digest": "ef85a42683a12c6661e812830c18beee",
+    "caracteres": 3768,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115020837",
+    "name": "preserve_group_departure_timestamp_on_reinclusion",
+    "digest": "e750d37f0e4bd91cb0efe07989b43ee7",
+    "caracteres": 7036,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031017",
+    "name": "preserve_inclusion_reconciliation_history",
+    "digest": "b51adb5f1f900d29ad155f9957928012",
+    "caracteres": 3358,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031301",
+    "name": "preserve_group_operation_finalization_history",
+    "digest": "2a32e0504c2a6b201f7dc76a116a98ef",
+    "caracteres": 2278,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031453",
+    "name": "preserve_group_inclusion_confirmation_history",
+    "digest": "09d0766490976b4f7373bb3ead5fcfd8",
+    "caracteres": 7949,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031543",
+    "name": "preserve_group_removal_operation_history",
+    "digest": "a1c40b6b63601bf66a74ac40f6c9872d",
+    "caracteres": 5878,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031631",
+    "name": "preserve_group_removal_reconciliation_history",
+    "digest": "45791b3f8a78290ec0507d01ef95ee37",
+    "caracteres": 3980,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031758",
+    "name": "revoke_direct_group_operation_table_access",
+    "digest": "6061ae4663892a2cdf747dd7758bfb73",
+    "caracteres": 158,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115031932",
+    "name": "restrict_service_role_group_operations_table_access",
+    "digest": "b57353c2c42f977b83ea4f1ce19abe98",
+    "caracteres": 162,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261115033321",
+    "name": "unificar_fluxo_pagamento_periodo_participacao_operacao",
+    "digest": "947206f17cf0acdcfd763a8b81207a48",
+    "caracteres": 11671,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261116203210",
+    "name": "fix_group_access_reinsertion_and_removal_lease",
+    "digest": "d5929a5fa81dacdf4af05d7a13a0ac70",
+    "caracteres": 11738,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117014641",
+    "name": "concessoes_e_reinsercao",
+    "digest": "788bca4a461b74a6a4e0b615e0314ef5",
+    "caracteres": 8940,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117014646",
+    "name": "seguranca_remocao_reconciliacao",
+    "digest": "f89bfd4cb89b3de32416b9508f788ae2",
+    "caracteres": 14217,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117014652",
+    "name": "concessoes_integradas_confirmacao_presenca",
+    "digest": "f863f53d070219e8bbd17b952abe5467",
+    "caracteres": 28046,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117014742",
+    "name": "corrige_ambiguidade_reinsercao",
+    "digest": "15075137cadbef78a25c2f407918ff8c",
+    "caracteres": 5764,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117014811",
+    "name": "index_periodo_origem",
+    "digest": "4e67d3ebcb365f27b549cfc49f76f3c3",
+    "caracteres": 240,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117015017",
+    "name": "fallback_duracao_primeira_concessao",
+    "digest": "6aa41c79787d9fb9edf1a4f52166605c",
+    "caracteres": 6431,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117015053",
+    "name": "reivindicacao_remocao_participacao_atual",
+    "digest": "ea3d07fdce49bf6268ec123e1d548fc5",
+    "caracteres": 4198,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261117211011",
+    "name": "indices_para_fks_sem_cobertura",
+    "digest": "0c6642e55aecedbfc2dc71c6e911ab5a",
+    "caracteres": 1310,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261119224344",
+    "name": "criacao_grupo_whatsapp_por_turma",
+    "digest": "5caef9bafe683b54665bc83922170d2e",
+    "caracteres": 43696,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261119224350",
+    "name": "concessoes_confirmacao_reconciliacao_v2",
+    "digest": "f884c89556fb4a32526844a7809eed51",
+    "caracteres": 44921,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261119224550",
+    "name": "corrige_ambiguidade_registro_renovacao",
+    "digest": "383ab6e5e76cf89fecc035051ada375b",
+    "caracteres": 8877,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261120004538",
+    "name": "renovacao_valida_vinculo_ativo_turma",
+    "digest": "ec3b62f0abe45762a533d72979a097ca",
+    "caracteres": 9105,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261120004805",
+    "name": "renovacao_rpc_definer_restrita",
+    "digest": "69e2b8dfa80c9efbb6412a51c1aaa986",
+    "caracteres": 342,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261120005416",
+    "name": "recuperacao_lease_chamada_externa",
+    "digest": "af3c9c4bef22b1baa5483c5ae9973c7c",
+    "caracteres": 20574,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261120010543",
+    "name": "limpa_marcador_apos_reconciliacao",
+    "digest": "8b2c75918746cd6a79f5c60a1b296d3b",
+    "caracteres": 12530,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261127023329",
+    "name": "magika_central_configuracoes_v1",
+    "digest": "f85c911d3b65f413e61322e9eb28cfd4",
+    "caracteres": 5167,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261127024724",
+    "name": "magika_central_configuracoes_seguranca_v1",
+    "digest": "26ebe118702d9959f5eb0e6d18d5f4ff",
+    "caracteres": 13815,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261127061846",
+    "name": "magika_dashboard_snapshot_autenticado_v1",
+    "digest": "e2b89e37beb4c8c33bc3c6260838fcec",
+    "caracteres": 5198,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128015120",
+    "name": "magika_dashboard_operador_leitura_alunos_grupos_acessos_v2",
+    "digest": "896acf85e71d41cdec17e9fcd09fe24d",
+    "caracteres": 4888,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128015947",
+    "name": "magika_dashboard_operador_leitura_pendencias_v3",
+    "digest": "8a4c1104de16f1f93dee5043d6951882",
+    "caracteres": 4932,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128030124",
+    "name": "magika_modelos_mensagens_autorizacao_preview_v1",
+    "digest": "e6c60e1091685f68ea19daebfce4a2c6",
+    "caracteres": 9025,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128030145",
+    "name": "magika_gerador_modelos_proximas_notificacoes_v1",
+    "digest": "9c9b28eb7c23119f7866982faa71945e",
+    "caracteres": 6929,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128034701",
+    "name": "magika_central_configuracoes_controles_v1",
+    "digest": "0c58ef36004bf31f0c2741ce5efb3e79",
+    "caracteres": 8851,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128035041",
+    "name": "magika_central_seguranca_perfis_sessoes_v1",
+    "digest": "eed0d57ba7078937a1f83ceb0cacdad9",
+    "caracteres": 3530,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261128035238",
+    "name": "magika_central_auditoria_acessos_preferencias_v1",
+    "digest": "dbb9f01ff85a5716ecd8d373dacd591f",
+    "caracteres": 2414,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129181520",
+    "name": "crm_dashboard_relatorios_20261129",
+    "digest": "7bcac04586f5c2e9da72cbef66dde2d3",
+    "caracteres": 4600,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129193714",
+    "name": "magika_cursos_mvp_aditivo_v1",
+    "digest": "4858916dbdae831a53409148abe331ac",
+    "caracteres": 10587,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129193926",
+    "name": "magika_cursos_conteudo_mvp_v1",
+    "digest": "2f8689c9cd37b72970bffe907c78b539",
+    "caracteres": 4865,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129194200",
+    "name": "magika_cursos_midia_cronograma_mvp_v1",
+    "digest": "18d4d9368531c3118d222105b522efb8",
+    "caracteres": 9505,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129201236",
+    "name": "magika_curso_salvar_rest_adapter_v1",
+    "digest": "07b637ec99636d3767cb72b1b85bb8de",
+    "caracteres": 989,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129201836",
+    "name": "magika_curso_salvar_param_compat_v1",
+    "digest": "666a7eaf8bc741fad39a646c2a406f09",
+    "caracteres": 655,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129202243",
+    "name": "magika_curso_save_json_fallback_v1",
+    "digest": "273a88d6cea56c4b732f31ed5d933d8e",
+    "caracteres": 1628,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129202620",
+    "name": "magika_curso_save_nested_json_v1",
+    "digest": "3bb46dadb9a9e971a9de72ae087ab27f",
+    "caracteres": 1552,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129202841",
+    "name": "magika_curso_save_singleton_array_v1",
+    "digest": "da497e960babdbcd525c8634299bf8c7",
+    "caracteres": 1767,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261129212216",
+    "name": "magika_curso_editar_modulos_aulas_v1",
+    "digest": "1c52d013f46d80e25e88c4c17f3ab610",
+    "caracteres": 2163,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261130003926",
+    "name": "revogar_truncate_trigger_papeis_api",
+    "digest": "e31aacbb50cb2426fa1de23da32979bf",
+    "caracteres": 996,
+    "instrucoes": 1
+  },
+  {
+    "version": "20261130220741",
+    "name": "endurecer_privilegios_crm_rls_privado",
+    "digest": "b86a3ff53a7d6d8e7c0d8a49b7f1a062",
+    "caracteres": 751,
+    "instrucoes": 1
+  }
+]
