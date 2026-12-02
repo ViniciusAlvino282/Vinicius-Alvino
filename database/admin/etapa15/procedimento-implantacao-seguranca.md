@@ -1,16 +1,16 @@
 # Etapa 15 — Procedimento candidato de implantação e reversão
 
-Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Última referência integral aprovada: 5d2d346, CI 46773013624. Reversão pós-workers 333084f: 10/11, falha em EXECUTE efetivo de proteger_correlacao_criacao_whatsapp(). Correção f8b3480 pendente de CI.
+Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada e4b3a1f, CI 46775822857: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
 
 ## Matriz candidata
 - anon/authenticated: sem privilégios diretos nas 30 tabelas analisadas; RPCs conforme autorização de negócio.
 - service_role: revogar DELETE/TRUNCATE em 18 tabelas; conservar demais privilégios conforme catálogo e contratos.
 - Nove funções privadas: remover EXECUTE de PUBLIC, preservar consumidores necessários, remover EXECUTE authenticated de auditar_preferencias_usuario().
-- magika_executor_notificacoes: NOLOGIN, NOINHERIT, NOBYPASSRLS, sem privilégios administrativos, sem membros operacionais, USAGE restrito, seis funções efetivas, SELECT por coluna em 11 tabelas, UPDATE status em duas, INSERT por coluna em duas; políticas RLS restritas; proprietário de gerar_notificacoes_automaticas.
+- magika_executor_notificacoes: NOLOGIN, NOINHERIT, NOBYPASSRLS, sem privilégios administrativos, sem membros operacionais; associação administrativa original com ADMIN OPTION, sem INHERIT e SET; USAGE restrito, seis funções efetivas, SELECT por coluna em 11 tabelas, UPDATE status em duas, INSERT por coluna em duas; políticas RLS restritas; proprietário de gerar_notificacoes_automaticas.
 - postgres: administração e consumidor cron job 1, 11h GMT (08h Recife), 18 execuções bem-sucedidas no histórico consultado.
 
 ## Portões obrigatórios (não atendidos integralmente)
-1. CI final 11/11 e consolidação; verificar reversão pós-workers, dados e contratos.
+1. CI final 12/12 e consolidação: atendido em e4b3a1f no escopo de laboratório; repetir para scripts específicos de implantação.
 2. Confirmar versão publicada Appsmith e tipo da chave efetiva sem expor segredo; testar admin e operador.
 3. Inventariar consumidores externos, incluindo conexões diretas e tarefas administrativas. Logs de 30/11 UTC: 908 registros, 718 RPC (712 POST), 183 Auth, 7 outros; nenhuma requisição DELETE ou REST direto a tabelas/views. Amostra não prova ausência de consumidores. Janela anterior móvel: 146 registros; não somar por possível sobreposição.
 4. Reextrair catálogo remoto e comparar ACL, objetos, políticas, proprietários, papéis, grants por coluna, memberships, dependências e histórico de migrations. Confirmar que o trigger corrigido pertence a migration ainda não aplicada; não editar migration já aplicada em produção.
@@ -28,3 +28,12 @@ Antes de COMMIT: rollback transacional. Após COMMIT: suspender consumidores e e
 - CI CRM: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46773013624
 - CI workers reprovada: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46773193352 ; artefato 15553747152.
 - Correção trigger f8b3480.
+
+## Checkpoint administrativo e catálogo remoto
+- Comparação dos nove conjuntos exportados: 788/788 registros, zero divergências, extração original de 01/12/2026. Não equivale a snapshot atômico de todo o ambiente gerenciado.
+- Remoto: postgres NOSUPERUSER, CREATEROLE, CREATEDB, BYPASSRLS, REPLICATION, LOGIN, INHERIT. Laboratório usa administrador próprio com atributos equivalentes e associações selecionadas, não replica todos os papéis internos Supabase.
+- 30 tabelas/310 colunas físicas: anon/authenticated/authenticator sem privilégios efetivos nos sete direitos de tabela e quatro de coluna consultados; service_role SELECT/INSERT em 19 tabelas e 225 colunas, UPDATE/REFERENCES em 18 tabelas e 201 colunas, DELETE/TRUNCATE/TRIGGER em 18 tabelas.
+- EXECUTE efetivo nas 91 funções: anon 9, authenticated 58, authenticator 9, service_role 62, postgres 91. USAGE magika_private apenas authenticated/postgres entre esses cinco. CREATE apenas postgres. Inventário agregado; comparação individual efetiva ainda pendente.
+- e4b3a1f: associação administrativa inicial do criador preservada; grant temporário separado por grantor com ADMIN FALSE, SET TRUE e INHERIT TRUE para transferência, revogado após transferência. ADMIN original permite administrar a associação; ausência de SET/INHERIT não representa isolamento de administrador hostil. Aplicação e reversão por login próprio NOSUPERUSER aprovadas.
+- Pendências: scripts definitivos, guard de destino, ensaio dos próprios scripts, versão/chave Appsmith, consumidores externos e autorização.
+- CI: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46775822857
