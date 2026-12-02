@@ -367,6 +367,21 @@ try {
     executar(reverter)
     compararReversaoSeguranca(antes,await snapshotSeguranca(client))
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
+  } else if (process.argv[2] === '--ensaiar-pacote-crm') {
+    assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
+    assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
+    const psql=(input,args=[])=>docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,'-v','ON_ERROR_STOP=1',...args,'-f','-'],input)
+    const {gerarPacote,bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
+    const pacote=gerarPacote()
+    const guard="DO $ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $;"
+    assert.equal(pacote.sql.split(bloqueio).length,2)
+    psql(readFileSync(new URL('../admin/etapa15/candidata-seguranca-aplicar.sql',import.meta.url),'utf8'))
+    psql(pacote.sql.replace(bloqueio,()=>guard))
+    const {verificarContratosWorkers}=await import('./contratos_workers_etapa15.mjs')
+    await verificarContratosWorkers(client,{modo:'candidato'})
+    await homologarContratos(client,connectionString,psql,{executorAplicado:true,tabelasAdicionais:['public.participantes_criacao_grupo_whatsapp','public.investigacoes_criacao_whatsapp']})
+    await verificarContratosWorkers(client,{modo:'candidato'})
+    console.log('OK composicao pacote operacional, seguranca e contratos CRM')
   } else if (process.argv[2] === '--preflight-workers-base') {
     const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
     await verificarContratosWorkers(client, { modo: 'base' })
