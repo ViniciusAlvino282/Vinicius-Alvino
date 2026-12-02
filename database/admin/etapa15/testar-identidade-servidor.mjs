@@ -20,7 +20,7 @@ function cliente({identidade=base,falha}={}){
 const ok=cliente()
 assert.deepEqual(await consultarIdentidade(ok),base)
 assert.equal(ok.eventos[0],'connect')
-assert.equal(ok.eventos[1],'BEGIN READ ONLY')
+assert.equal(ok.eventos[1],'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
 assert.equal(ok.eventos[2].startsWith('SELECT'),true)
 assert.deepEqual(ok.eventos.slice(-2),['ROLLBACK','end'])
 for(const c of [cliente({falha:'connect'}),cliente({falha:'query'}),cliente({identidade:{...base,tls:false}})]){
