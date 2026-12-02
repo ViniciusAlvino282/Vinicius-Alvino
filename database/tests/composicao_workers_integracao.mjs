@@ -112,6 +112,24 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
     }
     assert.equal(snapshotOperacao(execucaoId,r.operacaoId),antes,'Negativas alteraram operação')
     assert.equal(snapshotEfeitos(execucaoId),efeitosAntes,'Negativas alteraram efeitos persistidos')
+    // Simular perda do retorno da confirmacao apos COMMIT, sem repetir a mutacao.
+    // A ponte executa psql em conexao independente; a resposta da primeira RPC e descartada.
+    const confirmarSemRetorno=async()=> {
+      const resultado=await confirmarComo(admin,execucaoId,r.observacaoId)
+      assert.equal(resultado,'concluida')
+      throw new Error('Resposta da confirmacao perdida apos COMMIT')
+    }
+    await assert.rejects(confirmarSemRetorno(),/Resposta da confirmacao perdida/)
+    const persistida=snapshotOperacao(execucaoId,r.operacaoId)
+    assert.equal(JSON.parse(persistida).status,'concluida')
+    const depois=snapshotEfeitos(execucaoId)
+    assert.equal(await confirmarComo(admin,execucaoId,r.observacaoId),'concluida')
+    assert.equal(snapshotOperacao(execucaoId,r.operacaoId),persistida)
+    assert.equal(snapshotEfeitos(execucaoId),depois)
+    const efeitosAntesLista=JSON.parse(efeitosAntes).efeitos
+    assert.deepEqual(JSON.parse(depois).efeitos,efeitosAntesLista,'Confirmacao repetiu efeito externo')
+    console.log('OK reconciliacao '+tipo+' apos perda de retorno do COMMIT, sem novo efeito externo')
+
   }
   const processarVencidos = execucaoId => comClienteIntegracao(executor, async cliente => {
     const r = await cliente.rpc('processar_acessos_vencidos_integracao',{ p_execucao_id:execucaoId })
