@@ -1,0 +1,2627 @@
+[
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "administrador_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "ativo_anterior",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "ativo_novo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "justificativa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "perfil_anterior",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "perfil_novo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "attname": "usuario_alvo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "alterado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "fonte_anterior",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "fonte_nova",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "tema_anterior",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "tema_novo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "attname": "usuario_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "attname": "tamanho_fonte",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "attname": "tema",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "attname": "usuario_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "bot_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "decidido_por",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "decisao_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "justificativa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "motivo_decisao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "solicitante_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "attname": "perfil",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "attname": "usuario_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "email",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "observacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "anterior",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "novo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "operacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "papel_banco",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "tabela",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "attname": "usuario_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "descricao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "habilitado_operacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "bot_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "criacao_grupos_habilitada",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "inclusao_habilitada",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "intervalo_processamento_segundos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "limite_tentativas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "modo_solicitado",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "notificacoes_habilitadas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "reinsercao_habilitada",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "remocao_habilitada",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "antecedencia_dias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "bot_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "mensagem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "tipo_notificacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "fuso_horario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "idioma",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "moeda",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "tema",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "descricao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "duracao_estimada_minutos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "modulo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "ordem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "titulo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "attname": "slug",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "aula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "ordem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "status_publicacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "storage_path",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "titulo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "url_externa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "attname": "visibilidade",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "ordem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "storage_path",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "texto_alternativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "attname": "url_externa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "descricao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "ordem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "titulo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "carga_horaria_minutos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "categoria_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "descricao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "descricao_curta",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "formato",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "slug",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "status_publicacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "subtitulo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "autorizado",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "autorizado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "disponivel_no_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "identificador_externo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "link_convite",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "modo_operacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "ultima_verificacao_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "attname": "whatsapp_group_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "data_matricula",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "observacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "produto_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "agendada_para",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "canal",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "chave_evento",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "dados",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "enviada_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "envio_iniciado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "id_externo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "lease_expires_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "lease_token",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "mensagem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "periodo_acesso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "tentativas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "ultimo_erro",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "attname": "worker_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "chamada_externa_iniciada_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "concluido_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "grupo_whatsapp_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "iniciado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "lease_expires_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "lease_token",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "nome_grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "primeira_matricula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "primeiro_aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "primeiro_pagamento_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "resultado",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "tentativas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "ultimo_erro",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "whatsapp_group_jid",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "attname": "worker_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "acao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "agendada_para",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "chamada_externa_iniciada_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "chave_idempotencia",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "concluido_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "id_externo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "iniciado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "lease_expires_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "lease_token",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "matricula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "pagamento_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "periodo_base_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "periodo_origem_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "resultado",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "tentativas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "tipo_concessao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "ultimo_erro",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "attname": "worker_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "comprado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "duracao_dias_contratada",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "matricula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "moeda",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "pago_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "produto_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "provedor",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "referencia_externa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "attname": "valor",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "entrou_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "reinserido_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "saiu_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "inicio_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "matricula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "pagamento_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "renovado_de",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "attname": "termina_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "descricao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "duracao_dias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "preco",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "bot_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "conectado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "encerrado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "estado",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "ultimo_heartbeat_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "aula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "fim_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "fuso_horario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "inicio_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "motivo_alteracao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "plataforma",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "titulo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "attname": "url_transmissao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "capacidade_maxima",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "curso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "data_fim",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "data_inicio",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "fuso_horario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "hora_inicio",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "inicio_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "nome",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "ativo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "grupo_whatsapp_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "turma_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "attname": "updated_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "dias_para_vencer",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "inicio_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "periodo_acesso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "attname": "termina_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "periodo_acesso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "status_participacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "status_periodo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "attname": "termina_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "curso",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "data_matricula",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "matricula_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "provedor",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "status_matricula",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "status_ultimo_pagamento",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "turma",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "attname": "valor_ultimo_pagamento",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "agendada_para",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "canal",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "created_at",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "mensagem",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "periodo_acesso_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "status",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "tentativas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "tipo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "attname": "ultimo_erro",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "moeda",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "pagamento_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "produto",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "provedor",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "referencia_externa",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "registrado_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "attname": "valor",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "aluno",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "aluno_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "entrou_em",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "grupo_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "participacao_id",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "status_participacao",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "attname": "telefone",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "attname": "acessos_vencendo_em_7_dias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "attname": "acessos_vencidos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "attname": "matriculas_solicitadas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "attname": "pagamentos_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "attname": "remocoes_pendentes",
+    "direitos": null
+  }
+]
