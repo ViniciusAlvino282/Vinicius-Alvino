@@ -1,6 +1,6 @@
 # Etapa 15 — Procedimento candidato de implantação e reversão
 
-Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 7e630d7, CI 46780083601: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
+Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3c45aee, CI 46780287914: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
 
 ## Matriz candidata
 - anon/authenticated: sem privilégios diretos nas 30 tabelas analisadas; RPCs conforme autorização de negócio.
@@ -42,7 +42,16 @@ Antes de COMMIT: rollback transacional. Após COMMIT: suspender consumidores e e
 - Referência 7e630d7: três workflows aprovados; 12 modos PostgreSQL, 6 bloqueios SQL, 23 cenários de destino, 26 de identidade/conexão, 5 TLS reais, 12 do comparador estrutural, 18 de privilégios e 3 do preflight integrado simulado. Contagens de conjuntos distintos, não uma métrica de cobertura de código.
 - Matriz de referência: 185 relações/papel, 1875 colunas/papel, 455 funções/papel, 10 schemas/papel e 12 associações diretas; total 2537 registros. Os arquivos privilegios-remotos-*.json são metadados extraídos em consultas separadas, não um snapshot atômico.
 - Preflight autenticado compara 788 registros estruturais e 2537 registros de privilégios em REPEATABLE READ READ ONLY. TLS, identidade e comparadores testados; execução completa via conexão direta ao Supabase ainda não comprovada. O resultado autorizado permanece false.
-- 3c45aee: runner passa a ensaiar cópias em memória dos candidatos efetivamente gerados, restritas ao banco descartável e ao login administrativo do laboratório. Arquivos de revisão continuam bloqueados. Homologação PostgreSQL ainda em execução no momento deste registro.
+- 3c45aee: runner passa a ensaiar cópias em memória dos candidatos efetivamente gerados, restritas ao banco descartável e ao login administrativo do laboratório. Arquivos de revisão continuam bloqueados. Homologação PostgreSQL concluída com sucesso, 12 modos e consolidação, confirmados pela API de Actions.
 - CI preflight: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46780083601
 - CI candidatos gerados: https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46780287914
-- Pendências impeditivas: resultado final do ensaio gerado, preflight direto com CA confiável e credenciais fornecidas por canal seguro, versão/chave efetiva Appsmith e testes admin/operador, consumidores externos, migrations e autorização expressa. Não liberar o bloqueio nem implantar remotamente nesta etapa.
+- Pendências impeditivas: preflight direto com CA confiável e credenciais fornecidas por canal seguro, versão/chave efetiva Appsmith e testes admin/operador, consumidores externos, migrations e autorização expressa. Não liberar o bloqueio nem implantar remotamente nesta etapa.
+
+## Checkpoint — reconciliação operacional (01/12/2026)
+- 45 arquivos locais e 58 registros remotos: sete equivalências textuais, duas homônimas divergentes, 36 sem correspondência nominal ou textual. Não interpretar ausência de hash como autorização de aplicação.
+- Referências legadas resolvidas por ALTER FUNCTION RENAME TO em 20261126125000; ambas as originais (uuid,boolean,jsonb,text) RETURNS text existem no remoto.
+- Sequência candidata de 11 migrations já homologada pelo runner ensaiar_candidato_workers_etapa15.mjs; não reaplicar as duas migrations históricas divergentes. Preflight de leitura remoto: nove contratos AUSENTE; candidato: nove OK. A versão candidata dos workers não está pronta para o banco remoto atual.
+- Trilha de integração: 25 migrations adicionais e duas propostas de isolamento, homologadas em laboratório; decisão de implantação separada, não descartar controles operacionais mistos sem avaliação. Schema integracao_privada ausente no remoto.
+- Identificadores históricos 20261126126000 a 20261126129000 não representam minutos válidos; preservar nomes existentes até decisão de versionamento, não renomear automaticamente.
+- Evidência: decisao-reconciliacao-operacional.json, commit b4d4ab6. CI https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46780287914 (quatro workflows, 12 modos PostgreSQL e consolidação aprovados).
+- Portões restantes: aprovar escopo da implantação operacional versus integração, reconfirmar catálogo/ACL via TLS direto, validar Appsmith publicado e consumidores, preparar recuperação específica das migrations comerciais (reversão de segurança não equivale a reversão comercial), autorização expressa. Nenhuma execução remota autorizada.
