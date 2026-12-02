@@ -1,0 +1,629 @@
+{
+  "criterio": "Comparacao nominal com exportacao restrita a public e magika_private; ausencia fora desses schemas nao comprova ausencia remota. Nao compara definicoes, assinaturas ou escopo de trigger/policy.",
+  "counts": {
+    "TABLE": {
+      "total": 19,
+      "presentes": 5
+    },
+    "INDEX": {
+      "total": 7,
+      "presentes": 4
+    },
+    "TRIGGER": {
+      "total": 7,
+      "presentes": 0
+    },
+    "POLICY": {
+      "total": 4,
+      "presentes": 0
+    },
+    "SCHEMA": {
+      "total": 1,
+      "presentes": 0
+    }
+  },
+  "rows": [
+    {
+      "tipo": "INDEX",
+      "objeto": "integracao_autorizacao_aberta",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE UNIQUE",
+          "linha": 66
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "operacoes_criacao_grupo_whatsapp_ativa_uidx",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+          "op": "CREATE UNIQUE",
+          "linha": 86
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.operacoes_criacao_grupo_whatsapp_ativa_uidx"
+        }
+      ]
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "operacoes_criacao_grupo_whatsapp_turma_idx",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+          "op": "CREATE",
+          "linha": 83
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.operacoes_criacao_grupo_whatsapp_turma_idx"
+        }
+      ]
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "pagamentos_grupo_id_idx",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+          "op": "CREATE",
+          "linha": 28
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.pagamentos_grupo_id_idx"
+        }
+      ]
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "turmas_grupos_whatsapp_uma_ativa_por_turma_uidx",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+          "op": "CREATE UNIQUE",
+          "linha": 34
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.turmas_grupos_whatsapp_uma_ativa_por_turma_uidx"
+        }
+      ]
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "uma_compensacao_whatsapp_por_remocao",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+          "op": "CREATE UNIQUE",
+          "linha": 26
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "INDEX",
+      "objeto": "uma_mutacao_whatsapp_por_aluno_grupo",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+          "op": "CREATE UNIQUE",
+          "linha": 21
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "POLICY",
+      "objeto": "api_autorizacoes",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 202
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "POLICY",
+      "objeto": "api_execucoes",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 201
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "POLICY",
+      "objeto": "api_identidades",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 198
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "POLICY",
+      "objeto": "api_lock_identidades",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 199
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "SCHEMA",
+      "objeto": "integracao_privada",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 30
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.autorizacoes",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 54
+        },
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "ALTER",
+          "linha": 71
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.efeitos_criacao_simulada",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+          "op": "CREATE",
+          "linha": 12
+        },
+        {
+          "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+          "op": "ALTER",
+          "linha": 32
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.efeitos_mudanca_simulada",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "CREATE",
+          "linha": 100
+        },
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "ALTER",
+          "linha": 123
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.execucoes",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 45
+        },
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "ALTER",
+          "linha": 70
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.grupos_simulados",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "CREATE",
+          "linha": 19
+        },
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "ALTER",
+          "linha": 31
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.identidades",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "CREATE",
+          "linha": 40
+        },
+        {
+          "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+          "op": "ALTER",
+          "linha": 68
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.namespace_simulacao",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+          "op": "CREATE",
+          "linha": 4
+        },
+        {
+          "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+          "op": "ALTER",
+          "linha": 31
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.observacoes_criacao_simulada",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+          "op": "CREATE",
+          "linha": 381
+        },
+        {
+          "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+          "op": "ALTER",
+          "linha": 388
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.observacoes_simuladas",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "CREATE",
+          "linha": 117
+        },
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "ALTER",
+          "linha": 124
+        },
+        {
+          "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+          "op": "ALTER",
+          "linha": 2
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.participantes_simulados",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "CREATE",
+          "linha": 23
+        },
+        {
+          "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+          "op": "ALTER",
+          "linha": 32
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "integracao_privada.provisionamentos_fixture",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+          "op": "CREATE",
+          "linha": 2
+        },
+        {
+          "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+          "op": "ALTER",
+          "linha": 8
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+          "op": "ALTER",
+          "linha": 45
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.grupos_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+          "op": "ALTER",
+          "linha": 12
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.grupos_whatsapp"
+        }
+      ]
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.investigacoes_criacao_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+          "op": "CREATE",
+          "linha": 15
+        },
+        {
+          "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+          "op": "ALTER",
+          "linha": 26
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.notificacoes",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+          "op": "ALTER",
+          "linha": 2
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.notificacoes"
+        }
+      ]
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.operacoes_criacao_grupo_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+          "op": "CREATE",
+          "linha": 42
+        },
+        {
+          "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+          "op": "ALTER",
+          "linha": 90
+        },
+        {
+          "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+          "op": "ALTER",
+          "linha": 2
+        },
+        {
+          "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+          "op": "ALTER",
+          "linha": 1
+        },
+        {
+          "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+          "op": "ALTER",
+          "linha": 2
+        },
+        {
+          "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+          "op": "ALTER",
+          "linha": 5
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.operacoes_criacao_grupo_whatsapp"
+        }
+      ]
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.operacoes_grupo_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+          "op": "ALTER",
+          "linha": 2
+        },
+        {
+          "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+          "op": "ALTER",
+          "linha": 4
+        },
+        {
+          "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+          "op": "ALTER",
+          "linha": 4
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.operacoes_grupo_whatsapp"
+        }
+      ]
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.pagamentos",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+          "op": "ALTER",
+          "linha": 11
+        },
+        {
+          "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+          "op": "ALTER",
+          "linha": 21
+        }
+      ],
+      "correspondencias": [
+        {
+          "nome": "public.pagamentos"
+        }
+      ]
+    },
+    {
+      "tipo": "TABLE",
+      "objeto": "public.participantes_criacao_grupo_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "op": "CREATE",
+          "linha": 2
+        },
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "op": "ALTER",
+          "linha": 16
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "exigir_efeito_para_jid",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+          "op": "CREATE",
+          "linha": 116
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "proteger_correlacao_criacao_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+          "op": "CREATE",
+          "linha": 62
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "proteger_criacao_grupo_multipla",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+          "op": "CREATE",
+          "linha": 149
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "proteger_fases_mutacao_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+          "op": "CREATE",
+          "linha": 61
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "proteger_jid_insercao_criacao_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+          "op": "CREATE",
+          "linha": 3
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "registrar_conflito_pagamento_whatsapp",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+          "op": "CREATE",
+          "linha": 95
+        }
+      ],
+      "correspondencias": []
+    },
+    {
+      "tipo": "TRIGGER",
+      "objeto": "revalidar_jid_criacao_individual",
+      "ocorrencias": [
+        {
+          "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+          "op": "CREATE",
+          "linha": 318
+        }
+      ],
+      "correspondencias": []
+    }
+  ]
+}
