@@ -54,6 +54,20 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   run(integral,copiaIntegral)
   assert.deepEqual(snapshot(integral),snapshot(database),'Pacote integral divergiu da sequencia homologada')
   evidence.pacote.equivalenciaIntegral=true
+  // Escritas comerciais APOS commit: jamais substituir o banco ativo pelo checkpoint.
+  run(integral,readFileSync(new URL('database/tests/fixtures_concorrencia_local.sql',root),'utf8'))
+  const novas=snapshot(integral)
+  assert.notEqual(novas.data,evidence.base.data)
+  const contagens=run(integral,"SELECT count(*) FROM public.pagamentos WHERE id IN ('66666666-6666-4666-8666-666666666601','66666666-6666-4666-8666-666666666602');")
+  assert.equal(contagens,'2')
+  // Recuperacao conservadora: restaurar somente em clone, manter origem e bloquear
+  // substituicao quando o estado de dados divergir. Nao promete merge automatico.
+  assert.deepEqual(snapshot(restored),evidence.base)
+  assert.notEqual(snapshot(restored).data,novas.data)
+  assert.deepEqual(snapshot(integral),novas)
+  evidence.posCommit={escritasPreservadas:true,pagamentos:2,checkpointDivergente:true,substituicaoAutomaticaAutorizada:false}
+  console.log('OK checkpoint em clone; escritas posteriores preservadas; substituicao bloqueada')
+
   console.log('OK pacote integral: guard, rollback, restauracao e equivalencia')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')
