@@ -2,7 +2,7 @@ name: Auditoria de dependencias e testes Windows
 on:
   workflow_dispatch:
   push:
-    branches: [codex/continuidade-etapa14]
+    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1]
 permissions:
   contents: read
 jobs:

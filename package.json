@@ -4,6 +4,7 @@
   "description": "",
   "main": "src/worker.js",
   "scripts": {
+    "worker:operacional": "node src/iniciarWorkerOperacional.js",
     "conectar": "node --env-file=.env src/conectar.js",
     "grupos": "node --env-file=.env src/grupos.js",
     "worker": "node --env-file=.env src/worker.js",

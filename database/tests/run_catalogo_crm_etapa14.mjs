@@ -387,6 +387,17 @@ try {
   } else if (process.argv[2] === '--preflight-workers-base') {
     const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
     await verificarContratosWorkers(client, { modo: 'base' })
+    const {inventariarPreflight,avaliarPreflight}=await import('../admin/etapa15/inventario-preflight-pos-h1.mjs')
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
+    try {
+      const leitura=await inventariarPreflight(client)
+      assert.ok(leitura.inventario.objetos.length>0)
+      assert.ok(Array.isArray(leitura.inventario.politicas))
+      const resultado=avaliarPreflight(leitura,{migrations:[],candidatas:[],hashes:{}})
+      assert.equal(resultado.autorizado,false)
+      assert.equal(resultado.resultado,'BLOQUEADO')
+      console.log('OK inventário suplementar somente leitura na base descartável sem referência aprovada')
+    } finally {await client.query('ROLLBACK')}
     console.log('Preflight: nove contratos ausentes, como esperado na base oficial; não representa aprovação operacional.')
   } else if (['--ensaiar-workers-candidato','--ensaiar-acl-base','--concorrencia-renovacao','--concorrencia-compensacao','--concorrencia-correlacao'].includes(process.argv[2])) {
     const psql = (input,args=[]) => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,

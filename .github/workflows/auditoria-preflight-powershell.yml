@@ -1,7 +1,7 @@
 name: Validacao PowerShell preflight etapa 15
 on:
   push:
-    branches: [codex/continuidade-etapa14]
+    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1]
     paths:
       - 'database/admin/etapa15/executar-preflight.ps1'
       - 'database/admin/etapa15/testar-executar-preflight.ps1'

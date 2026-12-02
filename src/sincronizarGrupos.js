@@ -5,8 +5,10 @@
 //
 // Uso: npm run sincronizar-grupos
 
-import { createClient } from '@supabase/supabase-js'
-import { createWhatsApp } from './whatsapp.js'
+throw new Error('Ferramenta administrativa bloqueada ate homologacao e autorizacao especificas.')
+
+const { createClient } = await import('@supabase/supabase-js')
+const { createWhatsApp } = await import('./whatsapp.js')
 
 const env = process.env
 const supabaseUrl = env.SUPABASE_URL

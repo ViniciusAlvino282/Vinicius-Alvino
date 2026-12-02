@@ -11,6 +11,7 @@ test('autenticacao operacional valida JWT e vinculo antes de entregar o cliente'
   const token = encode({ alg: 'HS256', typ: 'JWT' })+'.'+encode({
     sub: usuario, role: 'authenticated', exp: Math.floor(Date.now()/1000)+3600
   })+'.Zml4dHVyZQ'
+  const renovado=token.slice(0,token.lastIndexOf('.')+1)+'cmVub3ZhZG8'
   const ambiente = {
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
     WORKER_AUTH_EMAIL: 'fixture@example.invalid',
@@ -28,11 +29,12 @@ test('autenticacao operacional valida JWT e vinculo antes de entregar o cliente'
     chamadas.push({
       path: url.pathname,
       autorizado: req.headers.authorization === 'Bearer '+token,
+      ...(req.headers.authorization === 'Bearer '+renovado && {renovado:true}),
       corpo: chunks.length ? JSON.parse(Buffer.concat(chunks)) : null
     })
     res.setHeader('content-type','application/json')
     if (url.pathname === '/auth/v1/token') {
-      res.end(JSON.stringify({access_token:token,refresh_token:'fixture',expires_in:3600,
+      res.end(JSON.stringify({access_token:url.searchParams.get('grant_type')==='refresh_token'?renovado:token,refresh_token:'fixture',expires_in:3600,
         token_type:'bearer',user:{id:usuario}}))
     } else if (url.pathname === '/auth/v1/logout') {
       res.writeHead(204).end()
@@ -55,6 +57,12 @@ test('autenticacao operacional valida JWT e vinculo antes de entregar o cliente'
         corpo:{p_worker_id:ambiente.WORKER_OPERACIONAL_ID,p_bot_id:ambiente.WORKER_BOT_ID,
           p_sessao_id:ambiente.WORKER_SESSAO_ID,p_finalidade:'notificacao'}
       })
+      const renovacao=await cliente.auth.refreshSession()
+      assert.equal(renovacao.error,null)
+      assert.equal(renovacao.data.user.id,usuario)
+      await cliente.rpc('verificar_worker_operacional',chamadas[1].corpo)
+      assert.equal(chamadas.at(-1).renovado,true)
+      assert.deepEqual(chamadas.at(-1).corpo,chamadas[1].corpo)
     } finally {
       await cliente.auth.signOut({scope:'local'})
       await cliente.auth.stopAutoRefresh()

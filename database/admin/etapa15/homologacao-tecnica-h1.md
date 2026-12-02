@@ -115,3 +115,5 @@ A confirmação múltipla faz uma primeira concessão interna para participantes
 O SHA-256 do pacote candidato final bloqueado de 43 etapas é dbb034e4ddaf55a98da92b0d5e32328e384adcb28cdd4699586d4c594b428626. A recuperação pós-uso foi homologada por restauração integral em clone e comparação de catálogo e dados. A substituição de destino real continua fora do escopo deste aceite.
 
 Históricos ambíguos continuam sem contagem presumida e bloqueiam nova mutação. Operações antigas sem titularidade operacional demonstrável continuam preservadas e inacessíveis pela ferramenta dedicada. Eventual recuperação ou atribuição nesse caso depende de evidência e autorização administrativas específicas para a operação, fora da execução em laboratório. O preflight remoto ficou preparado e sem execução.
+
+A preparação pós-H1 usa a branch codex/preparacao-implantacao-pos-h1, partindo de efc7a26e8a00aea1c788695bf69b758cb3ad0f54. Detalhes vigentes em procedimento-implantacao-seguranca.md. A preparação preserva o hash H1 e mantém NO-GO.

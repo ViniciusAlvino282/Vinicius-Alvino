@@ -4,7 +4,7 @@ SELECT o.id AS operacao_id, o.turma_id, o.status,
             THEN 'recibo_sem_inicio_comprovado'
             ELSE 'estado_sem_inicio_comprovado' END AS motivo
 FROM public.operacoes_criacao_grupo_whatsapp o
-WHERE o.execucao_integracao_id IS NULL
+WHERE (to_jsonb(o)->>'execucao_integracao_id') IS NULL
   AND o.chamada_externa_iniciada_em IS NULL
   AND (o.resultado ? 'reconciliacao' OR o.status IN ('grupo_criado','concluida'))
   AND NOT coalesce(

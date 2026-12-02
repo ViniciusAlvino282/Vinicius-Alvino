@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Client } from 'pg'
@@ -166,6 +167,19 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
 
   await concorrencia(client,connectionString,'42501')
   await concorrencia(client,connectionString,'40001',{repetivel:true})
+  await sql('BEGIN')
+  try {
+    await sql("UPDATE magika_private.usuarios_perfis SET perfil='operador' WHERE usuario_id=$1",[admin])
+    await sql("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",[adminB])
+    await sql('COMMIT')
+  } catch (erro) { await sql('ROLLBACK'); throw erro }
+  const condicional=spawnSync(process.execPath,['--test','test/concorrenciaAdministrativaEtapa14.test.js'],{
+    stdio:'inherit',timeout:35000,env:{...process.env,MAGIKA_CONCORRENCIA_DATABASE_URL:connectionString,
+      MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM',MAGIKA_FIXTURE_ADMIN_A:admin,MAGIKA_FIXTURE_ADMIN_B:adminB,
+      MAGIKA_FIXTURE_OPERADOR:operador}
+  })
+  if(condicional.error)throw condicional.error
+  assert.equal(condicional.status,0)
   console.log('RPC revisada: lock observado, SQLSTATE 42501 em READ COMMITTED e 40001 em REPEATABLE READ, alvo e auditoria preservados.')
 
   await sql(`

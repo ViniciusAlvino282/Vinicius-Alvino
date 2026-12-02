@@ -2,13 +2,17 @@
 
 ## Variante composta da H1
 
-Gerar a variante de revisão com `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1`. O manifesto referencia as 11 migrations operacionais, 25 de integração, duas propostas de isolamento e quatro candidatos de laboratório na ordem ensaiada. Conferir a referência Git e os hashes SHA-256 antes de comparar a aplicação sequencial e integral. O arquivo gerado começa com um bloqueio incondicional. [Checkpoint H1](homologacao-tecnica-h1.md)
+Gerar a variante de revisão com `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1`. O manifesto referencia as 11 migrations operacionais, 25 de integração, duas propostas de isolamento e cinco candidatos de laboratório na ordem ensaiada. Conferir a referência Git e os hashes SHA-256 antes de comparar a aplicação sequencial e integral. O arquivo gerado começa com um bloqueio incondicional. [Checkpoint H1](homologacao-tecnica-h1.md)
 
-Antes de preflight remoto, preparar a lista de papéis, ACLs, funções, dependências, consumidores e migrations esperadas para o alvo confirmado. O procedimento de preflight executa comparações somente leitura com TLS e identificação do servidor. Usar a aprovação explícita para qualquer mutação posterior. A referência definitiva e o preflight remoto efetivo permanecem pendentes.
+Antes de preflight remoto, preparar a lista de papéis, ACLs, funções, dependências, consumidores e migrations esperadas para o alvo confirmado. O procedimento de preflight executa comparações somente leitura com TLS e identificação do servidor. Usar a aprovação explícita para qualquer mutação posterior. A referência laboratorial H1 está consolidada. O preflight remoto permanece pendente de autorização.
 
 Se a criação já tiver registrado tentativas depois do COMMIT, preservar `tentativas_externas`, as operações e as evidências externas. O ensaio restaurou as definições da reserva e do marcador em clone com uma tentativa posterior ao COMMIT, mantendo o estado indeterminado e o contador. Confirmar a estratégia de recuperação para cada candidato e o inventário de consumidores antes da implantação.
 
 Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3f3db15, CI 46785099003: 13/13 modos, consolidação e quatro workflows aprovados.
+
+## Histórico de checkpoints anteriores à H1
+
+As referências abaixo registram ensaios anteriores e ficam preservadas para auditoria.
 
 ## Matriz candidata
 - anon/authenticated: sem privilégios diretos nas 30 tabelas analisadas; RPCs conforme autorização de negócio.
@@ -83,3 +87,36 @@ Antes de COMMIT: rollback transacional. Após COMMIT: suspender consumidores e e
 - Preflight local: executar-preflight.ps1 (1cf2a37), senha interativa SecureString, variáveis de processo temporárias, limpeza em finally, CA confiável obrigatória. A senha precisa ser convertida temporariamente em texto para o processo Node; não registrar ambiente nem executar em estação compartilhada. Workflow 711f223 valida sintaxe Windows PowerShell 5.1 e controles estáticos, não testa credenciais reais.
 - Na raiz da cópia atualizada do repositório, com dependências instaladas, executar: `powershell.exe -NoProfile -File .\\database\\admin\\etapa15\\executar-preflight.ps1 -CaFile "C:\\caminho\\certificado-ca.crt"`. Obter CA diretamente no painel oficial do projeto; não enviar senha ou certificado privado pelo chat. Resultado esperado autorizado=false, catalogoComparado=true, privilegiosComparados=true. Falha impede implantação; não desativar TLS nem usar pooler como substituição sem revisão.
 - Referência homologada permanece 3f3db15 até confirmação da nova CI. Portões de versão/chave publicada, consumidores externos, TLS direto e recuperação específica continuam abertos. Nenhuma mutação remota.
+
+## Procedimento vigente pós-H1
+
+**Estado anterior esperado.** Catálogo e ACL da base congelada, histórico de migrations revisado para o projeto confirmado e nove contratos candidatos ausentes na fixture base. Para o alvo real, compare as versões já aplicadas e a sequência de 11 migrations operacionais, 25 de integração, duas propostas e cinco candidatos. Divergência em qualquer evidência interrompe a preparação. A ausência de uma referência operacional revisada produz bloqueio.
+
+**Estado posterior esperado.** Contratos do SQL H1, políticas completas, papéis restritos, rotas legadas sem EXECUTE pelos papéis API e quatro identidades dedicadas. O check pós-DDL é parte do artefato bloqueado em preflight-contratos-workers.sql. O preflight de conexão, ao contrário, compara o catálogo anterior e inventaria a situação inicial em REPEATABLE READ READ ONLY. O check pós-DDL não substitui o check de destino.
+
+1. Identificar commit, manifesto, hash dos arquivos, dependências Appsmith e inventário de consumidores. Confirmar versão atualmente publicada, cron ativo, produtores de fila, consumidores Node e integrações externas. Um nome encontrado no código é candidato a consumidor, não evidência de atividade.
+2. Obter autorização específica para o preflight remoto. Preparar fora do repositório uma referência JSON revisada com migrations (lista ordenada de objetos version e name), candidatas (36 versões na ordem do manifesto) e hashes SHA-256 dos inventários fonte. Fornecer o caminho por MAGIKA_PREFLIGHT_REFERENCIA e CA confiável em CaFile. O launcher solicita a senha via SecureString. Divergências bloqueiam, inclusive quando a referência falta ou seu escopo não coincide. Esta rodada usou apenas laboratório.
+3. Antes de qualquer aplicação futura, preparar e homologar separadamente uma variante de produção com identidade, hash e controles próprios para projeto, host, banco e executor não superusuário. A variante H1 permanece bloqueada. Exigir autorização de janela, backup verificável e prova de restauração em clone.
+4. Suspender agendadores e produtores confirmados, parar novos ciclos e aguardar drenagem de chamadas externas. Preservar leases, journals e operações indeterminadas. Verificar que nenhum worker mantém a sessão do bot e que cron não executará na janela. Registrar estado da fila e checkpoint antes de prosseguir.
+5. Na variante de produção autorizada, repetir a validação de destino antes da transação, aplicar na ordem do manifesto e verificar invariantes e contratos antes do COMMIT. Em erro, lock inesperado, timeout, mudança de destino ou divergência, interromper e executar ROLLBACK. O pacote de revisão desta branch interrompe incondicionalmente.
+6. Depois do COMMIT, conferir catálogo, RLS, ACL, memberships, contratos, contagens e indeterminadas. Retomar primeiro as dependências e os produtores autorizados. Ativar um worker por vez sobre a sessão canônica, conferir o vínculo e o ciclo, depois avançar para o próximo. Retomar o cron conforme inventário e janela confirmados. Suspender novamente se um contrato, lease, autorização ou efeito divergir.
+7. Em falha pós-COMMIT, congelar novos efeitos e preservar o banco com escritas posteriores. Restaurar cópia pós-uso em clone, comparar catálogo, períodos, tentativas, indeterminadas e efeitos já produzidos. Reversão seletiva exige prova de preservação de dados. A escolha de destino e eventual corte requerem autorização própria. Operações antigas sem titular ou com histórico ambíguo continuam preservadas e bloqueadas.
+
+### Inicialização dedicada dos workers
+
+Use quatro arquivos locais fora do checkout: notificacao.env, inclusao.env, remocao.env e criacao.env. Copie os modelos em configuracao-workers e preencha em canal local seguro. Controle permissões dos arquivos pelo sistema operacional. Para cada executor use e-mail e UUID próprios. Todos usam o mesmo projeto, bot, sessão, conta e diretório canônico, com o bloqueio nativo do Baileys. Em um único host, execute npm run worker:operacional -- finalidade caminho-da-pasta. Para alternar, aguarde o encerramento completo e liberação do diretório. O launcher não carrega .env compartilhado e repassa somente as variáveis declaradas e o ambiente mínimo do sistema.
+
+### Evidências e portões
+
+O inventário do Appsmith analisou 106 ações importáveis, 32 nomes distintos de RPC e nenhum caminho lexical até os nomes revogados no catálogo congelado. O método não resolve SQL dinâmico ou overloads e precisa ser confrontado com inventário de produção autorizado. Sincronização, auditoria de participantes e envio manual permanecem bloqueados. Para eventual auditoria administrativa, exigir projeção por grupo e participante exatos, sem leitura integral de alunos e sem credencial de serviço. Validar separadamente a necessidade, as permissões e a evidência dessa ferramenta.
+
+Portões que restam para implantação: referência suplementar revisada e preflight remoto autorizado, inventário efetivo de consumidores, confirmação do Appsmith publicado, homologação da variante não superusuária de produção, provisionamento seguro de identidades, janela e backup aprovados, e autorização explícita para aplicar e retomar. Nenhum destes portões é concedido pelo manifesto.
+
+### Reprodução local
+
+- Pacote bloqueado: node database/admin/etapa15/gerar-pacote-operacional.mjs DIRETORIO_VAZIO --composicao-h1
+- Manifesto separado: node database/admin/etapa15/gerar-manifesto-liberacao.mjs ARQUIVO_NOVO COMMIT_PREPARACAO com checkout limpo.
+- Consumidores: node database/admin/etapa15/inventariar-consumidores-pos-h1.mjs CHECKOUT_APPSMITH ARQUIVO_NOVO
+- Base e inventário: node database/tests/run_catalogo_crm_etapa14.mjs --preflight-workers-base
+- Renovação condicional: node database/tests/run_catalogo_crm_etapa14.mjs --concorrencia-renovacao
+- Recuperação: node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata ARQUIVO_NOVO

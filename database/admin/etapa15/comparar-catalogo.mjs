@@ -40,11 +40,12 @@ const criterios = {
     WHERE ${schema}`,['nspname','proname','args']],
   defaults: [`SELECT nspname,pg_get_userbyid(defaclrole) owner,defaclobjtype,defaclacl::text acl
     FROM pg_default_acl JOIN pg_namespace n ON n.oid=defaclnamespace WHERE ${schema}`,['nspname','owner','defaclobjtype']],
-  policies: [`SELECT schemaname,tablename,policyname FROM pg_policies WHERE schemaname IN ('public','magika_private')`,
+  policies: [`SELECT schemaname,tablename,policyname,cmd,roles::text[] roles,qual,with_check,permissive FROM pg_policies WHERE schemaname IN ('public','magika_private')`,
     ['schemaname','tablename','policyname']]
 }
 
 function valorComparavel(campo, valor) {
+  if (campo === 'roles' && Array.isArray(valor)) return [...valor].sort()
   if (campo === 'acl') return valor === null ? null : entradasAcl(valor).sort((a,b)=>a.destino.localeCompare(b.destino))
   return typeof valor === 'string' ? valor.replaceAll('\r\n','\n').trim() : valor
 }
@@ -59,7 +60,8 @@ async function comparar(client) {
       const real = obtidos.get(id(esperado))
       obtidos.delete(id(esperado))
       if (!real) { divergencias.push([tipo,id(esperado),'ausente']); continue }
-      for (const campo of Object.keys(esperado)) {
+      const campos = tipo === 'policies' ? ['cmd','roles','qual','with_check','permissive'] : Object.keys(esperado)
+      for (const campo of campos) {
         const a = valorComparavel(campo,esperado[campo]), b = valorComparavel(campo,real[campo])
         if (JSON.stringify(a) !== JSON.stringify(b)) {
           divergencias.push([tipo,id(esperado),campo, String(esperado[campo]).slice(0,140),String(real[campo]).slice(0,140)])

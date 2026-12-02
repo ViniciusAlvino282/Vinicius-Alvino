@@ -112,6 +112,15 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
   const resultado = spawnSync(process.execPath,['database/tests/'+script+'.mjs',database,container],{stdio:'inherit',timeout:180000})
   if(resultado.error) throw resultado.error
   assert.equal(resultado.status,0,'Concorrência falhou: '+modo)
+  if(modo==='concorrencia-renovacao'){
+   executar(psql,'database/tests/fixtures_concorrencia_local.sql')
+   const condicional=spawnSync(process.execPath,['--test','test/concorrenciaRenovacaoEtapa14.test.js'],{
+    stdio:'inherit',timeout:65000,
+    env:{...process.env,MAGIKA_CONCORRENCIA_DATABASE_URL:connectionString,MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM'}
+   })
+   if(condicional.error)throw condicional.error
+   assert.equal(condicional.status,0,'Regressão condicional de renovação falhou')
+  }
   return
  }
  assert.equal(modo,'ensaiar-workers-candidato')

@@ -6,7 +6,7 @@ $script = Join-Path $PSScriptRoot 'verificar-servidor-implantacao.mjs'
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'Script preflight ausente.' }
 $ca = (Resolve-Path -LiteralPath $CaFile).Path
 if (-not (Test-Path -LiteralPath $ca -PathType Leaf)) { throw 'CA deve ser um arquivo.' }
-$names = @('MAGIKA_PROJECT_REF','MAGIKA_API_URL','MAGIKA_DB_HOST','MAGIKA_DB_PORT','MAGIKA_DB_NAME','MAGIKA_DB_USER','MAGIKA_DB_TLS_MODE','MAGIKA_DB_CA_FILE','MAGIKA_DB_PASSWORD')
+$names = @('MAGIKA_PROJECT_REF','MAGIKA_API_URL','MAGIKA_DB_HOST','MAGIKA_DB_PORT','MAGIKA_DB_NAME','MAGIKA_DB_USER','MAGIKA_DB_TLS_MODE','MAGIKA_DB_CA_FILE','MAGIKA_DB_PASSWORD','MAGIKA_PREFLIGHT_REFERENCIA')
 $old = @{}
 foreach ($name in $names) { $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $ptr = [IntPtr]::Zero

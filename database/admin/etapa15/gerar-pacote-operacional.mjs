@@ -31,7 +31,7 @@ export function gerarPacote({incluirPoliticaTentativas=false,incluirComposicaoH1
  const preflight=readFileSync(new URL('./preflight-contratos-workers.sql',import.meta.url),'utf8')
  const separador=incluirComposicaoH1?'\nSET LOCAL search_path TO DEFAULT;\n':'\n'
  const sql='BEGIN;\n'+bloqueio+'\nSET LOCAL lock_timeout = \'5s\';\nSET LOCAL statement_timeout = \'120s\';\n'+entradas.map(e=>'\n-- '+e.path+'\n'+e.corpo).join(separador)+'\nDO $check$ BEGIN IF EXISTS (SELECT 1 FROM ('+(incluirComposicaoH1?preflight.replace(/\r\n/g,'\n'):preflight).trim().replace(/;$/,'')+") AS contratos WHERE resultado <> 'OK') THEN RAISE EXCEPTION 'Contratos operacionais incompatíveis'; END IF; END $check$;\nCOMMIT;\n"
- const manifesto={status:'BLOQUEADO',referenciaHomologada:incluirComposicaoH1?null:'07baad96d527e8975782fcb52a3d6c51595a07b7',
+ const manifesto={status:'BLOQUEADO',referenciaHomologada:incluirComposicaoH1?'efc7a26e8a00aea1c788695bf69b758cb3ad0f54':'07baad96d527e8975782fcb52a3d6c51595a07b7',
   politicaTentativas:incluirComposicaoH1?'CANDIDATA_COMPOSTA_H1':incluirPoliticaTentativas?'CANDIDATA_NAO_LIBERADA':'NAO_INCLUIDA',
   migrations:entradas.map(({path,sha256})=>({path,sha256})),sha256:hash(sql)}
  if(incluirComposicaoH1)manifesto.normalizacaoEntradas='UTF-8/LF'

@@ -1,3 +1,5 @@
+import {gerarPacote} from './gerar-pacote-operacional.mjs'
+import {inventariarPreflight,avaliarPreflight} from './inventario-preflight-pos-h1.mjs'
 // Preflight autenticado, somente leitura. Nunca autoriza DDL.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -19,7 +21,7 @@ export function validarIdentidade(r){
  assert.ok(r.versao>=170000&&r.versao<180000,'Versao PostgreSQL divergente')
 
 }
-export async function consultarIdentidade(client,{compararCatalogo=false}={}){
+export async function consultarIdentidade(client,{compararCatalogo=false,referenciaOperacional}={}){
  try{
  await client.connect()
  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -29,8 +31,9 @@ export async function consultarIdentidade(client,{compararCatalogo=false}={}){
   await comparar(client)
   await compararPrivilegios(client)
  }
+ const preflight=referenciaOperacional?avaliarPreflight(await inventariarPreflight(client),referenciaOperacional):null
  await client.query('ROLLBACK')
- return r
+ return preflight?{...r,preflight}:r
  }finally{await client.end()}
 }
 export async function main(e=process.env){
@@ -38,7 +41,19 @@ const destino=validarDestinoDeclarado({projectRef:e.MAGIKA_PROJECT_REF,apiUrl:e.
 assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
 assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
 const client=new Client({host:destino.dbHost,port:destino.dbPort,database:destino.dbName,user:destino.dbUser,password:e.MAGIKA_DB_PASSWORD,ssl:{ca:readFileSync(e.MAGIKA_DB_CA_FILE,'utf8'),rejectUnauthorized:true,servername:destino.dbHost},connectionTimeoutMillis:10000,statement_timeout:15000,options:'-c default_transaction_read_only=on'})
-const r=await consultarIdentidade(client,{compararCatalogo:true})
+assert.ok(e.MAGIKA_PREFLIGHT_REFERENCIA,'Informe o inventário operacional revisado')
+const referenciaOperacional=JSON.parse(readFileSync(e.MAGIKA_PREFLIGHT_REFERENCIA,'utf8'))
+const candidatas=gerarPacote({incluirComposicaoH1:true}).manifesto.migrations.flatMap(({path})=>/\/migrations\/(\d+)_/.exec(path)?.slice(1)??[])
+assert.deepEqual(referenciaOperacional.candidatas,candidatas,'Sequência candidata diverge do manifesto H1')
+const r=await consultarIdentidade(client,{compararCatalogo:true,referenciaOperacional})
+if(r.preflight.resultado==='BLOQUEADO')process.exitCode=1
  console.log(JSON.stringify({destino,identidade:r,autorizado:false,catalogoComparado:true,privilegiosComparados:true}))
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await main()
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+ try { await main() }
+ catch(erro){
+  const codigo=typeof erro.code==='string'&&/^[A-Z0-9_]+$/.test(erro.code)?erro.code:'PREFLIGHT_FALHOU'
+  console.error(JSON.stringify({autorizado:false,resultado:'BLOQUEADO',codigo}))
+  process.exitCode=1
+ }
+}
