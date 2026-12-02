@@ -32,4 +32,10 @@ BEGIN
  RETURN teto;
 END $$;
 REVOKE ALL ON FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text) FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION public.verificar_worker_operacional(p_worker_id uuid,p_bot_id uuid,p_sessao_id uuid,p_finalidade text)
+RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path='' AS $$
+ SELECT magika_private.validar_vinculo_worker_operacional(p_worker_id,p_bot_id,p_sessao_id,p_finalidade) IS NOT NULL;
+$$;
+REVOKE ALL ON FUNCTION public.verificar_worker_operacional(uuid,uuid,uuid,text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.verificar_worker_operacional(uuid,uuid,uuid,text) TO authenticated;
 COMMIT;

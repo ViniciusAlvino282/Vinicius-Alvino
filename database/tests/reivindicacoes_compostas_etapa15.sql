@@ -133,6 +133,21 @@ BEGIN
               OR (persistido.lease_token IS NOT NULL)<>(esperado=1) THEN
               RAISE EXCEPTION 'Estado divergente após reivindicação';
             END IF;
+            IF escopo IS NULL AND esperado=1 THEN
+              SET LOCAL ROLE authenticated;
+              resposta:=public.consultar_operacao_participacao_worker(operacao,trabalhador,persistido.lease_token,
+                CASE acao WHEN 'adicionar' THEN 'inclusao' ELSE 'remocao' END);
+              IF resposta IS NULL OR NOT (resposta ? 'grupo_jid') OR resposta ? 'lease_token'
+                OR resposta ? 'aluno_id' OR (resposta ? 'telefone') IS DISTINCT FROM (acao='adicionar') THEN
+                RAISE EXCEPTION 'Projecao da participacao incorreta';
+              END IF;
+              IF public.consultar_operacao_participacao_worker(operacao,trabalhador,gen_random_uuid(),
+                CASE acao WHEN 'adicionar' THEN 'inclusao' ELSE 'remocao' END) IS NOT NULL THEN
+                RAISE EXCEPTION 'Lease invalido retornou projecao';
+              END IF;
+              RESET ROLE;
+            END IF;
+
             -- Reutilizar a mesma fixture nas duas entradas operacionais.
             IF modo='especifica' AND esperado=1 THEN
               UPDATE public.operacoes_grupo_whatsapp SET status='falha',tentativas=tentativa,worker_id=NULL,lease_token=NULL,lease_expires_at=NULL WHERE id=operacao;
@@ -172,21 +187,34 @@ BEGIN
       VALUES(aluno,'mensagem_manual','whatsapp','falha',gen_random_uuid()::text,'Fixture',tentativa,now()-interval '1 hour')
       RETURNING id INTO notificacao;
     PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',titular)::text,true);
-    SET LOCAL ROLE service_role;
+    SET LOCAL ROLE authenticated;
     SELECT n.lease_token INTO lease_notificacao FROM public.reivindicar_notificacoes(100,notificador,600) n WHERE n.notificacao_id=notificacao;
     RESET ROLE;
     IF (lease_notificacao IS NOT NULL) IS DISTINCT FROM (tentativa=4) THEN RAISE EXCEPTION 'Teto próprio de notificações foi alterado'; END IF;
     IF tentativa=4 THEN
       BEGIN
         UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id=notificador;
-        SET LOCAL ROLE service_role;
+        SET LOCAL ROLE authenticated;
         PERFORM public.iniciar_envio_notificacao(notificacao,notificador,lease_notificacao);
         RAISE EXCEPTION 'Vínculo revogado iniciou envio';
       EXCEPTION WHEN insufficient_privilege THEN NULL;
       END;
       IF (SELECT envio_iniciado_em FROM public.notificacoes WHERE id=notificacao) IS NOT NULL THEN RAISE EXCEPTION 'Recusa de notificação alterou a fila'; END IF;
-      SET LOCAL ROLE service_role;
+      SET LOCAL ROLE authenticated;
       IF public.iniciar_envio_notificacao(notificacao,notificador,lease_notificacao) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Notificador vinculado recusado'; END IF;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',gen_random_uuid())::text,true);
+      BEGIN
+        PERFORM public.marcar_notificacao_enviada(notificacao,'fixture',notificador,lease_notificacao);
+        RAISE EXCEPTION 'Outro usuario finalizou notificacao';
+      EXCEPTION WHEN insufficient_privilege THEN NULL;
+      END;
+      PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',titular)::text,true);
+      IF public.marcar_notificacao_enviada(notificacao,'fixture',notificador,gen_random_uuid()) IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'Lease incorreto finalizou notificacao';
+      END IF;
+      IF public.marcar_notificacao_enviada(notificacao,'fixture',notificador,lease_notificacao) IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'Titular nao finalizou notificacao';
+      END IF;
       RESET ROLE;
     END IF;
     IF (SELECT n.tentativas FROM public.notificacoes n WHERE n.id=notificacao)<>greatest(5,tentativa) THEN

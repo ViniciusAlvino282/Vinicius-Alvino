@@ -111,6 +111,29 @@ BEGIN
           RESET ROLE;
           IF chamada IS DISTINCT FROM 'preparado' THEN RAISE EXCEPTION 'Preparação da correlação falhou'; END IF;
         END IF;
+        IF NOT simulado THEN
+          BEGIN
+            INSERT INTO public.operacoes_criacao_grupo_whatsapp(turma_id,nome_grupo,primeiro_aluno_id,
+              primeira_matricula_id,primeiro_pagamento_id,status,resultado)
+            VALUES(turma,'Recibo ambiguo',aluno,matricula,pagamento,'falha',
+              '{"reconciliacao":{"consulta_conclusiva":false}}');
+            SET LOCAL ROLE service_role;
+            IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token) IS DISTINCT FROM false THEN
+              RAISE EXCEPTION 'Historico indeterminado permitiu iniciar chamada';
+            END IF;
+            RESET ROLE;
+            UPDATE public.operacoes_criacao_grupo_whatsapp SET status='falha',worker_id=NULL,lease_token=NULL,
+              lease_expires_at=NULL WHERE id=operacao;
+            SET LOCAL ROLE service_role;
+            SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+            IF reservado IS DISTINCT FROM 'historico_indeterminado' THEN
+              RAISE EXCEPTION 'Historico indeterminado nao bloqueou a reserva: %',reservado;
+            END IF;
+            RAISE EXCEPTION USING ERRCODE='P9012',MESSAGE='Reverter fixture de historico excepcional';
+          EXCEPTION WHEN SQLSTATE 'P9012' THEN NULL;
+          END;
+        END IF;
+
         -- A fixture de fronteira testa a negação dentro da vigência e a repetição após sucesso.
         IF simulado THEN
           SET LOCAL ROLE magika_integracao;

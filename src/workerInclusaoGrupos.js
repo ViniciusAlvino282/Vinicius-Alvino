@@ -175,37 +175,24 @@ async function validarBancoAntesDaInclusao(op) {
     return { valido: false, motivo: 'Tipo de concessão ausente ou inválido.' }
   }
 
-  const { data: grupo, error: erroGrupo } = await supabase
-    .from('grupos_whatsapp')
-    .select('id, whatsapp_group_id, ativo, autorizado, disponivel_no_whatsapp, modo_operacao')
-    .eq('id', op.grupo_id)
-    .maybeSingle()
-
-  if (erroGrupo) throw erroGrupo
+  const contexto = await rpc('consultar_operacao_participacao_worker', {
+    p_operacao_id: op.operacao_id,
+    p_worker_id: workerId,
+    p_lease_token: op.lease_token,
+    p_finalidade: 'inclusao'
+  })
   if (
-    !grupo ||
-    (op.grupo_jid && grupo.whatsapp_group_id !== op.grupo_jid) ||
-    !grupo.ativo ||
-    !grupo.autorizado ||
-    grupo.disponivel_no_whatsapp !== true ||
-    grupo.modo_operacao !== 'operacao_controlada' ||
-    !/^\d+(?:-\d+)?@g\.us$/.test(grupo.whatsapp_group_id)
+    !contexto?.grupo_disponivel ||
+    (op.grupo_jid && contexto.grupo_jid !== op.grupo_jid) ||
+    !/^\d+(?:-\d+)?@g\.us$/.test(contexto.grupo_jid)
   ) {
-    return { valido: false, motivo: 'Grupo não está autorizado para operação neste momento.' }
+    return { valido: false, motivo: 'Grupo indisponivel para operacao.' }
   }
 
-  const { data: aluno, error: erroAluno } = await supabase
-    .from('alunos')
-    .select('id, telefone')
-    .eq('id', op.aluno_id)
-    .maybeSingle()
-
-  if (erroAluno) throw erroAluno
-  if (!aluno?.telefone) {
-    return { valido: false, motivo: 'Aluno não encontrado ou sem telefone cadastrado.' }
+  if (!contexto.telefone) {
+    return { valido: false, motivo: 'Aluno sem telefone cadastrado.' }
   }
-
-  const telefone = normalizarTelefone(aluno.telefone)
+  const telefone = normalizarTelefone(contexto.telefone)
   if (!telefone) return { valido: false, motivo: 'Telefone do aluno inválido.' }
   if (op.aluno_telefone && normalizarTelefone(op.aluno_telefone) !== telefone) {
     return { valido: false, motivo: 'O telefone do aluno foi alterado após a criação da operação.' }
@@ -216,18 +203,7 @@ async function validarBancoAntesDaInclusao(op) {
       return { valido: false, motivo: 'Reinserção exige período original e não admite pagamento ou matrícula.' }
     }
 
-    const { data: periodo, error: erroPeriodo } = await supabase
-      .from('periodos_acesso')
-      .select('id, aluno_id, grupo_id, termina_em, status')
-      .eq('id', op.periodo_origem_id)
-      .eq('aluno_id', op.aluno_id)
-      .eq('grupo_id', op.grupo_id)
-      .maybeSingle()
-    if (erroPeriodo) throw erroPeriodo
-    if (
-      !periodo || !['ativo', 'agendado'].includes(periodo.status) ||
-      new Date(periodo.termina_em).getTime() <= Date.now()
-    ) {
+    if (!contexto.periodo_origem_vigente) {
       return { valido: false, motivo: 'Período original não pertence ao aluno/grupo ou não está vigente.' }
     }
   }
@@ -237,7 +213,7 @@ async function validarBancoAntesDaInclusao(op) {
     tipoConcessao: op.tipo_concessao,
     telefone,
     jid: criarJidTelefone(telefone),
-    grupoJid: grupo.whatsapp_group_id
+    grupoJid: contexto.grupo_jid
   }
 }
 async function prepararInclusao(op, jid) {

@@ -57,8 +57,12 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
    'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)',
    'public.transicionar_mutacao_whatsapp(uuid,uuid,uuid,text,text)',
    'public.reivindicar_notificacoes(integer,uuid,integer)',
-   'public.iniciar_envio_notificacao(uuid,uuid,uuid)'
+   'public.iniciar_envio_notificacao(uuid,uuid,uuid)',
+   'public.marcar_notificacao_com_falha(uuid,text,integer,uuid,uuid)',
+   'public.marcar_notificacao_enviada(uuid,text,uuid,uuid)',
+   'public.marcar_notificacao_indeterminada(uuid,text,uuid,uuid)'
   ]
+  const assinaturasNotificacao=assinaturas.slice(-5).join(',')
   const assinaturasCriacao=[
    'integracao_privada.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid,uuid,uuid)',
    'integracao_privada.reservar_criacao_grupo_whatsapp(uuid,uuid,integer,uuid,uuid)'
@@ -91,8 +95,20 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
     for(let i=0;i<antes.length;i++){
      const {ddl:original,prosecdef:eraDefiner,...contrato}=antes[i]
      const {ddl:novo,prosecdef:definer,...efetivo}=depois[i]
-     assert.deepEqual(efetivo,contrato)
-     const notificacao=/^(reivindicar_notificacoes|iniciar_envio_notificacao)\(/.test(contrato.assinatura)
+     const notificacao=assinaturasNotificacao.includes('public.'+contrato.assinatura)
+     if(notificacao){
+      const {acl:aclAnterior,...restoAnterior}=contrato
+      const {acl:aclNova,...restoNovo}=efetivo
+      assert.deepEqual(restoNovo,restoAnterior)
+      assert.notEqual(aclNova,aclAnterior)
+      const {rows:[acl]}=await client.query(`select has_function_privilege('authenticated',$1,'EXECUTE') as dedicado,
+        has_function_privilege('service_role',$1,'EXECUTE') as servico,
+        has_function_privilege('anon',$1,'EXECUTE') as anon`,['public.'+contrato.assinatura])
+      assert.deepEqual(acl,{dedicado:true,servico:false,anon:false})
+     } else {
+      assert.deepEqual(efetivo,contrato)
+     }
+
      assert.equal(definer,notificacao||eraDefiner)
      assert.notEqual(novo,original)
      assert.ok(novo.includes('limite_worker_vinculado'))
@@ -100,7 +116,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
     }
     await verificarContratosIntegracao(client)
     await auditarPapeisIntegracao(client)
-    console.log('OK candidato composto: sete definicoes, proprietarios, ACL e contratos')
+    console.log('OK candidato composto: dez definicoes, proprietarios, ACL e contratos')
     psql(ler(base+'candidata-consulta-tentativas-esgotadas.sql'))
     try {
      const antesCriacao=await capturar(assinaturasCriacao)
@@ -126,12 +142,12 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
      psql('BEGIN; DROP FUNCTION public.crm_listar_tentativas_esgotadas(integer); DROP FUNCTION magika_private.crm_listar_tentativas_esgotadas(integer); COMMIT;')
     }
    } finally {
-    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
+    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nREVOKE EXECUTE ON FUNCTION '+assinaturasNotificacao+' FROM authenticated;\nGRANT EXECUTE ON FUNCTION '+assinaturasNotificacao+' TO service_role;\nDROP FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text);\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
     await verificarReversao()
-    console.log('OK reversao das sete definicoes apos COMMIT')
+    console.log('OK reversao das dez definicoes apos COMMIT')
    }
   } finally {
-   psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
+   psql('BEGIN; DROP FUNCTION public.verificar_worker_operacional(uuid,uuid,uuid,text); DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
   }
  }
  console.log('Contratos de integração e isolamento verificados no laboratório; sem autorização de implantação.')

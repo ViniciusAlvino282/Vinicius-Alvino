@@ -75,3 +75,13 @@ O ensaio injecta cinco operações sintéticas antes de executar, em uma transa�
 A evidência permite recuperar uma tentativa por linha. Dados excepcionais com mais de um início em uma única linha exigem uma trilha que preserve esses eventos. O contador legado de reservas permanece impróprio como substituto. Nenhum histórico remoto foi consultado ou modificado.
 
 O levantamento do modo operacional encontrou duas dependências para a troca de credencial. As RPCs de reivindicação e início de notificações preservam a ACL de serviço no candidato e as três finalizações ainda dependem da combinação de worker e lease. Inclusão, remoção e criação também usam leituras PostgREST diretas na execução e recuperação. O aceite requer substituir esses acessos por projeções restritas, além de autenticar o processo com o UUID de worker cadastrado no vínculo.
+
+## Identidade operacional e histórico indeterminado
+
+O candidato exige autenticação e vínculo ativo ao reivindicar, iniciar e finalizar notificações. As cinco RPCs aceitam o papel autenticado com o vínculo correto e conferem o lease nas transições. As três finalizações conservam os critérios de fase da fila. A geração automática de notificações mantém seu contrato anterior. A regressão checou a ACL, a projeção de participação, o titular, outro usuário e lease incorreto.
+
+O processo de notificações usa SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WORKER_AUTH_EMAIL, WORKER_AUTH_PASSWORD, WORKER_OPERACIONAL_ID, WORKER_BOT_ID e WORKER_SESSAO_ID. A validação do vínculo precede o carregamento do transporte. O teste HTTP local comprovou o envio da sessão do usuário e a recusa quando o vínculo falha. Inclusão e remoção passaram a usar uma projeção vinculada à sua operação e lease. A migração de suas credenciais e os serviços de criação e recuperação seguem pendentes.
+
+O candidato mantém sem débito as linhas excepcionais sem evidência confiável e bloqueia novas reservas e chamadas externas no mesmo escopo quando há recibo ambíguo ou estado de criação incompatível com a falta de início. A fixture exercitou ambos os bloqueios com dados descartáveis. A consulta de futuro preflight está em database/admin/etapa15/preflight-historico-criacao.sql. Ela lista IDs e causas candidatas à análise, sem executar RPCs ou consultar dados remotos nesta etapa. Evidência perdida não pode ser inferida somente pelo contador legado.
+
+A variante candidata atual de 42 etapas tem SHA-256 ba30a7c185696e0db2661753b3bd9ffe775a7961c5bb11861d54478e0c5055d1. O hash anterior registra uma variante já ensaiada.

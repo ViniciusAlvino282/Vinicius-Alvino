@@ -1,5 +1,6 @@
 
 import { randomUUID } from 'node:crypto'
+import { autenticarWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { mascarar, entre, dormir } from './util.js'
 import { pathToFileURL } from 'node:url'
 import { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
@@ -17,7 +18,7 @@ const delayMin = Number.parseInt(env.ENVIO_DELAY_MIN_MS || '8000', 10)
 const delayMax = Number.parseInt(env.ENVIO_DELAY_MAX_MS || '20000', 10)
 const tetoDiario = Number.parseInt(env.ENVIO_TETO_DIARIO || '100', 10)
 
-const workerId = randomUUID()
+const workerId = mode === 'PRODUCAO' ? env.WORKER_OPERACIONAL_ID : randomUUID()
 
 const TIPOS_PERMITIDOS = new Set([
   'acesso_proximo_vencimento',
@@ -55,35 +56,6 @@ if (entradaDireta) {
 
 let supabase = null
 let wa = null
-
-if (entradaDireta && mode === 'PRODUCAO') {
-  const supabaseUrl = env.SUPABASE_URL
-  const supabaseKey = env.SUPABASE_SECRET_KEY
-
-  if (!supabaseUrl || !supabaseKey || supabaseKey === 'COLE_SUA_CHAVE_AQUI') {
-    sair('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no .env')
-  }
-
-  if (env.WORKER_CONFIRMA_PRODUCAO !== 'SIM') {
-    sair('PRODUCAO bloqueada: defina WORKER_CONFIRMA_PRODUCAO=SIM.')
-  }
-
-  const { createClient } = await import('@supabase/supabase-js')
-  const { createWhatsApp } = await import('./whatsapp.js')
-  supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  })
-
-  wa = createWhatsApp({
-    onLoggedOut: () => {
-      console.error('Worker encerrado: reautentique o WhatsApp.')
-      process.exit(1)
-    }
-  })
-}
 
 let encerrando = false
 let acordar = null
@@ -402,6 +374,21 @@ async function main() {
     process.exit(0)
   }
 
+  if (env.WORKER_CONFIRMA_PRODUCAO !== 'SIM') {
+    sair('PRODUCAO bloqueada: defina WORKER_CONFIRMA_PRODUCAO=SIM.')
+  }
+  supabase = await autenticarWorkerOperacional(env, 'notificacao')
+  if (encerrando) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return
+  }
+  const { createWhatsApp } = await import('./whatsapp.js')
+  wa = createWhatsApp({
+    onLoggedOut: () => {
+      console.error('Worker encerrado: reautentique o WhatsApp.')
+      process.exit(1)
+    }
+  })
   wa.start()
 
   // Aguarda a primeira conexao sem bloquear o encerramento.

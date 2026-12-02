@@ -117,93 +117,28 @@ async function confirmarRemocao(op, resultado) {
 }
 
 async function validarBancoAntesDaRemocao(op) {
-  const { data: grupo, error: erroGrupo } = await supabase
-    .from('grupos_whatsapp')
-    .select(`
-      id,
-      whatsapp_group_id,
-      ativo,
-      autorizado,
-      disponivel_no_whatsapp,
-      modo_operacao
-    `)
-    .eq('id', op.grupo_id)
-    .maybeSingle()
-
-  if (erroGrupo) throw erroGrupo
-
+  const contexto = await rpc('consultar_operacao_participacao_worker', {
+    p_operacao_id: op.operacao_id,
+    p_worker_id: workerId,
+    p_lease_token: op.lease_token,
+    p_finalidade: 'remocao'
+  })
   if (
-    !grupo ||
-    grupo.whatsapp_group_id !== op.grupo_jid ||
-    !/^\d+(?:-\d+)?@g\.us$/.test(grupo.whatsapp_group_id) ||
-    !grupo.ativo ||
-    !grupo.autorizado ||
-    grupo.disponivel_no_whatsapp !== true ||
-    grupo.modo_operacao !== 'operacao_controlada'
+    !contexto?.grupo_disponivel ||
+    contexto.grupo_jid !== op.grupo_jid ||
+    !/^\d+(?:-\d+)?@g\.us$/.test(contexto.grupo_jid)
   ) {
-    return {
-      valido: false,
-      motivo: 'Grupo não está autorizado para operação neste momento.'
-    }
+    return { valido: false, motivo: 'Grupo indisponivel para operacao.' }
   }
-
-  const { data: participacao, error: erroParticipacao } = await supabase
-    .from('participacoes_grupo')
-    .select('id, status, created_at')
-    .eq('aluno_id', op.aluno_id)
-    .eq('grupo_id', op.grupo_id)
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (erroParticipacao) throw erroParticipacao
-
-  if (!participacao || participacao.status !== 'remocao_pendente') {
-    return {
-      valido: false,
-      motivo: 'Participação não está mais aguardando remoção.'
-    }
+  if (contexto.remocao_pendente !== true) {
+    return { valido: false, motivo: 'Participacao nao aguarda remocao.' }
   }
-
-  const { data: acessos, error: erroAcessos } = await supabase
-    .from('periodos_acesso')
-    .select('id')
-    .eq('aluno_id', op.aluno_id)
-    .eq('grupo_id', op.grupo_id)
-    .in('status', ['ativo', 'agendado'])
-    .gt('termina_em', new Date().toISOString())
-    .limit(1)
-
-  if (erroAcessos) throw erroAcessos
-
-  if (acessos?.length) {
-    return {
-      valido: false,
-      motivo: 'O aluno possui acesso vigente. Remoção bloqueada.'
-    }
+  if (contexto.acesso_vigente) {
+    return { valido: false, motivo: 'O aluno possui acesso vigente.' }
   }
-
-  // Uma nova concessão pendente, em execução ou indeterminada bloqueia
-  // a remoção até que a inclusão seja concluída ou reconciliada.
-  const { data: concessoes, error: erroConcessoes } = await supabase
-    .from('operacoes_grupo_whatsapp')
-    .select('id, status, tipo_concessao')
-    .eq('aluno_id', op.aluno_id)
-    .eq('grupo_id', op.grupo_id)
-    .eq('acao', 'adicionar')
-    .in('status', ['pendente', 'processando', 'falha', 'indeterminada'])
-    .limit(1)
-
-  if (erroConcessoes) throw erroConcessoes
-
-  if (concessoes?.length) {
-    return {
-      valido: false,
-      motivo: 'Existe uma concessão nova pendente, em processamento ou indeterminada. Remoção bloqueada até a reconciliação.'
-    }
+  if (contexto.concessao_pendente) {
+    return { valido: false, motivo: 'Existe uma concessao pendente de conclusao ou reconciliacao.' }
   }
-
   return { valido: true }
 }
 

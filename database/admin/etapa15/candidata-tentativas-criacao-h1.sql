@@ -54,7 +54,10 @@ BEGIN
    AND o.lease_expires_at>pg_catalog.clock_timestamp() AND o.chamada_externa_iniciada_em IS NULL
    AND (p_execucao_id IS NULL OR o.ambiente_criacao='INTEGRACAO')
    AND (SELECT coalesce(sum(h.tentativas_externas),0) FROM public.operacoes_criacao_grupo_whatsapp h
-        WHERE h.turma_id=turma AND h.execucao_integracao_id IS NOT DISTINCT FROM p_execucao_id)<teto;
+        WHERE h.turma_id=turma AND h.execucao_integracao_id IS NOT DISTINCT FROM p_execucao_id)<teto
+   AND NOT EXISTS (SELECT 1 FROM public.operacoes_criacao_grupo_whatsapp h
+        WHERE h.turma_id=turma AND h.execucao_integracao_id IS NOT DISTINCT FROM p_execucao_id
+          AND h.tentativas_externas=0 AND (h.resultado ? 'reconciliacao' OR h.status IN ('grupo_criado','concluida')));
  -- Uma repetição nunca autoriza outra chamada externa.
  RETURN FOUND;
 END $function$;
@@ -191,6 +194,15 @@ begin
     return query select
       'aguardando_aluno'::text, null::uuid, null::uuid, null::timestamptz,
       null::uuid, null::uuid, null::uuid, null::text, v_nome, null::text;
+    return;
+  end if;
+
+  -- Ha sinal de trabalho externo sem evidencia suficiente para debitar uma tentativa.
+  if exists (select 1 from public.operacoes_criacao_grupo_whatsapp h
+    where h.turma_id=p_turma_id and h.execucao_integracao_id is not distinct from p_execucao_id
+      and h.tentativas_externas=0 and (h.resultado ? 'reconciliacao' or h.status in ('grupo_criado','concluida'))) then
+    return query select 'historico_indeterminado'::text,null::uuid,null::uuid,null::timestamptz,
+      null::uuid,null::uuid,null::uuid,null::text,v_nome,null::text;
     return;
   end if;
 

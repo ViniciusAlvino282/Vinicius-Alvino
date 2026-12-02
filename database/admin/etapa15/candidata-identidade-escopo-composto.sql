@@ -58,6 +58,91 @@ BEGIN
   RETURN FOUND;
 END $function$;
 
+CREATE OR REPLACE FUNCTION public.marcar_notificacao_com_falha(p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer DEFAULT 300, p_worker_id uuid DEFAULT NULL::uuid, p_lease_token uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+declare v_atualizadas integer;
+begin
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'notificacao');
+  if p_aguardar_segundos is null or p_aguardar_segundos<0 or p_aguardar_segundos>86400 then
+    raise exception 'Intervalo de nova tentativa deve estar entre 0 e 86400 segundos.';
+  end if;
+  update public.notificacoes
+     set status='falha',
+         ultimo_erro=left(coalesce(nullif(p_erro,''),'Falha sem detalhe informado.'),2000),
+         agendada_para=pg_catalog.now()+(p_aguardar_segundos*interval '1 second'),
+         worker_id=null,lease_token=null,lease_expires_at=null,
+         envio_iniciado_em=null,updated_at=pg_catalog.now()
+   where execucao_integracao_id is null and id=p_notificacao_id and status='processando'
+     and worker_id=p_worker_id and lease_token=p_lease_token
+     and p_worker_id is not null and p_lease_token is not null
+     and envio_iniciado_em is null;
+  get diagnostics v_atualizadas=row_count;
+  return v_atualizadas=1;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.marcar_notificacao_enviada(p_notificacao_id uuid, p_id_externo text, p_worker_id uuid DEFAULT NULL::uuid, p_lease_token uuid DEFAULT NULL::uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+declare
+  v_id_externo text;
+  v_atualizadas integer;
+begin
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'notificacao');
+  v_id_externo:=nullif(pg_catalog.btrim(p_id_externo),'');
+  if v_id_externo is null then
+    raise exception 'Identificador externo do envio e obrigatorio.';
+  end if;
+  update public.notificacoes
+     set status='enviada',enviada_em=pg_catalog.now(),id_externo=v_id_externo,
+         ultimo_erro=null,worker_id=null,lease_token=null,lease_expires_at=null,
+         updated_at=pg_catalog.now()
+   where execucao_integracao_id is null and id=p_notificacao_id and status='processando'
+     and worker_id=p_worker_id and lease_token=p_lease_token
+     and p_worker_id is not null and p_lease_token is not null
+     and envio_iniciado_em is not null;
+  get diagnostics v_atualizadas=row_count;
+  return v_atualizadas=1;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.marcar_notificacao_indeterminada(p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+declare v_atualizadas integer;
+begin
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,'notificacao');
+  update public.notificacoes
+     set status='resultado_indeterminado',
+         ultimo_erro=left(coalesce(nullif(p_erro,''),'Resultado indeterminado; verificar antes de reenviar.'),2000),
+         worker_id=null,lease_token=null,lease_expires_at=null,updated_at=pg_catalog.now()
+   where execucao_integracao_id is null and id=p_notificacao_id and status='processando'
+     and worker_id=p_worker_id and lease_token=p_lease_token
+     and p_worker_id is not null and p_lease_token is not null
+     and envio_iniciado_em is not null;
+  get diagnostics v_atualizadas=row_count;
+  return v_atualizadas=1;
+end;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.reivindicar_notificacoes(integer,uuid,integer),
+  public.iniciar_envio_notificacao(uuid,uuid,uuid),
+  public.marcar_notificacao_com_falha(uuid,text,integer,uuid,uuid),
+  public.marcar_notificacao_enviada(uuid,text,uuid,uuid),
+  public.marcar_notificacao_indeterminada(uuid,text,uuid,uuid)
+FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.reivindicar_notificacoes(integer,uuid,integer),
+  public.iniciar_envio_notificacao(uuid,uuid,uuid),
+  public.marcar_notificacao_com_falha(uuid,text,integer,uuid,uuid),
+  public.marcar_notificacao_enviada(uuid,text,uuid,uuid),
+  public.marcar_notificacao_indeterminada(uuid,text,uuid,uuid)
+TO authenticated;
+
+
 CREATE OR REPLACE FUNCTION integracao_privada.reivindicar_inclusao_especifica(p_worker_id uuid, p_operacao_id uuid, p_lease_segundos integer, p_execucao_id uuid, p_identidade uuid)
  RETURNS TABLE(operacao_id uuid, lease_token uuid, lease_expires_at timestamp with time zone, pagamento_id uuid, matricula_id uuid, aluno_id uuid, aluno_telefone text, grupo_id uuid, grupo_jid text, comprado_em timestamp with time zone, duracao_dias integer, turma_inicio_em timestamp with time zone, fuso_horario text, tipo_concessao text, periodo_origem_id uuid, periodo_base_id uuid)
  LANGUAGE plpgsql
@@ -543,4 +628,47 @@ begin
   join public.grupos_whatsapp g on g.id = a.grupo_id;
 end;
 $function$;
+CREATE FUNCTION public.consultar_operacao_participacao_worker(p_operacao_id uuid,p_worker_id uuid,p_lease_token uuid,p_finalidade text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE contexto jsonb;
+BEGIN
+  IF p_finalidade IS NULL OR p_finalidade NOT IN ('inclusao','remocao') THEN
+    RAISE EXCEPTION 'Finalidade operacional indisponivel' USING ERRCODE='42501';
+  END IF;
+  PERFORM magika_private.limite_worker_vinculado(p_worker_id,p_finalidade);
+  SELECT jsonb_build_object(
+    'grupo_jid',g.whatsapp_group_id,
+    'grupo_disponivel',g.ativo AND g.autorizado AND g.disponivel_no_whatsapp AND g.modo_operacao='operacao_controlada'
+  ) || CASE WHEN p_finalidade='inclusao' THEN jsonb_build_object(
+    'telefone',a.telefone,
+    'periodo_origem_vigente',exists(
+      SELECT 1 FROM public.periodos_acesso p
+      WHERE p.id=o.periodo_origem_id AND p.aluno_id=o.aluno_id AND p.grupo_id=o.grupo_id
+        AND p.execucao_integracao_id IS NULL AND p.status IN ('ativo','agendado')
+        AND p.termina_em>clock_timestamp())
+  ) ELSE jsonb_build_object(
+    'remocao_pendente',(
+      SELECT p.status='remocao_pendente' FROM public.participacoes_grupo p
+      WHERE p.aluno_id=o.aluno_id AND p.grupo_id=o.grupo_id AND p.execucao_integracao_id IS NULL
+      ORDER BY p.created_at DESC,p.id DESC LIMIT 1),
+    'acesso_vigente',exists(
+      SELECT 1 FROM public.periodos_acesso p
+      WHERE p.aluno_id=o.aluno_id AND p.grupo_id=o.grupo_id AND p.execucao_integracao_id IS NULL
+        AND p.status IN ('ativo','agendado') AND p.termina_em>clock_timestamp()),
+    'concessao_pendente',exists(
+      SELECT 1 FROM public.operacoes_grupo_whatsapp c
+      WHERE c.aluno_id=o.aluno_id AND c.grupo_id=o.grupo_id AND c.execucao_integracao_id IS NULL
+        AND c.acao='adicionar' AND c.status IN ('pendente','processando','falha','indeterminada'))
+  ) END INTO contexto
+  FROM public.operacoes_grupo_whatsapp o
+  JOIN public.grupos_whatsapp g ON g.id=o.grupo_id AND g.execucao_integracao_id IS NULL
+  JOIN public.alunos a ON a.id=o.aluno_id AND a.execucao_integracao_id IS NULL
+  WHERE o.id=p_operacao_id AND o.worker_id=p_worker_id AND o.lease_token=p_lease_token
+    AND o.execucao_integracao_id IS NULL AND o.status='processando' AND o.lease_expires_at>clock_timestamp()
+    AND o.acao=CASE p_finalidade WHEN 'inclusao' THEN 'adicionar' ELSE 'remover' END;
+  RETURN contexto;
+END $$;
+REVOKE ALL ON FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.consultar_operacao_participacao_worker(uuid,uuid,uuid,text) TO authenticated,service_role;
+
 COMMIT;

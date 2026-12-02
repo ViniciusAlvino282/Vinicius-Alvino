@@ -152,7 +152,7 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
    throw erro
   }
  } finally {
-  psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
+  psql('BEGIN; DROP FUNCTION public.verificar_worker_operacional(uuid,uuid,uuid,text); DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
  }
  await concorrenciaCriacao(client,connectionString)
  console.log('Ensaio candidato concluído; não representa autorização de implantação.')
