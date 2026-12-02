@@ -381,6 +381,8 @@ try {
     await verificarContratosWorkers(client,{modo:'candidato'})
     await homologarContratos(client,connectionString,psql,{executorAplicado:true,tabelasAdicionais:['public.participantes_criacao_grupo_whatsapp','public.investigacoes_criacao_whatsapp']})
     await verificarContratosWorkers(client,{modo:'candidato'})
+    const {homologarRpcAppsmith}=await import('./autorizacao_appsmith_etapa15.mjs')
+    await homologarRpcAppsmith(client,process.argv[3])
     console.log('OK composicao pacote operacional, seguranca e contratos CRM')
   } else if (process.argv[2] === '--preflight-workers-base') {
     const { verificarContratosWorkers } = await import('./contratos_workers_etapa15.mjs')
