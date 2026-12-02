@@ -1,0 +1,161 @@
+{
+  "ref": "1485312e26bf902175fe77558884b8c3016f5118",
+  "rows": [
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Listar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_notificacoes_configuradas",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_MinhasSessoes/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_minhas_sessoes",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Prefs/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_preferencias_pessoais",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_PrefsSalvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_preferencias_pessoais",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Preview/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_previsualizar_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartDecidir/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_decidir_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartListar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_solicitacoes_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartSolicitar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_solicitar_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_configuracao_notificacao",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_SalvarGerais/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_UsuarioAlterar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_usuario_acesso",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Usuarios/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_usuarios_acesso",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    }
+  ]
+}
