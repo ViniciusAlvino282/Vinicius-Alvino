@@ -1,0 +1,264 @@
+{
+  "criterio": "Referencias lexicais qualificadas, incluindo corpos de rotinas; nao equivale a pg_depend nem prova ordem de execucao.",
+  "rows": [
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "refs": [
+        "public.alunos",
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_criacao_grupo_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.cursos",
+        "public.grupos_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.marcar_indeterminada_criacao_grupo_whatsapp",
+        "public.marcar_inicio_criacao_grupo_whatsapp",
+        "public.matriculas",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.reconciliar_criacao_grupo_whatsapp",
+        "public.registrar_grupo_criado_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp",
+        "public.validar_primeiro_aluno_criacao_grupo_whatsapp"
+      ],
+      "creates": [
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.validar_primeiro_aluno_criacao_grupo_whatsapp",
+        "public.marcar_inicio_criacao_grupo_whatsapp",
+        "public.registrar_grupo_criado_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.marcar_indeterminada_criacao_grupo_whatsapp",
+        "public.confirmar_criacao_grupo_whatsapp",
+        "public.reconciliar_criacao_grupo_whatsapp",
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_inclusao_grupo_whatsapp"
+      ],
+      "referenciasExternas": [
+        "public.alunos",
+        "public.cursos",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "refs": [
+        "public.alunos",
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.reconciliar_inclusao_grupo_whatsapp",
+        "public.reconciliar_operacao_grupo_whatsapp",
+        "public.registrar_renovacao_acesso",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ],
+      "creates": [
+        "public.registrar_renovacao_acesso",
+        "public.ativar_matricula_apos_pagamento",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.reconciliar_operacao_grupo_whatsapp",
+        "public.reconciliar_inclusao_grupo_whatsapp"
+      ],
+      "referenciasExternas": [
+        "public.alunos",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "refs": [
+        "public.marcar_inicio_criacao_grupo_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp"
+      ],
+      "creates": [
+        "public.marcar_inicio_criacao_grupo_whatsapp"
+      ],
+      "referenciasExternas": [
+        "public.operacoes_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "refs": [
+        "public.alunos",
+        "public.confirmar_criacao_grupo_whatsapp_multipla",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.grupos_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.matriculas",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.produtos",
+        "public.proteger_criacao_grupo_multipla",
+        "public.reconciliar_criacao_grupo_whatsapp_multipla",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp_multipla",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ],
+      "creates": [
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.reservar_criacao_grupo_whatsapp_multipla",
+        "public.proteger_criacao_grupo_multipla",
+        "public.confirmar_criacao_grupo_whatsapp_multipla",
+        "public.reconciliar_criacao_grupo_whatsapp_multipla"
+      ],
+      "referenciasExternas": [
+        "public.alunos",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.matriculas",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.produtos",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "refs": [
+        "public.alunos",
+        "public.ativar_matricula_apos_pagamento",
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ],
+      "creates": [
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.ativar_matricula_apos_pagamento",
+        "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+        "public.confirmar_inclusao_grupo_whatsapp"
+      ],
+      "referenciasExternas": [
+        "public.alunos",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "refs": [
+        "public.alunos",
+        "public.cursos",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.grupos_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.matriculas",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.produtos",
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp_multipla",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ],
+      "creates": [
+        "public.reservar_criacao_grupo_whatsapp",
+        "public.reservar_criacao_grupo_whatsapp_multipla"
+      ],
+      "referenciasExternas": [
+        "public.alunos",
+        "public.cursos",
+        "public.elegiveis_criacao_grupo_multipla",
+        "public.grupos_whatsapp",
+        "public.marcar_falha_criacao_grupo_whatsapp",
+        "public.matriculas",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.produtos",
+        "public.turmas",
+        "public.turmas_grupos_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "refs": [
+        "public.confirmar_inclusao_grupo_whatsapp",
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.turmas"
+      ],
+      "creates": [
+        "public.confirmar_inclusao_grupo_whatsapp"
+      ],
+      "referenciasExternas": [
+        "public.fuso_renovacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.matriculas",
+        "public.operacoes_grupo_whatsapp",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.produtos",
+        "public.turmas"
+      ]
+    }
+  ]
+}
