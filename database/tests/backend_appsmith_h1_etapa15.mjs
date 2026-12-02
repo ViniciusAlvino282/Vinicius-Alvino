@@ -1,3 +1,4 @@
+import { homologarReinicioNotificacao } from './reinicio_worker_notificacao_etapa15.mjs'
 import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from '../../src/autenticacaoWorkerOperacional.js'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -140,6 +141,7 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
      assert.equal(livre.error,null)
      assert.deepEqual(livre.data,finalidade==='criacao'?null:[])
     }
+    if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
     psql(`UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id='${worker}';`)
     assert.equal((await dedicado.rpc(nome,args)).error?.code,'42501')
    } finally { await encerrarClienteWorkerOperacional(cliente) }

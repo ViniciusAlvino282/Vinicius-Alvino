@@ -113,12 +113,13 @@ assert.equal(publicado.status,200,'Falha ao publicar a cópia descartável no ru
 const r=await pedir('/api/v1/actions?applicationId='+id)
 assert.equal(r.status,200)
 const acoes=(await r.json()).data
+const executadas=new Set()
 async function executar(nome,bindings,statusEsperado){
  const acao=acoes.find(x=>x.name===nome)
  assert.ok(acao,'Ação ausente: '+nome)
  assert.equal(acao.datasource.datasourceConfiguration.url,backend.url,'Origem divergente na ação '+nome)
  const partes=Object.entries(bindings).map(([chave,valor],i)=>({chave,valor,id:'k'+i}))
- const paramProperties=Object.fromEntries(partes.map(p=>[p.id,{datatype:'string'}]))
+ const paramProperties=Object.fromEntries(partes.map(p=>[p.id,{datatype:p.chave.startsWith('JSON.stringify({')?'object':'string'}]))
  const parameterMap=Object.fromEntries(partes.map(p=>[p.chave,p.id]))
  const body=new FormData()
  body.append('executeActionDTO',JSON.stringify({actionId:acao.id,viewMode:true,paramProperties}))
@@ -127,10 +128,11 @@ async function executar(nome,bindings,statusEsperado){
  const resposta=await pedir('/api/v1/actions/execute',{method:'POST',body})
  assert.equal(resposta.status,200,'Executor Appsmith recusou ação '+nome)
  const resultado=(await resposta.json()).data
- const retorno=typeof resultado.body==='string'?JSON.parse(resultado.body):resultado.body
+ const retorno=typeof resultado.body==='string' && !(nome==='Q_Config_Preview' && Number.parseInt(resultado.statusCode)===200)?JSON.parse(resultado.body):resultado.body
  const codigo=typeof retorno?.code==='string'&&/^[A-Z0-9]{5,12}$/.test(retorno.code)?' ('+retorno.code+')':''
  const restricao=typeof retorno?.message==='string'?retorno.message.match(/constraint "([a-z0-9_]+)"/)?.[1]:null
  assert.equal(Number.parseInt(resultado.statusCode),statusEsperado,'Resposta do backend da ação '+nome+codigo+(restricao?' '+restricao:''))
+ executadas.add(nome)
  return retorno
 }
 
@@ -210,6 +212,39 @@ for (const [nome,campos] of [
 await porPerfil('Q_Config_AuditoriaAcessos',operadorToken,{},403)
 assert.ok(Array.isArray(await porPerfil('Q_Config_AuditoriaAcessos',adminToken,{},200)))
 
+const modelo=await porPerfil('Q_Config_Salvar',operadorToken,{
+ 'JSON.stringify({p_bot_id:this.params.botId,p_tipo:this.params.tipo,p_mensagem:this.params.mensagem,p_antecedencia:this.params.antecedencia})':
+   JSON.stringify({p_bot_id:botFixture,p_tipo:'acesso_proximo_vencimento',p_mensagem:'Ola {nome_aluno}',p_antecedencia:3})
+},200)
+assert.match(modelo.id,/^[a-f0-9-]{36}$/)
+const ativar={
+ 'JSON.stringify({p_configuracao_id:this.params.configId,p_ativo:this.params.ativo})':
+   JSON.stringify({p_configuracao_id:modelo.id,p_ativo:false})
+}
+await porPerfil('Q_Config_Ativar',operadorToken,ativar,403)
+assert.equal((await porPerfil('Q_Config_Ativar',adminToken,ativar,200)).ativo,false)
+for(const token of [adminToken,operadorToken]) {
+ assert.ok((await porPerfil('Q_Config_Bots',token,{},200)).some(b=>b.id===botFixture))
+ assert.ok(await porPerfil('Q_Config_BotDetalhe',token,contextoBot,200))
+ assert.ok(await porPerfil('Q_Config_Gerais',token,{},200))
+ assert.ok(Array.isArray(await porPerfil('Q_Config_MinhasSessoes',token,{},200)))
+ assert.equal((await porPerfil('Q_Config_Prefs',token,{},200)).tema,'escuro')
+ assert.ok((await porPerfil('Q_Config_Listar',token,contextoBot,200)).some(c=>c.id===modelo.id))
+ assert.ok(Array.isArray(await porPerfil('Q_Config_Historico',token,{
+   'JSON.stringify({p_configuracao_id:this.params.configId,p_limite:20})':
+     JSON.stringify({p_configuracao_id:modelo.id,p_limite:20})
+ },200)))
+ assert.ok(await porPerfil('Q_Config_Preview',token,{
+   'JSON.stringify({p_mensagem:this.params.mensagem,p_variaveis:this.params.variaveis||{}})':
+     JSON.stringify({p_mensagem:'Ola {nome_aluno}',p_variaveis:{nome_aluno:'Aluno fixture'}})
+ },200))
+}
+await porPerfil('Q_Config_Auditoria',operadorToken,{},403)
+assert.ok(Array.isArray(await porPerfil('Q_Config_Auditoria',adminToken,{},200)))
+const gerais={'this.params.nome':'Magika H1 fixture','this.params.tema':'claro'}
+await porPerfil('Q_Config_SalvarGerais',operadorToken,gerais,403)
+assert.equal((await porPerfil('Q_Config_SalvarGerais',adminToken,gerais,200)).nome,gerais['this.params.nome'])
+
 const alterarUsuario={
  'this.params.usuarioId':usuarios.operador,'JSON.stringify(this.params.perfil)':'operador',
  'this.params.ativo':'false','JSON.stringify(this.params.justificativa)':'Desativacao sintetica H1'
@@ -217,4 +252,6 @@ const alterarUsuario={
 await porPerfil('Q_Config_UsuarioAlterar',operadorToken,alterarUsuario,403)
 assert.ok(await porPerfil('Q_Config_UsuarioAlterar',adminToken,alterarUsuario,200))
 await porPerfil('Q_Painel_Snapshot',operadorToken,{},403)
-console.log('OK acoes do Appsmith: sessoes, preferencias, parametros, auditoria e revogacao do acesso CRM')
+const configuracoes=acoes.map(a=>a.name).filter(nome=>nome.startsWith('Q_Config_')).sort()
+assert.deepEqual([...executadas].filter(nome=>nome.startsWith('Q_Config_')).sort(),configuracoes)
+console.log('OK '+configuracoes.length+' acoes de configuracao do Appsmith: permissoes e respostas REST no runtime')
