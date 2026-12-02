@@ -1,0 +1,27 @@
+[
+  {
+    "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+    "digest": "4de1650165eccb92e496a1aebe5d8eea",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+    "digest": "241d6d49833b0ae7c5539d477a6b4de6",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+    "digest": "33076a9740ce9a37763e573456f322e4",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+    "digest": "a747afd3d62347524a708720a7dca07b",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+    "digest": "4ca1f9106ca78cb35e2ea208a46c2119",
+    "matches": []
+  }
+]
