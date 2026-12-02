@@ -29,7 +29,9 @@ export async function homologarRpcAppsmith(client, output) {
   const {rows:[c]}=await sql("insert into public.configuracoes_notificacoes(bot_id,tipo_notificacao,mensagem) values ($1,'mensagem_manual','Fixture RPC') returning id",[b.id])
   const {rows:[course]}=await sql("insert into public.cursos(nome,formato) values ('Curso fixture RPC','turma') returning id")
   const {rows:[req]}=await sql("insert into magika_private.solicitacoes_reinicio_bot(bot_id,solicitante_id,justificativa) values ($1,$2,'Fixture reinicio admin') returning id",[b.id,admin])
-  const {rows:[reqOp]}=await sql("insert into magika_private.solicitacoes_reinicio_bot(bot_id,solicitante_id,justificativa) values ($1,$2,'Fixture reinicio operador') returning id",[b.id,operator])
+  const {rows:[b2]}=await sql("insert into public.bots(nome) values ('Bot fixture reinicio operador') returning id")
+  const {rows:[b3]}=await sql("insert into public.bots(nome) values ('Bot fixture nova solicitacao') returning id")
+  const {rows:[reqOp]}=await sql("insert into magika_private.solicitacoes_reinicio_bot(bot_id,solicitante_id,justificativa) values ($1,$2,'Fixture reinicio operador') returning id",[b2.id,operator])
   await sql("insert into auth.sessions(id,user_id,created_at,updated_at,aal) values (gen_random_uuid(),$1,now(),now(),'aal2'),(gen_random_uuid(),$2,now(),now(),'aal1')",[admin,operator])
   const bot=q(b.id)+'::uuid',cfg=q(c.id)+'::uuid',curso=q(course.id)+'::uuid',request=q(req.id)+'::uuid'
   const payload=q(JSON.stringify({nome:'Curso fixture novo RPC',formato:'turma'}))
@@ -64,7 +66,7 @@ export async function homologarRpcAppsmith(client, output) {
    crm_previsualizar_modelo_mensagem:"'Ola {nome_aluno}','{\"nome_aluno\":\"Fixture\"}'::jsonb",
    crm_salvar_configuracao_notificacao:bot+",'mensagem_manual','Fixture atualizada',8",
    crm_salvar_preferencias_pessoais:"'escuro','grande'",
-   crm_solicitar_reinicio_bot:bot+",'Fixture solicitacao RPC'"
+   crm_solicitar_reinicio_bot:q(b3.id)+'::uuid'+",'Fixture solicitacao RPC'"
   }
   assert.equal(Object.keys(args).length,31)
   for(const rpc of inventory.rpc) {
