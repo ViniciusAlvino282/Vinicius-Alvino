@@ -119,6 +119,16 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
   executar(psql,'database/tests/'+nome+'.sql')
  }
  executar(psql,'database/tests/politica_tentativas_bot_etapa15.sql')
+ // Cada psql usa conexao independente. Aplicacao estatica com COMMIT, teste funcional
+ // em transacao propria e reversao em outra conexao, sem alterar a suite legada.
+ const politica='database/admin/etapa15/candidata-limite-tentativas-'
+ executar(psql,politica+'aplicar.sql')
+ try {
+  executar(psql,'database/tests/politica_tentativas_estatica_etapa15.sql')
+ } finally {
+  executar(psql,politica+'reverter.sql')
+ }
+
  await concorrenciaCriacao(client,connectionString)
  console.log('Ensaio candidato concluído; não representa autorização de implantação.')
 }
