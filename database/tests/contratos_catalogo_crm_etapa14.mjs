@@ -79,11 +79,25 @@ async function praticarAcl(client, tabelasAdicionais) {
     )
     assert.equal(extra?.relkind,'r')
     for (const role of ['anon','authenticated','service_role']) {
-      const {rows:[acl]} = await client.query(
-        "SELECT has_table_privilege($1,$2,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN') AS acesso",
-        [role,tabela],
-      )
-      assert.equal(acl.acesso,false)
+      for (const direito of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']) {
+        const {rows:[acl]} = await client.query(
+          "SELECT has_table_privilege($1,$2,$3) AS acesso",
+          [role,tabela,direito],
+        )
+        const esperado=role==='service_role' && tabela==='public.investigacoes_criacao_whatsapp' && direito==='SELECT'
+        assert.equal(acl.acesso,esperado,role+' '+tabela+' '+direito)
+      }
+      const {rows:colunas}=await client.query(
+        "SELECT attname FROM pg_attribute WHERE attrelid=to_regclass($1) AND attnum>0 AND NOT attisdropped ORDER BY attname",[tabela])
+      for(const {attname} of colunas) for(const direito of ['SELECT','INSERT','UPDATE','REFERENCES']){
+        const {rows:[acl]}=await client.query("SELECT has_column_privilege($1,$2,$3,$4) AS acesso",[role,tabela,attname,direito])
+        const esperado=role==='service_role' && direito==='SELECT' &&
+          (tabela==='public.investigacoes_criacao_whatsapp' ||
+          (tabela==='public.participantes_criacao_grupo_whatsapp' && ['operacao_criacao_id','aluno_id','jid_planejado','ordem'].includes(attname)))
+        // O ensaio historico de quatro migrations nao inclui a correlacao hibrida.
+        const correlacao=tabelasAdicionais.includes('public.investigacoes_criacao_whatsapp')
+        assert.equal(acl.acesso,esperado && correlacao,role+' '+tabela+'.'+attname+' '+direito)
+      }
     }
   }
   for (const role of ['anon','authenticated']) {
