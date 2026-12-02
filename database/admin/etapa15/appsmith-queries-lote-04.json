@@ -1,0 +1,131 @@
+{
+  "ref": "1485312e26bf902175fe77558884b8c3016f5118",
+  "rows": [
+    {
+      "path": "pages/Dashboard/queries/Q_Curso_Conteudo/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_conteudo_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Curso_Item_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_item_salvar_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Lista/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_cursos_listar_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Publicacao/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_publicacao_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_salvar_form_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Login/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Logout/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/logout",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Refresh/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Relatorios/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_dashboard_relatorios",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Snapshot/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_dashboard_snapshot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    }
+  ]
+}
