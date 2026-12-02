@@ -1,0 +1,608 @@
+{
+  "criterio": "Inventario lexical preliminar; inclui DDL em corpos e comentarios, nao resolve overloads nem efeitos indiretos.",
+  "resultados": [
+    {
+      "path": "database/migrations/20261117220000_criacao_grupo_whatsapp_por_turma.sql",
+      "objetos": [
+        {
+          "op": "CREATE UNIQUE",
+          "tipo": "INDEX",
+          "objeto": "turmas_grupos_whatsapp_uma_ativa_por_turma_uidx",
+          "linha": 34
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_criacao_grupo_whatsapp",
+          "linha": 42
+        },
+        {
+          "op": "CREATE",
+          "tipo": "INDEX",
+          "objeto": "operacoes_criacao_grupo_whatsapp_turma_idx",
+          "linha": 83
+        },
+        {
+          "op": "CREATE UNIQUE",
+          "tipo": "INDEX",
+          "objeto": "operacoes_criacao_grupo_whatsapp_ativa_uidx",
+          "linha": 86
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_criacao_grupo_whatsapp",
+          "linha": 90
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp",
+          "linha": 97
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_primeiro_aluno_criacao_grupo_whatsapp",
+          "linha": 281
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_inicio_criacao_grupo_whatsapp",
+          "linha": 351
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.registrar_grupo_criado_whatsapp",
+          "linha": 375
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_falha_criacao_grupo_whatsapp",
+          "linha": 407
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_indeterminada_criacao_grupo_whatsapp",
+          "linha": 435
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_criacao_grupo_whatsapp",
+          "linha": 469
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_criacao_grupo_whatsapp",
+          "linha": 649
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.ativar_matricula_apos_pagamento",
+          "linha": 739
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 916
+        }
+      ],
+      "acl": 17,
+      "dml": [
+        "public.turmas_grupos_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.participacoes_grupo",
+        "public.operacoes_grupo_whatsapp",
+        "public.matriculas",
+        "public.pagamentos",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261117235959_concessoes_confirmacao_reconciliacao_v2.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.pagamentos",
+          "linha": 11
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.pagamentos",
+          "linha": 21
+        },
+        {
+          "op": "CREATE",
+          "tipo": "INDEX",
+          "objeto": "pagamentos_grupo_id_idx",
+          "linha": 28
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.registrar_renovacao_acesso",
+          "linha": 36
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.ativar_matricula_apos_pagamento",
+          "linha": 297
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 479
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 692
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_operacao_grupo_whatsapp",
+          "linha": 1123
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_grupo_whatsapp",
+          "linha": 1361
+        }
+      ],
+      "acl": 10,
+      "dml": [
+        "public.pagamentos",
+        "public.operacoes_grupo_whatsapp",
+        "public.matriculas",
+        "public.participacoes_grupo",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_inicio_criacao_grupo_whatsapp",
+          "linha": 3
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.operacoes_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "public.participantes_criacao_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.participantes_criacao_grupo_whatsapp",
+          "linha": 16
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.elegiveis_criacao_grupo_multipla",
+          "linha": 21
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp_multipla",
+          "linha": 49
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.proteger_criacao_grupo_multipla",
+          "linha": 110
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "proteger_criacao_grupo_multipla",
+          "linha": 149
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_criacao_grupo_whatsapp_multipla",
+          "linha": 152
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_criacao_grupo_whatsapp_multipla",
+          "linha": 319
+        }
+      ],
+      "acl": 9,
+      "dml": [
+        "public.participantes_criacao_grupo_whatsapp",
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.turmas_grupos_whatsapp",
+        "public.participacoes_grupo",
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.fuso_renovacao_grupo_whatsapp",
+          "linha": 5
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.ativar_matricula_apos_pagamento",
+          "linha": 18
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 185
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 344
+        }
+      ],
+      "acl": 1,
+      "dml": [
+        "public.matriculas",
+        "public.pagamentos",
+        "public.operacoes_grupo_whatsapp",
+        "public.participacoes_grupo",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp",
+          "linha": 4
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp_multipla",
+          "linha": 189
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.participantes_criacao_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 4
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.participacoes_grupo",
+        "public.periodos_acesso",
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.calcular_renovacao_whatsapp",
+          "linha": 12
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.bloquear_renovacao_whatsapp",
+          "linha": 104
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_renovacao_antes_mutacao_whatsapp",
+          "linha": 117
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.ativar_matricula_apos_pagamento",
+          "linha": 142
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.registrar_renovacao_acesso",
+          "linha": 354
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 564
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 724
+        }
+      ],
+      "acl": 4,
+      "dml": [
+        "public.operacoes_grupo_whatsapp",
+        "public.matriculas",
+        "public.pagamentos",
+        "public.participacoes_grupo",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_criacao_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.pn_cadastrado_elegivel",
+          "linha": 8
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.elegibilidade_primeira_concessao",
+          "linha": 19
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.elegiveis_criacao_grupo_multipla",
+          "linha": 41
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.primeira_concessao_operacional",
+          "linha": 54
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_primeira_concessao_antes_mutacao_whatsapp",
+          "linha": 80
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp",
+          "linha": 105
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_primeiro_aluno_criacao_grupo_whatsapp",
+          "linha": 263
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.revalidar_jid_criacao_individual",
+          "linha": 304
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "revalidar_jid_criacao_individual",
+          "linha": 318
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_criacao_grupo_whatsapp",
+          "linha": 320
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 452
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 594
+        }
+      ],
+      "acl": 4,
+      "dml": [
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.grupos_whatsapp",
+        "public.turmas_grupos_whatsapp",
+        "public.participacoes_grupo",
+        "public.operacoes_grupo_whatsapp",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_grupo_whatsapp",
+          "linha": 4
+        },
+        {
+          "op": "CREATE UNIQUE",
+          "tipo": "INDEX",
+          "objeto": "uma_mutacao_whatsapp_por_aluno_grupo",
+          "linha": 21
+        },
+        {
+          "op": "CREATE UNIQUE",
+          "tipo": "INDEX",
+          "objeto": "uma_compensacao_whatsapp_por_remocao",
+          "linha": 26
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.proteger_fases_mutacao_whatsapp",
+          "linha": 30
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "proteger_fases_mutacao_whatsapp",
+          "linha": 61
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.registrar_conflito_pagamento_whatsapp",
+          "linha": 63
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "registrar_conflito_pagamento_whatsapp",
+          "linha": 95
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.inclusao_elegivel_para_mutacao",
+          "linha": 97
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.mutacao_whatsapp_elegivel",
+          "linha": 108
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.transicionar_mutacao_whatsapp",
+          "linha": 141
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.evidencia_mutacao_whatsapp_valida",
+          "linha": 197
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_remocao_grupo_whatsapp",
+          "linha": 221
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_remocao_grupo_whatsapp",
+          "linha": 226
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_grupo_whatsapp",
+          "linha": 310
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_grupo_whatsapp",
+          "linha": 315
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.proxima_compensacao_whatsapp",
+          "linha": 345
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_operacoes_grupo_whatsapp",
+          "linha": 370
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_remocao_especifica_grupo_whatsapp",
+          "linha": 475
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_remocoes_grupo_whatsapp",
+          "linha": 604
+        }
+      ],
+      "acl": 8,
+      "dml": [
+        "public.operacoes_grupo_whatsapp",
+        "public.participacoes_grupo"
+      ]
+    }
+  ]
+}
