@@ -1,0 +1,56 @@
+name: Validar referencia operacional etapa 15
+on:
+  push:
+    branches: [fix/preflight-session-pooler]
+    paths:
+      - '.github/workflows/validar-referencia-operacional-etapa15.yml'
+      - 'database/admin/etapa15/**'
+      - 'database/migrations/**'
+      - 'database/tests/**'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  referencia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Validar referencia e reproduzir pacote offline
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict'
+          import { createHash } from 'node:crypto'
+          import { readFileSync } from 'node:fs'
+          import { gerarPacote, bloqueio } from './database/admin/etapa15/gerar-pacote-operacional.mjs'
+          const ref = JSON.parse(readFileSync('database/admin/etapa15/referencia-operacional-revisada-20261202.json','utf8'))
+          const digest = x => createHash('sha256').update(x).digest('hex')
+          assert.equal(ref.autorizado,false)
+          assert.equal(ref.migrations.length,58)
+          assert.equal(new Set(ref.migrations.map(x=>x.version)).size,58)
+          assert.deepEqual(ref.migrations.map(x=>x.version),ref.migrations.map(x=>x.version).sort())
+          assert.equal(digest(JSON.stringify(ref.migrations)),ref.hashes.migrations)
+          assert.deepEqual(Object.keys(ref.hashes).sort(),['schemas','papeis','memberships','objetos','politicas','dependencias','migrations','cron'].sort())
+          assert.ok(Object.values(ref.hashes).every(x=>/^[0-9a-f]{64}$/.test(x)))
+          const {sql,manifesto}=gerarPacote({incluirComposicaoH1:true})
+          assert.equal(manifesto.status,'BLOQUEADO')
+          assert.ok(sql.includes(bloqueio))
+          assert.equal(manifesto.migrations.length,43)
+          assert.equal(new Set(manifesto.migrations.map(x=>x.path)).size,43)
+          const candidatas=manifesto.migrations.flatMap(({path})=>/\/migrations\/(\d+)_/.exec(path)?.slice(1)??[])
+          assert.equal(candidatas.length,36)
+          assert.equal(new Set(candidatas).size,36)
+          assert.deepEqual(ref.candidatas,candidatas)
+          assert.ok(!ref.migrations.some(x=>candidatas.includes(x.version)))
+          assert.equal(digest(sql),manifesto.sha256)
+          assert.equal(manifesto.sha256,'dbb034e4ddaf55a98da92b0d5e32328e384adcb28cdd4699586d4c594b428626')
+          for(const m of manifesto.migrations) assert.equal(digest(readFileSync(m.path,'utf8').replace(/\r\n/g,'\n')),m.sha256)
+          console.log(JSON.stringify({resultado:'REFERENCIA_OFFLINE_COMPATIVEL',autorizado:false,migrations:58,candidatas:36,etapas:43,sha256:manifesto.sha256}))
+          NODE
