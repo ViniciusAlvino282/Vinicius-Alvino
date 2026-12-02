@@ -1,0 +1,154 @@
+{
+  "migration": "20261127051203_identifica_escopo_fixtures_integracao.sql",
+  "correcaoLexical": "public. e marcador dinamico public.%I; 21 alvos explicitos",
+  "schemaIntegracaoExiste": false,
+  "rows": [
+    {
+      "nome": "alunos",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "curso_aulas",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "curso_categorias",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "curso_materiais",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "curso_midias",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "curso_modulos",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "cursos",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "grupos_whatsapp",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "investigacoes_criacao_whatsapp",
+      "existente": false,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "matriculas",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "notificacoes",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "operacoes_criacao_grupo_whatsapp",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "operacoes_grupo_whatsapp",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "pagamentos",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "participacoes_grupo",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "participantes_criacao_grupo_whatsapp",
+      "existente": false,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "periodos_acesso",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "produtos",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "turma_encontros",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "turmas",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    },
+    {
+      "nome": "turmas_grupos_whatsapp",
+      "existente": true,
+      "escopo": false,
+      "chave": false,
+      "trigger_escopo": false
+    }
+  ]
+}
