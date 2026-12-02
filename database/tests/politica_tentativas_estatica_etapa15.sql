@@ -5,7 +5,7 @@ DO $$
 DECLARE bot uuid:=gen_random_uuid(); outro uuid:=gen_random_uuid();
  grupo constant uuid:='a9000000-0000-4000-8000-000000000003';
  aluno uuid; periodo uuid; operacao uuid; trabalhador uuid:=gen_random_uuid();
- ac text; n integer; obtido integer; estado text;
+ ac text; n integer; teto integer; obtido integer; estado text; seq integer:=0;
 BEGIN
  -- Isolar a configuracao da fixture sem alterar dados fora da transacao.
  UPDATE public.bots SET habilitado_operacao=false WHERE habilitado_operacao;
@@ -24,10 +24,14 @@ BEGIN
  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(outro,4) ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
  IF magika_private.limite_tentativas_bot_unico() IS DISTINCT FROM 3 THEN RAISE EXCEPTION 'Bot desabilitado alterou limite'; END IF;
 
+ FOREACH teto IN ARRAY ARRAY[1,3,10] LOOP
+ UPDATE public.configuracoes_bot SET limite_tentativas=teto WHERE bot_id=bot;
+ IF magika_private.limite_tentativas_bot_unico() IS DISTINCT FROM teto THEN RAISE EXCEPTION 'Limite atualizado nao resolvido'; END IF;
  FOREACH ac IN ARRAY ARRAY['adicionar','remover'] LOOP
-  FOR n IN 2..4 LOOP
+  FOR n IN (teto-1)..(teto+1) LOOP
+   seq:=seq+1;
    aluno:=gen_random_uuid(); periodo:=NULL; operacao:=gen_random_uuid();
-   INSERT INTO public.alunos(id,nome,telefone) VALUES(aluno,'Fixture fronteira','+55819999009'||CASE WHEN ac='adicionar' THEN '1' ELSE '2' END||n::text);
+   INSERT INTO public.alunos(id,nome,telefone) VALUES(aluno,'Fixture fronteira','+558199991'||lpad(seq::text,4,'0'));
    IF ac='adicionar' THEN
     INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em,status)
       VALUES(aluno,grupo,now()-interval '1 day',now()+interval '2 days','ativo') RETURNING id INTO periodo;
@@ -41,10 +45,10 @@ BEGIN
    ELSE
     SELECT count(*) INTO obtido FROM public.reivindicar_remocao_especifica_grupo_whatsapp(trabalhador,operacao,180);
    END IF;
-   IF obtido<>(CASE WHEN n=2 THEN 1 ELSE 0 END) THEN RAISE EXCEPTION 'Fronteira especifica %, %',ac,n; END IF;
+   IF obtido<>(CASE WHEN n=teto-1 THEN 1 ELSE 0 END) THEN RAISE EXCEPTION 'Fronteira especifica %, %',ac,n; END IF;
    SELECT tentativas,status INTO obtido,estado FROM public.operacoes_grupo_whatsapp WHERE id=operacao;
-   IF obtido<>(CASE WHEN n=2 THEN 3 ELSE n END) OR estado<>(CASE WHEN n=2 THEN 'processando' ELSE 'falha' END) THEN RAISE EXCEPTION 'Estado de fronteira %, %',ac,n; END IF;
-   IF n>=3 THEN
+   IF obtido<>(CASE WHEN n=teto-1 THEN teto ELSE n END) OR estado<>(CASE WHEN n=teto-1 THEN 'processando' ELSE 'falha' END) THEN RAISE EXCEPTION 'Estado de fronteira %, %',ac,n; END IF;
+   IF n>=teto THEN
     IF ac='adicionar' THEN
      IF EXISTS(SELECT 1 FROM public.reivindicar_operacoes_grupo_whatsapp(trabalhador,50,180) r WHERE r.operacao_id=operacao) THEN RAISE EXCEPTION 'Inclusao esgotada em lote'; END IF;
     ELSE
@@ -54,6 +58,7 @@ BEGIN
    END IF;
   END LOOP;
  END LOOP;
- RAISE NOTICE 'OK limite bot unico: ausencia, unicidade V1, bot desabilitado, seis fronteiras especificas e quatro negativas em lote; sem efeitos externos';
+ END LOOP;
+ RAISE NOTICE 'OK limites 1, 3 e 10: 18 fronteiras especificas e 12 negativas em lote; sem efeitos externos';
 END $$;
 ROLLBACK;
