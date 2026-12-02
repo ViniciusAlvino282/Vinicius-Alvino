@@ -24,7 +24,8 @@ create table public.investigacoes_criacao_whatsapp (
   evidencias jsonb not null
 );
 alter table public.investigacoes_criacao_whatsapp enable row level security;
-revoke all on public.investigacoes_criacao_whatsapp from public, anon, authenticated;
+-- Revogar tambem os grants padrao do service_role; somente SELECT e concedido abaixo.
+revoke all on public.investigacoes_criacao_whatsapp from public, anon, authenticated, service_role;
 
 create function public.proteger_correlacao_criacao_whatsapp()
 returns trigger language plpgsql set search_path = '' as $$
