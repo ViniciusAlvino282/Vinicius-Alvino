@@ -1,0 +1,95 @@
+{
+  "criterio": "Comparacao textual com BOM, CRLF e espacos externos normalizados; sem equivalencia semantica presumida.",
+  "resultados": [
+    {
+      "name": "concessoes_e_reinsercao",
+      "local": "20261116210000",
+      "remote": "20261117014641",
+      "localChars": 8940,
+      "remoteChars": 8940,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "corrige_ambiguidade_reinsercao",
+      "local": "20261116230000",
+      "remote": "20261117014742",
+      "localChars": 5764,
+      "remoteChars": 5764,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "index_periodo_origem",
+      "local": "20261116231000",
+      "remote": "20261117014811",
+      "localChars": 240,
+      "remoteChars": 240,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "fallback_duracao_primeira_concessao",
+      "local": "20261116233000",
+      "remote": "20261117015017",
+      "localChars": 6431,
+      "remoteChars": 6431,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "reivindicacao_remocao_participacao_atual",
+      "local": "20261116234500",
+      "remote": "20261117015053",
+      "localChars": 4198,
+      "remoteChars": 4198,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "seguranca_remocao_reconciliacao",
+      "local": "20261117200000",
+      "remote": "20261117014646",
+      "localChars": 14217,
+      "remoteChars": 14217,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    },
+    {
+      "name": "criacao_grupo_whatsapp_por_turma",
+      "local": "20261117220000",
+      "remote": "20261119224344",
+      "localChars": 43824,
+      "remoteChars": 43696,
+      "statementCount": 1,
+      "exactNormalized": false,
+      "trimFinalSemicolon": false
+    },
+    {
+      "name": "concessoes_confirmacao_reconciliacao_v2",
+      "local": "20261117235959",
+      "remote": "20261119224350",
+      "localChars": 45892,
+      "remoteChars": 44921,
+      "statementCount": 1,
+      "exactNormalized": false,
+      "trimFinalSemicolon": false
+    },
+    {
+      "name": "concessoes_integradas_confirmacao_presenca",
+      "local": "20261118210000",
+      "remote": "20261117014652",
+      "localChars": 28046,
+      "remoteChars": 28046,
+      "statementCount": 1,
+      "exactNormalized": true,
+      "trimFinalSemicolon": true
+    }
+  ]
+}
