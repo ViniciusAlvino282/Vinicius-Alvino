@@ -157,7 +157,29 @@ declare
   v_limite integer;
 begin
   if p_execucao_id is null then
-    v_limite := magika_private.limite_worker_vinculado(p_worker_id,'inclusao');
+    -- A confirmacao multipla materializa uma primeira concessao ja observada no grupo.
+    -- A entrada publica de inclusao continua exigindo seu proprio vinculo.
+    select c.limite_tentativas into v_limite
+    from public.operacoes_grupo_whatsapp i
+    join public.grupos_whatsapp g on g.id=i.grupo_id and g.execucao_integracao_id is null
+    join public.turmas_grupos_whatsapp tg on tg.grupo_whatsapp_id=g.id and tg.ativo
+    join public.operacoes_criacao_grupo_whatsapp o on o.turma_id=tg.turma_id
+      and o.whatsapp_group_jid=g.whatsapp_group_id and o.execucao_integracao_id is null
+    join public.participantes_criacao_grupo_whatsapp p on p.operacao_criacao_id=o.id
+      and (p.aluno_id,p.matricula_id,p.pagamento_id)=(i.aluno_id,i.matricula_id,i.pagamento_id)
+    join magika_private.titulares_operacionais t on t.fila='criacao' AND t.operacao_id=o.id
+      and t.worker_id=p_worker_id and t.usuario_id=auth.uid() and t.lease_token=o.lease_token
+    join magika_private.vinculos_workers_operacionais v on v.worker_id=t.worker_id
+      and v.usuario_id=t.usuario_id and v.finalidade='criacao'
+    join public.sessoes_bot sb on sb.id=v.sessao_id
+    join public.configuracoes_bot c on c.bot_id=sb.bot_id
+    where i.id=p_operacao_id and i.execucao_integracao_id is null and i.acao='adicionar'
+      and i.tipo_concessao='primeira_concessao' and i.status='pendente' and i.tentativas=0
+      and o.status='grupo_criado' and o.worker_id=p_worker_id and o.chamada_externa_iniciada_em is not null
+      and o.lease_expires_at>clock_timestamp() and p.status='presente';
+    if not found then
+      v_limite := magika_private.limite_worker_vinculado(p_worker_id,'inclusao');
+    end if;
   else
     perform integracao_privada.verificar_executor(p_execucao_id);
     if p_identidade is distinct from auth.uid() then

@@ -89,6 +89,34 @@ export async function verificarConcorrenciaReivindicacoes(connectionString) {
   const {rows:[marcadores]}=await controle.query(`select mutacao_autorizada_em is null as sem_autorizacao,
     mutacao_inicio_em is null as sem_inicio from public.operacoes_grupo_whatsapp where id=$1`,[operacao])
   assert.deepEqual(marcadores,{sem_autorizacao:true,sem_inicio:true})
+  // A mesma ordem de locks precisa valer atraves da entrada autenticada do worker.
+  assert.equal((await controle.query(`update public.operacoes_grupo_whatsapp
+    set status='pendente',worker_id=null,lease_token=null,lease_expires_at=null where id=$1`,[operacao])).rowCount,1)
+  const executar=(client,nome,dados)=>client.query(
+   'select public.executar_rpc_worker_operacional($1,$2,$3) as resposta',[nome,dados,workerB])
+  await definirPapel(a,'authenticated',usuario)
+  const {rows:[{resposta:[dedicada]}]}=await executar(a,'reivindicar_remocao_especifica_grupo_whatsapp',{
+   p_operacao_id:operacao,p_lease_segundos:180
+  })
+  assert.equal(dedicada.operacao_id,operacao)
+  const args={p_operacao_id:operacao,p_lease_token:dedicada.lease_token,p_jid:'5581999900942@s.whatsapp.net'}
+  const {rows:[{resposta:autorizada}]}=await executar(a,'transicionar_mutacao_whatsapp',{...args,p_fase:'autorizar'})
+  assert.equal(autorizada,true)
+  await a.query('commit')
+
+  await b.query('begin')
+  assert.equal((await b.query('update magika_private.vinculos_workers_operacionais set revogado_em=clock_timestamp() where worker_id=$1',[workerB])).rowCount,1)
+  await definirPapel(a,'authenticated',usuario)
+  const inicio=assert.rejects(executar(a,'transicionar_mutacao_whatsapp',{...args,p_fase:'iniciar'}),{code:'42501'})
+  inicio.catch(()=>{})
+  await aguardarBloqueio(controle,pidB,pidA)
+  await b.query('commit')
+  await inicio
+  await a.query('rollback')
+  const {rows:[{sem_inicio:semInicio}]}=await controle.query(
+   'select mutacao_inicio_em is null as sem_inicio from public.operacoes_grupo_whatsapp where id=$1',[operacao])
+  assert.equal(semInicio,true)
+  console.log('OK revogacao concorrente na RPC dedicada, entre autorizacao e inicio')
   console.log('OK lote concorrente: vencedor único, persistência após COMMIT e revogação bloqueou autorização e início')
  } finally {await Promise.allSettled([a.end(),b.end(),controle.end()])}
 }

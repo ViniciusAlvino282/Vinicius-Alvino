@@ -1,18 +1,18 @@
 # Magika CRM · Homologação técnica H1 da Etapa 15
 
-Atualizado em 02/12/2026. H1 em andamento. Implantação **NO-GO**.
+Atualizado em 02/12/2026. H1 homologada em laboratório. Implantação **NO-GO**.
 
-A referência inicial da branch `codex/continuidade-etapa14` é `68875740e89937989dd2e903f59f9b207d0e2751`. A referência homologada anterior, `cbf1c3506850f2275c7b2a768edaba7091e5d4a0`, cobre a composição de identidade sobre as 11 migrations operacionais. A referência definitiva da H1 está pendente.
+A referência inicial da branch `codex/continuidade-etapa14` é `68875740e89937989dd2e903f59f9b207d0e2751`. A referência homologada anterior, `cbf1c3506850f2275c7b2a768edaba7091e5d4a0`, cobre a composição de identidade sobre as 11 migrations operacionais. A referência H1 é a revisão da branch que contém este fechamento e o manifesto com o SHA-256 registrado abaixo.
 
-| Bloco | Situação | Critério pendente |
+| Bloco | Resultado no laboratório | Evidência de aceite |
 | --- | --- | --- |
-| A · Composição SQL | Validação funcional com 11 + 25 migrations. Autorização e início operacionais recusam vínculo revogado. | Fechar os caminhos alternativos de autorização e os contratos dos processos operacionais no Bloco B. |
-| B · Workers | Quatro entrypoints com Auth operacional. Vínculos e recusas em GoTrue e PostgREST reais. | Executar mutações completas dos subprocessos com transporte persistente e homologar a recuperação de operações legadas sem titular atribuído. |
+| A · Composição SQL e autorização | Homologado | Contratos e ACLs verificados, rotas antigas fechadas para os papéis da API, revogação concorrente comprovada na RPC dedicada. |
+| B · Workers | Homologado | Quatro processos operacionais em subprocessos isolados, GoTrue e PostgREST reais, transporte simulado, criação individual e múltipla. |
 
-| C · Concorrência e recuperação | Lote, concorrência no marcador, revogação, ausência conclusiva e interrupção com persistência verificados. | Completar falhas temporárias e reinício dos processos operacionais completos. |
-| D · Central de Operações | Matriz de 24 ações Q_Config aprovada pelo executor Appsmith CE local. Estados e contagem verificados no navegador. | Evidências de runtime preservadas, com contas e dados sintéticos. |
+| C · Concorrência e recuperação | Homologado | Limites 1, 3 e 10, revogação, falhas temporárias, reinício, preservação de efeitos, retorno perdido e reconciliação comprovada. |
+| D · Central de Operações | Homologado | 24 ações Q_Config pelo executor Appsmith CE local, com estados e contagem validados no navegador. |
 
-| E · Pacote | 43 etapas, rollback intermediário e recuperação integral pós-uso em clone. | Consolidar a versão definitiva após o fechamento dos demais blocos. |
+| E · Pacote | Homologado | Pacote bloqueado de 43 etapas, aplicação integral e sequencial, rollback e restauração integral pós-uso em clone. |
 
 ## Evidência do candidato inicial
 
@@ -96,7 +96,7 @@ A variante com as duas novas projeções tem SHA-256 3e1973f829b505d78ba10c11c53
 
 Os quatro entrypoints operacionais usam chave publicável, credenciais Auth dedicadas e UUID de worker persistente. Inclusão, remoção e criação usam uma RPC com operações enumeradas. O candidato retira EXECUTE de 25 assinaturas legadas dos papéis da API. As validações de fase e contratos seguem nas rotinas de origem. A reserva persiste a identidade junto ao lease. Retornos de mutações já iniciadas e a recuperação de criação admitem o titular original após revogação, sujeitos às transições e provas do banco. Registros legados anteriores à atribuição da titularidade exigem uma estratégia administrativa de recuperação homologada.
 
-O PostgreSQL descartável executou as reivindicações de inclusão e remoção, a reserva e o marcador de criação pelo papel autenticado. Os ensaios confirmaram recusa de lease incorreto, revogação antes do início, leitura de evidência pelo titular revogado e recusa da mesma leitura para outra conta. Uma sessão GoTrue e PostgREST real para cada finalidade confirmou o vínculo e a recusa após revogação. Quatro subprocessos executaram o modo operacional em loopback com o módulo de transporte substituído, até consultar fila sintética sem mutação. A regressão Node retornou 286 aprovados, zero falhas e duas omissões por dependência de fixture. O subprocesso de notificações também passou pelo fluxo completo de falha, efeito persistido e reinício. Permanecem pendentes mutações completas de inclusão, remoção e criação no subprocesso operacional.
+O PostgreSQL descartável executou as reivindicações de inclusão e remoção, a reserva e o marcador de criação pelo papel autenticado. Os ensaios confirmaram recusa de lease incorreto, revogação antes do início, leitura de evidência pelo titular revogado e recusa da mesma leitura para outra conta. Uma sessão GoTrue e PostgREST real para cada finalidade confirmou o vínculo e a recusa após revogação. Quatro subprocessos executaram o modo operacional em loopback com o módulo de transporte substituído, até consultar fila sintética sem mutação. A regressão Node retornou 286 aprovados, zero falhas e duas omissões por dependência de fixture. O subprocesso de notificações também passou pelo fluxo completo de falha, efeito persistido e reinício. Os ensaios subsequentes cobriram também esses três subprocessos no modo operacional.
 
 No Appsmith CE publicado apenas localmente, administrador e operador consultaram solicitações de reinício e sessões de bot e salvaram preferências pessoais. Parâmetros do bot e parâmetros gerais foram gravados pelo administrador e recusados para o operador. A consulta de auditoria e a alteração de acesso ficaram restritas ao administrador. Depois da desativação sintética do operador, o JWT anterior recebeu 403 no snapshot. As ações foram executadas no próprio Appsmith, usando os serviços isolados.
 
@@ -105,3 +105,13 @@ O pacote bloqueado de 43 etapas passou em aplicações sequencial e integral e n
 A matriz Appsmith executou todas as 24 ações Q_Config importadas. O ensaio validou gravação e pré-visualização de modelos, consulta ao histórico, ativação restrita, parâmetros, auditoria e as ações de acesso e reinício já cobertas. A lista executada é comparada automaticamente com as ações disponíveis na exportação, pelo executor do Appsmith, sem publicar em produção.
 
 A notificação sintética teve uma falha temporária antes do marcador. O reagendamento no laboratório não produziu efeito. Uma nova instância persistiu o marcador e o transporte simulado gravou um efeito antes de encerrar o processo. O terceiro subprocesso, após a expiração induzida do lease, marcou a fila como resultado indeterminado e preservou a contagem e o efeito único. A prova usa GoTrue e PostgREST reais isolados, e o processo carrega somente o transporte injetado pelo ensaio.
+
+## Fechamento técnico em laboratório
+
+A inclusão e a remoção sofreram falhas temporárias antes da mutação. Novos processos confirmaram um único efeito persistido em cada operação. A repetição dos comandos após conclusão não voltou a alterar o grupo. A criação individual e a múltipla confirmaram grupo e participantes. Uma interrupção após persistir o efeito manteve a criação indeterminada após reinício. Em outra criação múltipla, a ferramenta dedicada recuperou a prova pelo journal após revogação e concluiu a operação sem emitir nova chamada externa.
+
+A confirmação múltipla faz uma primeira concessão interna para participantes já observados no grupo. Essa transição exige a mesma turma, grupo, matrícula, pagamento, participante, titular e lease da criação. O worker de criação continua impedido de chamar a entrada de inclusão como se tivesse vínculo de inclusão. A reconciliação múltipla atualiza o lease junto à titularidade, preservando o registro de quem iniciou e a contagem externa. Em três conexões, a revogação não confirmada bloqueou o início pela RPC dedicada. Depois do COMMIT da revogação, o início retornou 42501 e o marcador ficou ausente.
+
+O SHA-256 do pacote candidato final bloqueado de 43 etapas é dbb034e4ddaf55a98da92b0d5e32328e384adcb28cdd4699586d4c594b428626. A recuperação pós-uso foi homologada por restauração integral em clone e comparação de catálogo e dados. A substituição de destino real continua fora do escopo deste aceite.
+
+Históricos ambíguos continuam sem contagem presumida e bloqueiam nova mutação. Operações antigas sem titularidade operacional demonstrável continuam preservadas e inacessíveis pela ferramenta dedicada. Eventual recuperação ou atribuição nesse caso depende de evidência e autorização administrativas específicas para a operação, fora da execução em laboratório. O preflight remoto ficou preparado e sem execução.

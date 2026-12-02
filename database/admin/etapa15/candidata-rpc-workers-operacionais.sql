@@ -27,6 +27,10 @@ DECLARE
   iniciada boolean;
   resposta jsonb;
   reserva jsonb;
+  turma_reconciliada uuid;
+  lease_reconciliado uuid;
+  evidencia jsonb;
+  jid_reconciliado text;
 BEGIN
   IF ator IS NULL OR w IS NULL OR jsonb_typeof(p_dados) IS DISTINCT FROM 'object'
     OR (p_dados ? 'p_worker_id' AND (p_dados->>'p_worker_id')::uuid IS DISTINCT FROM w) THEN
@@ -141,7 +145,30 @@ BEGIN
     WHEN 'reconciliar_criacao_grupo_whatsapp' THEN
       resposta:=to_jsonb(public.reconciliar_criacao_grupo_whatsapp(o,(p_dados->>'p_grupo_encontrado')::boolean,p_dados->>'p_whatsapp_group_jid',coalesce((p_dados->'p_resultado')::jsonb,'{}'::jsonb)));
     WHEN 'reconciliar_criacao_grupo_whatsapp_multipla' THEN
-      resposta:=to_jsonb(public.reconciliar_criacao_grupo_whatsapp_multipla(o,coalesce((p_dados->'p_resultado')::jsonb,'{}'::jsonb)));
+      evidencia:=p_dados->'p_resultado';
+      jid_reconciliado:=evidencia->>'grupo_jid';
+      IF jid_reconciliado IS NULL OR jid_reconciliado !~ '^[A-Za-z0-9_.-]+@g[.]us$'
+        OR evidencia->'consulta_conclusiva' IS DISTINCT FROM 'true'::jsonb
+        OR evidencia->'grupo_encontrado' IS DISTINCT FROM 'true'::jsonb THEN
+        RAISE EXCEPTION 'Reconciliacao multipla exige identificacao conclusiva do grupo.';
+      END IF;
+      SELECT op.turma_id INTO STRICT turma_reconciliada FROM public.operacoes_criacao_grupo_whatsapp op
+        WHERE op.id=o AND op.execucao_integracao_id IS NULL;
+      PERFORM pg_advisory_xact_lock(hashtextextended(turma_reconciliada::text,0));
+      lease_reconciliado:=gen_random_uuid();
+      PERFORM set_config('magika.reconciliacao_multipla',o::text,true);
+      UPDATE public.operacoes_criacao_grupo_whatsapp op
+      SET status='grupo_criado',worker_id=w,lease_token=lease_reconciliado,
+        lease_expires_at=clock_timestamp()+interval '2 minutes'
+      WHERE op.id=o AND op.execucao_integracao_id IS NULL AND op.status='indeterminada'
+        AND op.whatsapp_group_jid=jid_reconciliado
+        AND EXISTS(SELECT 1 FROM public.participantes_criacao_grupo_whatsapp p WHERE p.operacao_criacao_id=o);
+      IF NOT FOUND THEN RAISE EXCEPTION 'Operacao multipla ou JID indisponivel.'; END IF;
+      PERFORM set_config('magika.reconciliacao_multipla','',true);
+      UPDATE magika_private.titulares_operacionais t SET lease_token=lease_reconciliado
+      WHERE t.fila='criacao' AND t.operacao_id=o AND t.worker_id=w AND t.usuario_id=ator;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Titularidade operacional indisponivel' USING ERRCODE='42501'; END IF;
+      resposta:=to_jsonb(public.confirmar_criacao_grupo_whatsapp_multipla(o,w,lease_reconciliado,evidencia));
   END CASE;
   IF fase='claim' THEN
     reserva:=CASE WHEN jsonb_typeof(resposta)='array' THEN resposta->0 ELSE resposta END;
