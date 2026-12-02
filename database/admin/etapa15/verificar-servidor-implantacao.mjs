@@ -43,11 +43,22 @@ export async function consultarIdentidade(client,{compararCatalogo=false,referen
  return preflight?{...r,preflight}:r
  }finally{await client.end()}
 }
+// Session Pooler somente para coleta. Primeira instrucao SQL: BEGIN READ ONLY.
+export function configurarConexaoPreflight(destino,e,{coleta=false}={}){
+ const pooler=destino.dbHost==='aws-1-us-west-2.pooler.supabase.com'
+ assert.ok(!pooler||coleta,'Session Pooler permitido somente para coleta')
+ assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
+ assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
+ return {host:destino.dbHost,port:destino.dbPort,database:destino.dbName,user:destino.dbUser,password:e.MAGIKA_DB_PASSWORD,
+  ssl:{ca:readFileSync(e.MAGIKA_DB_CA_FILE,'utf8'),rejectUnauthorized:true,servername:destino.dbHost},
+  connectionTimeoutMillis:10000,query_timeout:20000,
+  ...(pooler?{}:{statement_timeout:15000,options:'-c default_transaction_read_only=on'})}
+}
 export async function main(e=process.env,{coleta=false}={}){
 const destino=validarDestinoDeclarado({projectRef:e.MAGIKA_PROJECT_REF,apiUrl:e.MAGIKA_API_URL,dbHost:e.MAGIKA_DB_HOST,dbPort:e.MAGIKA_DB_PORT,dbName:e.MAGIKA_DB_NAME,dbUser:e.MAGIKA_DB_USER,tlsMode:e.MAGIKA_DB_TLS_MODE})
 assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
 assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
-const client=new Client({host:destino.dbHost,port:destino.dbPort,database:destino.dbName,user:destino.dbUser,password:e.MAGIKA_DB_PASSWORD,ssl:{ca:readFileSync(e.MAGIKA_DB_CA_FILE,'utf8'),rejectUnauthorized:true,servername:destino.dbHost},connectionTimeoutMillis:10000,statement_timeout:15000,options:'-c default_transaction_read_only=on'})
+const client=new Client(configurarConexaoPreflight(destino,e,{coleta}))
 const candidatas=gerarPacote({incluirComposicaoH1:true}).manifesto.migrations.flatMap(({path})=>/\/migrations\/(\d+)_/.exec(path)?.slice(1)??[])
 let referenciaOperacional
 if(!coleta){
