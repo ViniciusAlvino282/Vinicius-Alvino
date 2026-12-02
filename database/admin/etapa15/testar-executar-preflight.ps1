@@ -38,11 +38,18 @@ try {
         $env:MAGIKA_DB_PASSWORD -ne 'synthetic-test-only' -or
         $env:MAGIKA_DB_TLS_MODE -ne 'verify-full' -or
         $env:MAGIKA_DB_PORT -ne '5432') { throw 'Unexpected child-process environment' }
+    $pool = $state.mode -eq 'pooler'
+    $hostExpected = if ($pool) { 'aws-1-us-west-2.pooler.supabase.com' } else { 'db.zdxrznerbxxdxdhlhmle.supabase.co' }
+    $userExpected = if ($pool) { 'postgres.zdxrznerbxxdxdhlhmle' } else { 'postgres' }
+    if ($env:MAGIKA_DB_HOST -ne $hostExpected -or $env:MAGIKA_DB_USER -ne $userExpected) { throw 'Unexpected destination' }
+    if ($pool -and $args[0] -ne '--coleta') { throw 'Expected collection mode' }
     if ($state.mode -eq 'node-throw') { throw 'Synthetic node exception' }
     if ($state.mode -eq 'node-failure') { $global:LASTEXITCODE = 17 } else { $global:LASTEXITCODE = 0 }
   }
   foreach ($case in @(
     @{name='ok'; failure=$false; calls=1; prompts=1},
+    @{name='pooler'; failure=$false; calls=1; prompts=1},
+    @{name='pooler-no-collection'; failure=$true; calls=0; prompts=0},
     @{name='node-failure'; failure=$true; calls=1; prompts=1},
     @{name='node-throw'; failure=$true; calls=1; prompts=1},
     @{name='empty'; failure=$true; calls=0; prompts=1},
@@ -66,7 +73,11 @@ try {
     if ($case.name -eq 'directory-ca') { $target = $root }
     if ($case.name -eq 'missing-script') { Remove-Item -LiteralPath $dummy }
     $failed = $false
-    try { & $launcher -CaFile $target } catch { $failed = $true }
+    try {
+      if ($case.name -eq 'pooler') { & $launcher -CaFile $target -Conexao SessionPooler -Coletar }
+      elseif ($case.name -eq 'pooler-no-collection') { & $launcher -CaFile $target -Conexao SessionPooler }
+      else { & $launcher -CaFile $target }
+    } catch { $failed = $true }
     if ($failed -ne $case.failure -or $state.nodeCalls -ne $case.calls -or $state.prompts -ne $case.prompts) {
       throw ('Unexpected outcome: ' + $case.name)
     }
