@@ -33,7 +33,7 @@ REVOKE ALL ON FUNCTION magika_private.limite_tentativas_bot_unico_ensaio() FROM 
 -- Injecao controlada em quatro definicoes existentes, apenas neste ensaio.
 -- Exige ancora unica e preserva assinatura, ACL e restante do corpo.
 DO $$
-DECLARE assinatura text; definicao text; ancora constant text:='and o.agendada_para <= pg_catalog.now()';
+DECLARE assinatura text; definicao text; ancora text;
 BEGIN
  FOREACH assinatura IN ARRAY ARRAY[
  'public.reivindicar_inclusao_especifica_grupo_whatsapp(uuid,uuid,integer)',
@@ -42,6 +42,9 @@ BEGIN
  'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)']
  LOOP
    SELECT pg_get_functiondef(assinatura::regprocedure) INTO STRICT definicao;
+   -- A inclusao especifica tambem consulta renovacoes antes de selecionar o candidato.
+   -- Restringir a substituicao a predicados em linhas proprias da CTE de reivindicacao.
+   ancora := E'\n      and o.agendada_para <= pg_catalog.now()';
    IF (length(definicao)-length(replace(definicao,ancora,'')))/length(ancora)<>1 THEN
      RAISE EXCEPTION 'Ancora nao unica: %',assinatura;
    END IF;
