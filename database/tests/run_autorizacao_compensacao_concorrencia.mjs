@@ -194,7 +194,45 @@ try {
   const comp=await ok(a,reivindicar(concessao,w))
   assert.equal(comp.length,1)
   assert.deepEqual((await comprovarContencao(a,b,reivindicar(concessao,rival))).rows,[[]])
-  log('resultado_final',{disputas:5,compensacoes:conta,reivindicacoesCompensacao:1,pagamentosAprovados:2})
+
+  // A disputa usa o mesmo lock por aluno/grupo das RPCs reais.
+  const alunoRe= randomUUID(), periodoRe=randomUUID(), remRe=randomUUID(), chaveRe=randomUUID()
+  await ok(a,"insert into public.alunos(id,nome,telefone) values("+q(alunoRe)+",'Fixture reinsercao concorrente','+558155901235')")
+  await ok(a,"insert into public.participacoes_grupo(aluno_id,grupo_id,status) values("+[alunoRe,grupo,'remocao_pendente'].map(q).join(',')+")")
+  await ok(a,"insert into public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status) values("+[periodoRe,alunoRe,grupo].map(q).join(",")+",now()-interval '1 day',now()+interval '2 days','ativo')")
+  await ok(a,"insert into public.operacoes_grupo_whatsapp(id,aluno_id,grupo_id,acao,status) values("+[remRe,alunoRe,grupo,'remover','pendente'].map(q).join(",")+")")
+  const periodoAntes=await ok(a,"select to_jsonb(p) from public.periodos_acesso p where id="+q(periodoRe))
+  const solicitar=chave=>"select to_jsonb(r) from public.solicitar_reinsercao_grupo_whatsapp("+[alunoRe,grupo,periodoRe,chave].map(q).join(",")+") r"
+  const remover="select coalesce(jsonb_agg(to_jsonb(r)),'[]') from public.reivindicar_remocao_especifica_grupo_whatsapp("+[rival,remRe].map(q).join(",")+",180) r"
+  await ok(a,'begin')
+  const reinsercao=await ok(a,solicitar(chaveRe))
+  assert.equal(reinsercao.status,'pendente')
+  const disputaRem=await comprovarContencao(a,b,remover)
+  assert.equal(disputaRem.state,'00000')
+  assert.deepEqual(disputaRem.rows,[[]])
+  assert.equal((await estado(a,{id:remRe})).status,'cancelada')
+  // Chaves distintas para o mesmo periodo devem convergir para a mesma operacao ativa.
+  await ok(a,'begin')
+  const repetida=await ok(a,solicitar(randomUUID()))
+  assert.equal(repetida.operacao_id,reinsercao.operacao_id)
+  const disputaRe=await comprovarContencao(a,b,solicitar(randomUUID()))
+  assert.equal(disputaRe.state,'00000')
+  assert.equal(disputaRe.rows[0].operacao_id,reinsercao.operacao_id)
+  assert.equal(await ok(a,"select to_jsonb(count(*)) from public.operacoes_grupo_whatsapp where aluno_id="+q(alunoRe)+" and tipo_concessao='reinsercao'"),1)
+  assert.deepEqual(await ok(b,"select to_jsonb(p) from public.periodos_acesso p where id="+q(periodoRe)),periodoAntes)
+  // Remocao previamente reivindicada: uma vigencia restaurada nao libera reinsercao
+  // enquanto a remocao estiver em processamento.
+  const opBloqueada=await fixture(a)
+  const periodoBloq=randomUUID()
+  await ok(a,"insert into public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status) values("+[periodoBloq,opBloqueada.aluno,grupo].map(q).join(",")+",now()-interval '1 day',now()+interval '2 days','ativo')")
+  await ok(a,'begin')
+  await ok(a,"select to_jsonb(pg_advisory_xact_lock(hashtextextended("+q(opBloqueada.aluno+":"+grupo)+",0)) is null)")
+  const bloqueio=await comprovarContencao(a,b,"select to_jsonb(r) from public.solicitar_reinsercao_grupo_whatsapp("+[opBloqueada.aluno,grupo,periodoBloq,randomUUID()].map(q).join(",")+") r")
+  assert.equal(bloqueio.state,'P0001')
+  assert.equal(await ok(a,"select to_jsonb(count(*)) from public.operacoes_grupo_whatsapp where aluno_id="+q(opBloqueada.aluno)+" and tipo_concessao='reinsercao'"),0)
+  assert.equal((await estado(a,opBloqueada)).status,'processando')
+  log('OK_reinsercao_remocao',{disputas:3,reinsercoes:1,periodoPreservado:true,remocaoPendenteCancelada:true,remocaoProcessandoBloqueouReinsercao:true})
+  log('resultado_final',{disputas:8,compensacoes:conta,reivindicacoesCompensacao:1,pagamentosAprovados:2})
 } catch (erro) {
   erroPrincipal = erro
   throw erro
