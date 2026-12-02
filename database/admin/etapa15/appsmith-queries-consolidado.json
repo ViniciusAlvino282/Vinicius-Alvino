@@ -1,0 +1,875 @@
+{
+  "ref": "1485312e26bf902175fe77558884b8c3016f5118",
+  "limites": "Metadados unpublishedAction; correspondencia por nome e ACL efetiva, nao comprova assinatura selecionada pelo PostgREST nem autorizacao interna por perfil ou configuracao publicada.",
+  "counts": {
+    "queries": 46,
+    "rpcQueries": 41,
+    "uniqueRpc": 32,
+    "signatures": 33,
+    "missing": [],
+    "anon": 0,
+    "auth": 33,
+    "service": 20,
+    "definer": 15
+  },
+  "rows": [
+    {
+      "path": "pages/Acesso Magika/queries/Q_Auth_Login/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Auth_Logout/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/logout",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_AtualizarSistema/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ConsultarAuditoria/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_auditoria_configuracoes",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ConsultarSistema/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ListarBots/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_bots",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_Perfil/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_meu_perfil",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Ativar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_alterar_modelo_ativo",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Historico/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_historico_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Listar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_notificacoes_configuradas",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Preview/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_previsualizar_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_configuracao_notificacao",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Ativar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_alterar_modelo_ativo",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Auditoria/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_auditoria_configuracoes",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_AuditoriaAcessos/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_auditoria_acessos",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_BotCadastro/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_cadastrar_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_BotDetalhe/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_configuracoes_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_BotEditar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_BotParametros/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_configuracoes_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_BotSessoes/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_sessoes_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Bots/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_bots",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Gerais/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_GlobalParametros/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_parametros_gerais",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Historico/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_historico_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Listar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_notificacoes_configuradas",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_MinhasSessoes/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_minhas_sessoes",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Prefs/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_preferencias_pessoais",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_PrefsSalvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_preferencias_pessoais",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Preview/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_previsualizar_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartDecidir/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_decidir_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartListar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_solicitacoes_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_RestartSolicitar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_solicitar_reinicio_bot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_configuracao_notificacao",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_SalvarGerais/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_UsuarioAlterar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_usuario_acesso",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Config_Usuarios/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_usuarios_acesso",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Curso_Conteudo/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_conteudo_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Curso_Item_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_item_salvar_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Lista/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_cursos_listar_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Publicacao/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_publicacao_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Cursos_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_curso_salvar_form_mvp",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Login/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Logout/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/logout",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Refresh/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Relatorios/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_dashboard_relatorios",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Dashboard/queries/Q_Painel_Snapshot/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_dashboard_snapshot",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    }
+  ],
+  "rpc": [
+    {
+      "nome": "crm_alterar_modelo_ativo",
+      "assinatura": "p_configuracao_id uuid, p_ativo boolean",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_atualizar_bot",
+      "assinatura": "p_bot_id uuid, p_nome text, p_telefone text",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_atualizar_configuracoes_bot",
+      "assinatura": "p_bot_id uuid, p_limite integer, p_intervalo integer",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_atualizar_configuracoes_sistema",
+      "assinatura": "p_nome text, p_tema text",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_atualizar_parametros_gerais",
+      "assinatura": "p_idioma text, p_fuso_horario text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_atualizar_usuario_acesso",
+      "assinatura": "p_usuario_id uuid, p_perfil text, p_ativo boolean, p_justificativa text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_cadastrar_bot",
+      "assinatura": "p_nome text, p_telefone text",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_consultar_auditoria_acessos",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_consultar_auditoria_configuracoes",
+      "assinatura": "",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_consultar_configuracoes_bot",
+      "assinatura": "p_bot_id uuid",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_consultar_configuracoes_sistema",
+      "assinatura": "",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_consultar_meu_perfil",
+      "assinatura": "",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_consultar_minhas_sessoes",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_consultar_preferencias_pessoais",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_consultar_sessoes_bot",
+      "assinatura": "p_bot_id uuid",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_curso_conteudo_mvp",
+      "assinatura": "p_curso_id uuid",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_curso_item_salvar_mvp",
+      "assinatura": "p_tipo text, p_dados jsonb",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_curso_publicacao_mvp",
+      "assinatura": "p_curso_id uuid, p_acao text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_curso_salvar_form_mvp",
+      "assinatura": "jsonb",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_curso_salvar_form_mvp",
+      "assinatura": "p_payload text",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_cursos_listar_mvp",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_dashboard_relatorios",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_dashboard_snapshot",
+      "assinatura": "",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_decidir_reinicio_bot",
+      "assinatura": "p_solicitacao_id uuid, p_aprovar boolean, p_justificativa text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_historico_modelo_mensagem",
+      "assinatura": "p_configuracao_id uuid, p_limite integer",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_listar_bots",
+      "assinatura": "",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_listar_notificacoes_configuradas",
+      "assinatura": "p_bot_id uuid",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_listar_solicitacoes_reinicio_bot",
+      "assinatura": "p_limite integer",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_listar_usuarios_acesso",
+      "assinatura": "",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_previsualizar_modelo_mensagem",
+      "assinatura": "p_mensagem text, p_variaveis jsonb",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_salvar_configuracao_notificacao",
+      "assinatura": "p_bot_id uuid, p_tipo text, p_mensagem text, p_antecedencia integer",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    {
+      "nome": "crm_salvar_preferencias_pessoais",
+      "assinatura": "p_tema text, p_tamanho_fonte text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    },
+    {
+      "nome": "crm_solicitar_reinicio_bot",
+      "assinatura": "p_bot_id uuid, p_justificativa text",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    }
+  ]
+}
