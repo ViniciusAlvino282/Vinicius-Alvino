@@ -323,6 +323,10 @@ begin
       and o.status in ('pendente','falha')
       and o.agendada_para <= pg_catalog.now()
       and (o.tentativas < magika_private.limite_worker_vinculado(p_worker_id,'inclusao'))
+      and not exists (select 1 from public.operacoes_grupo_whatsapp rem
+        where rem.execucao_integracao_id is null and rem.aluno_id=o.aluno_id
+          and rem.grupo_id=o.grupo_id and rem.acao='remover'
+          and rem.status in ('processando','indeterminada'))
     order by o.agendada_para, o.created_at
     for update of o skip locked
     limit p_limite
@@ -398,10 +402,11 @@ begin
   with candidatos as (
     select o.id
     from public.operacoes_grupo_whatsapp o
-    join public.participacoes_grupo pg
-      on pg.aluno_id = o.aluno_id
-     and pg.grupo_id = o.grupo_id
-     and pg.status = 'remocao_pendente'
+    join lateral (
+      select p.id,p.status from public.participacoes_grupo p
+      where p.execucao_integracao_id is null and p.aluno_id=o.aluno_id and p.grupo_id=o.grupo_id
+      order by p.created_at desc,p.id desc limit 1
+    ) pg on pg.status='remocao_pendente'
     join public.alunos a
       on a.id = o.aluno_id
      and nullif(btrim(a.telefone), '') is not null
@@ -424,6 +429,10 @@ begin
           and pa.status in ('ativo','agendado')
           and pa.termina_em > pg_catalog.now()
       )
+      and not exists (select 1 from public.operacoes_grupo_whatsapp addop
+        where addop.execucao_integracao_id is null and addop.aluno_id=o.aluno_id
+          and addop.grupo_id=o.grupo_id and addop.acao='adicionar'
+          and addop.status in ('pendente','processando','falha','indeterminada'))
     order by o.agendada_para, o.created_at
     for update of o skip locked
     limit p_limite
@@ -453,9 +462,11 @@ begin
     g.id,
     g.whatsapp_group_id
   from atualizadas a
-  join public.participacoes_grupo pg
-    on pg.aluno_id = a.aluno_id
-   and pg.grupo_id = a.grupo_id
+  join lateral (
+    select p.id from public.participacoes_grupo p
+    where p.execucao_integracao_id is null and p.aluno_id=a.aluno_id and p.grupo_id=a.grupo_id
+    order by p.created_at desc,p.id desc limit 1
+  ) pg on true
   join public.alunos al on al.id = a.aluno_id
   join public.grupos_whatsapp g on g.id = a.grupo_id;
 end;
