@@ -1,0 +1,1673 @@
+[
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "alunos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "bots",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "cursos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "matriculas",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "produtos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "turmas",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "anon",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "alunos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "bots",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "cursos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "matriculas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "produtos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "turmas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticated",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "alunos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "bots",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "cursos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "matriculas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "produtos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "direitos": null
+  },
+  {
+    "rolname": "authenticator",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "direitos": null
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "alunos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "bots",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "cursos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "matriculas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "produtos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "turmas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "postgres",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "relname": "auditoria_acessos",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "relname": "auditoria_preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "relname": "preferencias_usuario",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "relname": "solicitacoes_reinicio_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "magika_private",
+    "relname": "usuarios_perfis",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "alunos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "auditoria_configuracoes",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "bots",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "configuracoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "configuracoes_notificacoes",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "configuracoes_sistema",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "curso_aulas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "curso_categorias",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "curso_materiais",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "curso_midias",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "curso_modulos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "cursos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "grupos_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "matriculas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "notificacoes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "operacoes_criacao_grupo_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "operacoes_grupo_whatsapp",
+    "direitos": [
+      "INSERT",
+      "SELECT"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "pagamentos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "participacoes_grupo",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "periodos_acesso",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "produtos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "sessoes_bot",
+    "direitos": null
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "turma_encontros",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "turmas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "turmas_grupos_whatsapp",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_acessos_proximos_vencimento",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_acessos_vencidos",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_matriculas_solicitadas",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_notificacoes_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_pagamentos_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_remocoes_pendentes",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  },
+  {
+    "rolname": "service_role",
+    "nspname": "public",
+    "relname": "vw_resumo_operacional",
+    "direitos": [
+      "DELETE",
+      "INSERT",
+      "MAINTAIN",
+      "REFERENCES",
+      "SELECT",
+      "TRIGGER",
+      "TRUNCATE",
+      "UPDATE"
+    ]
+  }
+]
