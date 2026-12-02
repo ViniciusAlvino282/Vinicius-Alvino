@@ -3,22 +3,20 @@ import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { migrations,sqlAtomico } from './ensaiar_candidato_workers_etapa15.mjs'
 import { verificarContratosIntegracao,auditarPapeisIntegracao } from './contratos_integracao_etapa15.mjs'
+import { migrationsIntegracao,isolamentoCrm,isolamentoConsultas } from './trilha_integracao_etapa15.mjs'
 const root=new URL('../../',import.meta.url)
 const ler=p=>readFileSync(new URL(p,root),'utf8')
-const inventario=JSON.parse(ler('database/admin/etapa15/comparacao.json'))
-const integracao=inventario.local.filter(x=>x.version>='20261126129000'&&x.version<='20261128010500').sort((a,b)=>a.version.localeCompare(b.version))
 export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao'].includes(modo))
- assert.equal(integracao.length,25)
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
  await client.query('CREATE ROLE authenticator NOLOGIN NOINHERIT; CREATE ROLE supabase_auth_admin NOLOGIN NOINHERIT')
- aplicar(integracao[0].path)
+ aplicar(migrationsIntegracao[0])
  // A proposta ja possui BEGIN/COMMIT e comentarios iniciais.
- psql(ler('database/admin/etapa15/proposta-isolamento-crm-integracao.sql'))
+ psql(ler(isolamentoCrm))
  if(modo==='integracao-identidade'){
   psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
   await auditarPapeisIntegracao(client)
@@ -33,9 +31,9 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   assert.equal(r.status,0)
   return
  }
- for(const m of integracao.slice(1)) aplicar(m.path)
+ for(const path of migrationsIntegracao.slice(1)) aplicar(path)
  console.log('INICIO proposta-isolamento-consultas-crm.sql')
- psql(ler('database/admin/etapa15/proposta-isolamento-consultas-crm.sql'))
+ psql(ler(isolamentoConsultas))
  console.log('OK proposta-isolamento-consultas-crm.sql')
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
@@ -45,15 +43,20 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   const base='database/admin/etapa15/'
   const identidade=ler(base+'candidata-identidade-worker.sql')
   const candidata=ler(base+'candidata-identidade-escopo-composto.sql')
+  const criacao=ler(base+'candidata-tentativas-criacao-h1.sql')
   const assinaturas=[
    'integracao_privada.reivindicar_inclusao_especifica(uuid,uuid,integer,uuid,uuid)',
    'integracao_privada.reivindicar_remocao_especifica(uuid,uuid,integer,uuid,uuid)',
    'public.reivindicar_operacoes_grupo_whatsapp(uuid,integer,integer)',
    'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)'
   ]
-  const capturar=async()=>{
-   const {rows}=await client.query(`select p.oid::regprocedure::text as assinatura,pg_get_functiondef(p.oid) as ddl,p.proacl::text as acl,p.proowner,p.prosecdef,p.proconfig from pg_proc p where p.oid=any($1::regprocedure[]) order by p.oid`,[assinaturas])
-   assert.equal(rows.length,4)
+  const assinaturasCriacao=[
+   'integracao_privada.marcar_inicio_criacao_grupo_whatsapp(uuid,uuid,uuid,uuid,uuid)',
+   'integracao_privada.reservar_criacao_grupo_whatsapp(uuid,uuid,integer,uuid,uuid)'
+  ]
+  const capturar=async(alvos=assinaturas)=>{
+   const {rows}=await client.query(`select p.oid::regprocedure::text as assinatura,pg_get_functiondef(p.oid) as ddl,p.proacl::text as acl,p.proowner,p.prosecdef,p.proconfig from pg_proc p where p.oid=any($1::regprocedure[]) order by p.oid`,[alvos])
+   assert.equal(rows.length,alvos.length)
    return rows
   }
   const antes=await capturar()
@@ -87,8 +90,24 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
     await verificarContratosIntegracao(client)
     await auditarPapeisIntegracao(client)
     console.log('OK candidato composto: quatro definicoes, proprietarios, ACL e contratos')
-    // O dump do banco com o candidato aplicado alimenta o clone funcional.
-    await ensaiarComposicao({container,database,connectionString})
+    psql(ler(base+'candidata-consulta-tentativas-esgotadas.sql'))
+    try {
+     const antesCriacao=await capturar(assinaturasCriacao)
+     rollback(criacao)
+     assert.deepEqual(await capturar(assinaturasCriacao),antesCriacao)
+     psql(criacao)
+     try {
+      // O dump do banco com os candidatos aplicados alimenta o clone funcional.
+      await ensaiarComposicao({container,database,connectionString})
+     } finally {
+      // As escritas funcionais ficam no clone. Este banco nunca recebe tentativas após a aplicação.
+      psql('BEGIN;\n'+antesCriacao.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_tentativas_criacao(uuid,uuid,uuid);\nALTER TABLE public.operacoes_criacao_grupo_whatsapp DROP COLUMN tentativas_externas;\nALTER TABLE integracao_privada.execucoes DROP COLUMN bot_criacao_id;\nCOMMIT;')
+      assert.deepEqual(await capturar(assinaturasCriacao),antesCriacao)
+      console.log('OK rollback e reversao apos COMMIT do marcador e da reserva de criacao')
+     }
+    } finally {
+     psql('BEGIN; DROP FUNCTION public.crm_listar_tentativas_esgotadas(integer); DROP FUNCTION magika_private.crm_listar_tentativas_esgotadas(integer); COMMIT;')
+    }
    } finally {
     psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nALTER TABLE integracao_privada.execucoes DROP COLUMN limite_tentativas_participacao;\nCOMMIT;')
     await verificarReversao()

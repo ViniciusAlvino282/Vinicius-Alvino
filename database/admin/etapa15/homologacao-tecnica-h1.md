@@ -6,11 +6,11 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 
 | Bloco | Situação | Critério pendente |
 | --- | --- | --- |
-| A · Composição SQL | Validação funcional local com 11 + 25 migrations | Ampliar a cobertura de elegibilidade e autorização nos caminhos alternativos e confirmar a CI do novo candidato. |
-| B · Workers | Ciclo integrado com Auth sintético e transporte persistente | Autenticação dedicada dos workers operacionais, controles até o início de mutação e políticas próprias de criação e notificações. |
-| C · Concorrência e recuperação | Concorrência de lote e revogação após reivindicação comprovadas localmente | Completar a matriz de revogação, expiração, interrupção, reinício e reconciliação. |
-| D · Central de Operações | Linha de desenvolvimento Appsmith identificada em `feature/dashboard-rpc-seguro` (`87e2b68fd0c7ff884c0bbbec3390e0ce3356f45c`) | Integrar a consulta, validar HTTP autenticado, erros e permissões com o Appsmith. |
-| E · Pacote | Instalação e reversão das quatro definições compostas verificadas | Pacote definitivo, reversão pós-escritas, regressão integral, procedimento e referência H1. |
+| A · Composição SQL | Validação funcional com 11 + 25 migrations. CI da primeira composição aprovada. | Fechar caminhos alternativos de autorização dos processos operacionais no Bloco B. |
+| B · Workers | Criação individual e múltipla, política de tentativas e ciclo SQL/WhatsApp sintético exercitados. | Migrar os quatro entrypoints operacionais da credencial privilegiada para identidades dedicadas. Homologar a autenticação e os marcadores de todos os workers com o cliente real. |
+| C · Concorrência e recuperação | Lote, corrida no marcador, revogação e interrupção com persistência verificados. | Completar a matriz de reconciliação negativa conclusiva e falha temporária, e testar interrupção e reinício dos processos operacionais completos. |
+| D · Central de Operações | Interface candidata publicada em `codex/homologacao-tecnica-h1`. REST real validado no PostgREST descartável. | Validar ações administrativas e a integração no runtime de homologação do Appsmith. |
+| E · Pacote | Aplicações sequencial e integral de 42 etapas, hashes e rollback intermediário verificados localmente. | Consolidar a variante definitiva após B e C. Reverter com preservação de novas tentativas e registrar a referência homologada. |
 
 ## Evidência do candidato inicial
 
@@ -24,6 +24,20 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 - O fluxo com os entrypoints dos workers percorreu criação individual e múltipla, inclusão, renovação, notificações, remoção e reinserção compensatória. O transporte WhatsApp simulado persistiu efeitos no PostgreSQL. As perdas de resposta após COMMIT preservaram os efeitos e a repetição da confirmação não duplicou a mutação. O Auth dos workers nesse fluxo usa uma ponte sintética que aplica o papel e as claims da fixture no SQL.
 - Os 31 contratos da integração e os privilégios do papel técnico passaram antes e depois da aplicação. Conexões separadas confirmaram o rollback transacional, a restauração das quatro definições após COMMIT e a preservação dos contratos, ACLs e proprietários registrados.
 - O limite de inclusão e remoção simulado é privado por execução, com padrão 3 e faixa 1–10 em laboratório. O limite operacional continua vinculado ao bot da sessão autenticada. O candidato consulta o limite uma vez por reivindicação e conserva a ordem de locks da autorização existente.
+- A primeira composição funcional foi publicada em `994d3db8183fd664e987a1e19b76291b0baacf7c`. Conferidos pela API os quatro workflows, os 13 modos PostgreSQL e a consolidação. Foram inspecionados `resultado.json` e `execucao.log` no artefato `15606207565` do job de composição `143481759793`. [GitHub Actions](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46887313426)
+
+## Criação, recuperação e Central de Operações
+
+- A política aprovada usa `configuracoes_bot.limite_tentativas` para criação, com padrão 3 e faixa 1–10. `tentativas_externas` contabiliza o início autorizado de forma atômica, por operação, e o limite considera o histórico da turma no mesmo escopo. O contador legado de reservas fica disponível. A simulação lê a configuração de um bot sintético desvinculado da operação real. Notificações conservam o teto de cinco.
+- O reagendamento técnico aguarda um minuto depois de falha anterior ao marcador. Falhas internas consecutivas têm um limite separado, com o mesmo valor configurado. Essa política conserva o orçamento de chamadas externas e impede que uma sequência de reservas com falhas se repita indefinidamente.
+- O modo `--integracao-composicao` passou localmente com 18 fronteiras de criação, lease incorreto, expiração antes e depois do início, concorrência pelo marcador, revogação antes do início e repetição após COMMIT. A perda da resposta do marcador deixou uma tentativa e zero efeitos. Depois do reinício do transporte, a consulta sem prova preservou a operação indeterminada. Em inclusão, o mesmo efeito permaneceu disponível no transporte reiniciado. O teste de revogação em três conexões cobriu reivindicação, autorização e início da inclusão.
+- A consulta administrativa expõe apenas a projeção de operações esgotadas, indeterminadas e falhas definitivas reconhecidas. O PostgREST real e descartável retornou 200 para administrador e operador no RPC e no snapshot. Foram cinco respostas negativas esperadas para ausência de bearer, assinatura incorreta, expiração, perfil ausente e limite de consulta inválido.
+- A branch Appsmith usa a base de desenvolvimento `87e2b68fd0c7ff884c0bbbec3390e0ce3356f45c`. O commit `84fdc380b21f75484dffc2f2474f43654ccaddd3` exibe a fila no snapshot autenticado e corrige uma asserção de navegação que já falhava na base. Os 56 testes Node passaram. O workflow existente não dispara nessa branch. [Commit Appsmith](https://github.com/ViniciusAlvino282/plataforma-crm-appsmith/commit/84fdc380b21f75484dffc2f2474f43654ccaddd3)
+
+## Pacote candidato
+
+- `node database/admin/etapa15/gerar-pacote-operacional.mjs <diretório-vazio> --composicao-h1` gera SQL bloqueado e manifesto com 42 etapas, hashes SHA-256 e normalização UTF-8/LF. O SHA-256 do SQL ensaiado é `7fc72ee968e59f139382fd220c163a6541780da9d957767d88ab5886791dbe58`.
+- `node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata <evidência.json>` passou com falha injetada antes da proposta de consultas CRM, rollback de papéis e esquema, equivalência entre catálogos integral e sequencial e preservação das 22 operações originais nas duas aplicações. A normalização de finais de linha fez a reversão legada passar também em Windows.
 
 ## Portões de implantação
 

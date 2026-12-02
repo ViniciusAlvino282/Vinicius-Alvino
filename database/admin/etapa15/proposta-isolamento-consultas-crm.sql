@@ -204,6 +204,10 @@ begin
             from magika_private.crm_vw_remocoes_pendentes order by entrou_em limit 200) x
     ) else '[]'::jsonb end
   ) into v_resultado;
+  if v_perfil in ('administrador','operador')
+     and pg_catalog.to_regprocedure('magika_private.crm_listar_tentativas_esgotadas(integer)') is not null then
+    v_resultado := pg_catalog.jsonb_set(v_resultado,'{central_operacoes}',magika_private.crm_listar_tentativas_esgotadas(100));
+  end if;
   return v_resultado;
 end
 $function$;

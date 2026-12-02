@@ -8,7 +8,7 @@ const hash = data => createHash('sha256').update(data).digest('hex')
 export function ensaiarReversaoCandidata({docker,container,database,output}) {
  assert.match(container,/^magika-catalogo-[0-9a-f]{10}$/)
  assert.match(database,/^magika_concorrencia_[0-9a-f]{10}$/)
- const run=(db,sql)=>docker(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],sql)
+ const run=(db,sql)=>docker(['exec','-i',container,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],sql.replace(/\r\n/g,'\n'))
  const dump=(db,modo)=>hash(docker(['exec',container,'pg_dump','-U','postgres','--'+modo,db]).replace(/^\\(?:un)?restrict\b.*$/gm,''))
  const snapshot=db=>({schema:dump(db,'schema-only'),data:dump(db,'data-only')})
  const evidence={migrations:[],restauracao:false}
@@ -147,6 +147,42 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   }
   console.log('OK variante 12 etapas: aplicacao, rollback, reversao especifica e preservacao apos COMMIT')
   console.log('OK pacote integral: guard, rollback, restauracao e equivalencia')
+
+  const composto=gerarPacote({incluirComposicaoH1:true})
+  assert.equal(composto.manifesto.migrations.length,42)
+  assert.equal(composto.manifesto.status,'BLOQUEADO')
+  assert.equal(composto.manifesto.sha256,hash(composto.sql))
+  const clonar=nome=>{
+   const clone='magika_concorrencia_'+hash(database+'_'+nome).slice(0,10)
+   assert.notEqual(clone,database)
+   docker(['exec',container,'createdb','-U','postgres','-T','template0',clone])
+   docker(['exec',container,'pg_restore','-U','postgres','--exit-on-error','-d',clone,'/tmp/etapa15-candidata.dump'])
+   return clone
+  }
+  const atomico=clonar('h1-integral')
+  const sequencial=clonar('h1-sequencial')
+  const antesComposto=snapshot(atomico)
+  run(atomico,'CREATE ROLE authenticator NOLOGIN NOINHERIT; CREATE ROLE supabase_auth_admin NOLOGIN NOINHERIT;')
+  assert.throws(()=>run(atomico,composto.sql),/PACOTE OPERACIONAL BLOQUEADO/)
+  assert.deepEqual(snapshot(atomico),antesComposto)
+  const copiaComposta=composto.sql.replace(bloqueio,()=>guardLab.replace(database,atomico))
+  const marco='-- database/admin/etapa15/proposta-isolamento-consultas-crm.sql'
+  assert.equal(copiaComposta.split(marco).length,2)
+  assert.throws(()=>run(atomico,copiaComposta.replace(marco,'SELECT 1/0;\n'+marco)),/22012/)
+  assert.deepEqual(snapshot(atomico),antesComposto)
+  // A falha no meio do pacote também precisa desfazer os papéis criados pelas migrations.
+  assert.equal(run(atomico,"SELECT count(*) FROM pg_roles WHERE rolname IN ('magika_integracao','magika_integracao_api','magika_simulador');"),'0')
+  run(atomico,copiaComposta)
+  for(const {path,sha256} of composto.manifesto.migrations){
+   const conteudo=readFileSync(new URL(path,root),'utf8').replace(/\r\n/g,'\n')
+   assert.equal(hash(conteudo),sha256,path)
+   run(sequencial,sqlAtomico(conteudo))
+  }
+  assert.equal(snapshot(atomico).schema,snapshot(sequencial).schema,'Catálogo H1 divergiu entre aplicação integral e sequencial')
+  assert.deepEqual(compararOriginais(atomico,baseOperacional),compararOriginais(sequencial,baseOperacional))
+  evidence.composicaoH1={manifesto:composto.manifesto,guard:true,rollbackIntermediario:true,catalogosEquivalentes:true,
+   registrosOriginaisPreservados:true}
+  console.log('OK pacote H1 de 42 etapas: hashes, guard, falha intermediaria e equivalencia sequencial')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')
  }

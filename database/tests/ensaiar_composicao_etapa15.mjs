@@ -11,7 +11,8 @@ import { isIP } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { Client } from 'pg'
 import { validarComposicaoWorkers } from './composicao_workers_integracao.mjs'
-import { verificarConcorrenciaReivindicacoes } from './concorrencia_reivindicacoes_compostas_etapa15.mjs'
+import { verificarConcorrenciaReivindicacoes, verificarRevogacaoEmFase, verificarConcorrenciaInicioCriacao } from './concorrencia_reivindicacoes_compostas_etapa15.mjs'
+import { verificarRestCentral } from './rest_central_operacoes_etapa15.mjs'
 
 export async function ensaiarComposicao({container,database,connectionString}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
@@ -24,7 +25,7 @@ export async function ensaiarComposicao({container,database,connectionString}) {
  const banco='magika_adaptador_'+randomBytes(4).toString('hex')
  const usuario='magika_login_auditoria_'+randomBytes(16).toString('hex')
  const senha=randomBytes(32).toString('hex')
- const administrador=randomUUID(), titular=randomUUID()
+ const administrador=randomUUID(), titular=randomUUID(), botCriacao=randomUUID()
  const exec=(args,input,diagnosticoFixture=false)=>{
   const r=spawnSync('docker',args,{input,encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024})
   if(r.error||r.status!==0) {
@@ -81,6 +82,8 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    end $$;
    insert into auth.users(id) values ('${administrador}'),('${titular}');
    insert into integracao_privada.identidades(usuario_id,papel) values ('${administrador}','administrador'),('${titular}','executor');
+   insert into public.bots(id,nome,telefone,ativo,habilitado_operacao) values ('${botCriacao}','Bot isolado do simulador','+5581999900945',true,false);
+   insert into public.configuracoes_bot(bot_id,limite_tentativas) values ('${botCriacao}',3) on conflict(bot_id) do update set limite_tentativas=excluded.limite_tentativas;
    commit;`)
   assert.deepEqual(bloqueios(database),original)
   // Instalar regras antes de criar login; impedir acesso por socket e a outros bancos.
@@ -127,16 +130,23 @@ export async function ensaiarComposicao({container,database,connectionString}) {
     return {porta,token,execucao:execucaoId}
    } finally {clearTimeout(timer)}
   }
-  sql(banco,readFileSync(new URL('./isolamento_cruzado_etapa15.sql',import.meta.url),'utf8'))
+  sql(banco,`set magika.fixture_criacao_bot='${botCriacao}';\n`+readFileSync(new URL('./isolamento_cruzado_etapa15.sql',import.meta.url),'utf8'),true)
   sql(banco,readFileSync(new URL('./isolamento_academico_crm_etapa15.sql',import.meta.url),'utf8'))
   console.log('OK isolamento academico CRM em tres escopos')
   sql(banco,readFileSync(new URL('./reivindicacoes_compostas_etapa15.sql',import.meta.url),'utf8'),true)
   console.log('OK reivindicacoes compostas: 54 fronteiras, 20 negativas e titularidade do lease')
+  console.log('OK Central de Operacoes: tres estados, administrador e operador, isolamento e projecao')
+  sql(banco,`set magika.fixture_criacao_bot='${botCriacao}';\n`+readFileSync(new URL('./tentativas_criacao_compostas_etapa15.sql',import.meta.url),'utf8'),true)
+  console.log('OK criacao de grupos: 18 fronteiras, marcador idempotente, lease incorreto e expiracao antes e apos inicio')
   const urlClone=new URL(url)
   urlClone.pathname='/'+banco
   await verificarConcorrenciaReivindicacoes(urlClone.href)
-  await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar})
-  assert.equal(sql(banco,"select count(*) from integracao_privada.execucoes where status<>'encerrada'"),'0')
+  await verificarRestCentral({container,banco,sql})
+  const escopoInterrompido=await validarComposicaoWorkers({consulta:q=>sql(banco,q),administrador,titular,diretorio,iniciar,encerrar,
+   configurarBot: id=>sql(banco,`update integracao_privada.execucoes set bot_criacao_id='${botCriacao}' where id='${id}'`),
+   verificarInicioCriacao:cenario=>verificarConcorrenciaInicioCriacao(urlClone.href,cenario),
+   verificarRevogacao:cenario=>verificarRevogacaoEmFase(urlClone.href,cenario)})
+  assert.equal(sql(banco,"select id from integracao_privada.execucoes where status<>'encerrada'"),escopoInterrompido)
   assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {

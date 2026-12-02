@@ -28,6 +28,9 @@ BEGIN
  IF recibo_a->>'status' IS DISTINCT FROM 'provisionada' OR recibo_b->>'status' IS DISTINCT FROM 'provisionada' THEN
   RAISE EXCEPTION 'Provisionamento falhou';
  END IF;
+ RESET ROLE;
+ UPDATE integracao_privada.execucoes SET bot_criacao_id=current_setting('magika.fixture_criacao_bot')::uuid WHERE id IN (a,b);
+ SET LOCAL ROLE magika_integracao;
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',executor_a,'role','magika_integracao')::text,true);
  SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp_integracao(a,(recibo_a->>'turma_id')::uuid,worker) r;
  IF reserva->>'status' IS DISTINCT FROM 'reserva_adquirida' THEN RAISE EXCEPTION 'Reserva positiva falhou'; END IF;

@@ -1,0 +1,147 @@
+BEGIN;
+DO $teste$
+DECLARE
+  simulado boolean;
+  escopo uuid;
+  execucao uuid:=gen_random_uuid();
+  gestor uuid:=gen_random_uuid();
+  ator uuid:=gen_random_uuid();
+  worker uuid:=gen_random_uuid();
+  bot_real uuid:=gen_random_uuid();
+  bot_simulado uuid:=current_setting('magika.fixture_criacao_bot')::uuid;
+  sessao uuid:=gen_random_uuid();
+  curso uuid; turma uuid; aluno uuid; produto uuid; matricula uuid; pagamento uuid;
+  operacao uuid; token uuid; titular uuid; conta text:='491760000000@s.whatsapp.net';
+  limite integer; historico integer; sequencia integer:=0;
+  reserva jsonb;
+  reservado text;
+  chamada text;
+  referencia text;
+  marcado boolean;
+  total bigint;
+BEGIN
+  IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$' THEN RAISE EXCEPTION 'Clone obrigatório'; END IF;
+  INSERT INTO auth.users(id) VALUES(gestor),(ator);
+  INSERT INTO integracao_privada.identidades(usuario_id,papel) VALUES(gestor,'administrador'),(ator,'executor');
+  INSERT INTO integracao_privada.execucoes(id,nome,status,criada_por,bot_criacao_id)
+    VALUES(execucao,'Fixture limites criação','ativa',gestor,bot_simulado);
+  INSERT INTO integracao_privada.autorizacoes(execucao_id,usuario_id,autorizada_por,valida_ate)
+    VALUES(execucao,ator,gestor,clock_timestamp()+interval '1 hour');
+  INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao)
+    VALUES(bot_real,'Bot real sintético','+5581999900946',true,true);
+  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(bot_real,3)
+    ON CONFLICT(bot_id) DO UPDATE SET limite_tentativas=excluded.limite_tentativas;
+  INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em) VALUES(sessao,bot_real,'conectado',now());
+  INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
+    VALUES(worker,sessao,ator,'criacao',now()+interval '1 hour');
+  FOREACH simulado IN ARRAY ARRAY[false,true] LOOP
+    escopo:=CASE WHEN simulado THEN execucao END;
+    INSERT INTO public.cursos(nome,formato,execucao_integracao_id) VALUES('Fixture criação','turma',escopo) RETURNING id INTO curso;
+    FOREACH limite IN ARRAY ARRAY[1,3,10] LOOP
+      UPDATE public.configuracoes_bot SET limite_tentativas=limite WHERE bot_id=(CASE WHEN simulado THEN bot_simulado ELSE bot_real END);
+      FOR historico IN limite-1..limite+1 LOOP
+        sequencia:=sequencia+1;
+        INSERT INTO public.turmas(curso_id,nome,status,inicio_em,data_inicio,execucao_integracao_id)
+          VALUES(curso,'Fixture criação '||sequencia,'ativa',now()-interval '1 day',current_date-1,escopo) RETURNING id INTO turma;
+        INSERT INTO public.alunos(nome,telefone,execucao_integracao_id)
+          VALUES('Fixture criação','+558199994'||lpad(sequencia::text,4,'0'),escopo) RETURNING id INTO aluno;
+        INSERT INTO public.produtos(curso_id,turma_id,nome,tipo,duracao_dias,execucao_integracao_id)
+          VALUES(curso,turma,'Fixture criação','matricula_turma',30,escopo) RETURNING id INTO produto;
+        INSERT INTO public.matriculas(aluno_id,curso_id,turma_id,produto_id,status,execucao_integracao_id)
+          VALUES(aluno,curso,turma,produto,'solicitada',escopo) RETURNING id INTO matricula;
+        INSERT INTO public.pagamentos(aluno_id,matricula_id,produto_id,valor,status,execucao_integracao_id)
+          VALUES(aluno,matricula,produto,1,'aprovado',escopo) RETURNING id INTO pagamento;
+        -- O marcador pode ter sido limpo após prova de ausência. O contador permanece.
+        IF historico>0 THEN
+          INSERT INTO public.operacoes_criacao_grupo_whatsapp(turma_id,nome_grupo,primeiro_aluno_id,primeira_matricula_id,
+            primeiro_pagamento_id,status,tentativas_externas,execucao_integracao_id,created_at)
+            VALUES(turma,'Fixture criação',aluno,matricula,pagamento,'falha',historico,escopo,now()-interval '1 day');
+        END IF;
+        PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',ator)::text,true);
+        IF simulado THEN
+          SET LOCAL ROLE magika_integracao;
+          SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
+        ELSE
+          SET LOCAL ROLE service_role;
+          SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+        END IF;
+        RESET ROLE;
+        reservado:=reserva->>'status';
+        IF reservado IS DISTINCT FROM (CASE WHEN historico=limite-1 THEN 'reserva_adquirida' ELSE 'tentativas_esgotadas' END) THEN
+          RAISE EXCEPTION 'Fronteira de reserva divergente no limite %, histórico %, simulação %: %',limite,historico,simulado,reservado;
+        END IF;
+        SELECT coalesce(sum(o.tentativas_externas),0) INTO total FROM public.operacoes_criacao_grupo_whatsapp o WHERE o.turma_id=turma;
+        IF total<>historico THEN RAISE EXCEPTION 'Reserva consumiu tentativa'; END IF;
+        IF historico>=limite THEN CONTINUE; END IF;
+
+        operacao:=(reserva->>'operacao_id')::uuid; token:=(reserva->>'lease_token')::uuid;
+        IF limite=3 THEN
+          UPDATE public.operacoes_criacao_grupo_whatsapp SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=operacao;
+          IF simulado THEN
+            SET LOCAL ROLE magika_integracao;
+            marcado:=public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token);
+            SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
+          ELSE
+            SET LOCAL ROLE service_role;
+            marcado:=public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token);
+            SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+          END IF;
+          RESET ROLE;
+          IF marcado IS DISTINCT FROM false OR reservado IS DISTINCT FROM 'aguardando_reagendamento'
+            OR (SELECT o.tentativas_externas FROM public.operacoes_criacao_grupo_whatsapp o WHERE o.id=operacao)<>0 THEN
+            RAISE EXCEPTION 'Lease expirado antes do início alterou o contador ou ignorou o reagendamento';
+          END IF;
+          UPDATE public.operacoes_criacao_grupo_whatsapp SET updated_at=clock_timestamp()-interval '2 minutes' WHERE id=operacao;
+          IF simulado THEN
+            SET LOCAL ROLE magika_integracao;
+            SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
+          ELSE
+            SET LOCAL ROLE service_role;
+            SELECT to_jsonb(r) INTO STRICT reserva FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+          END IF;
+          RESET ROLE;
+          IF reserva->>'status' IS DISTINCT FROM 'reserva_adquirida' THEN RAISE EXCEPTION 'Nova reserva após reagendamento não foi liberada'; END IF;
+          operacao:=(reserva->>'operacao_id')::uuid; token:=(reserva->>'lease_token')::uuid;
+        END IF;
+        IF simulado THEN
+          referencia:='7K4M9X2P8D6R3N'||lpad(sequencia::text,2,'0');
+          SET LOCAL ROLE magika_integracao;
+          chamada:=public.preparar_correlacao_criacao_whatsapp_integracao(execucao,operacao,worker,token,
+            referencia,'Fixture [MG-'||referencia||']',conta,'INTEGRACAO');
+          RESET ROLE;
+          IF chamada IS DISTINCT FROM 'preparado' THEN RAISE EXCEPTION 'Preparação da correlação falhou'; END IF;
+        END IF;
+        -- A fixture de fronteira testa a negação dentro da vigência e a repetição após sucesso.
+        IF simulado THEN
+          SET LOCAL ROLE magika_integracao;
+          IF public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,gen_random_uuid()) IS DISTINCT FROM false THEN RAISE EXCEPTION 'Lease simulado incorreto iniciou'; END IF;
+          IF public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Início simulado legítimo recusado'; END IF;
+          marcado:=public.marcar_inicio_criacao_grupo_whatsapp_integracao(execucao,operacao,worker,token);
+        ELSE
+          SET LOCAL ROLE service_role;
+          IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,gen_random_uuid()) IS DISTINCT FROM false THEN RAISE EXCEPTION 'Lease operacional incorreto iniciou'; END IF;
+          IF public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Início operacional legítimo recusado'; END IF;
+          marcado:=public.marcar_inicio_criacao_grupo_whatsapp(operacao,worker,token);
+        END IF;
+        RESET ROLE;
+        IF marcado IS DISTINCT FROM false THEN RAISE EXCEPTION 'Início repetido aceito'; END IF;
+        SELECT sum(o.tentativas_externas) INTO total FROM public.operacoes_criacao_grupo_whatsapp o WHERE o.turma_id=turma;
+        IF total<>limite THEN RAISE EXCEPTION 'Marcador não contabilizou exatamente uma tentativa'; END IF;
+
+        UPDATE public.operacoes_criacao_grupo_whatsapp SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=operacao;
+        IF simulado THEN
+          SET LOCAL ROLE magika_integracao;
+          SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp_integracao(execucao,turma,worker,240) r;
+        ELSE
+          SET LOCAL ROLE service_role;
+          SELECT r.status INTO STRICT reservado FROM public.reservar_criacao_grupo_whatsapp(turma,worker,240) r;
+        END IF;
+        RESET ROLE;
+        IF reservado IS DISTINCT FROM 'indeterminada' THEN RAISE EXCEPTION 'Lease após início perdeu a reconciliação'; END IF;
+        SELECT executor_integracao_lease_id INTO titular FROM public.operacoes_criacao_grupo_whatsapp WHERE id=operacao;
+        IF titular IS DISTINCT FROM (CASE WHEN simulado THEN ator END) THEN RAISE EXCEPTION 'Vínculo da reconciliação perdido'; END IF;
+      END LOOP;
+    END LOOP;
+  END LOOP;
+END $teste$;
+ROLLBACK;

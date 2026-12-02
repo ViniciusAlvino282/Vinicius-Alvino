@@ -7,6 +7,8 @@ DECLARE
   admin uuid := gen_random_uuid();
   titular uuid := gen_random_uuid();
   outro uuid := gen_random_uuid();
+  admin_crm uuid := gen_random_uuid();
+  operador_crm uuid := gen_random_uuid();
   bot uuid := gen_random_uuid();
   sessao uuid := gen_random_uuid();
   inclusor uuid := gen_random_uuid();
@@ -32,12 +34,17 @@ DECLARE
   persistido public.operacoes_grupo_whatsapp%rowtype;
   antes jsonb;
   depois jsonb;
+  identidade_crm uuid;
+  lista text;
+  resposta jsonb;
 BEGIN
   IF current_database() !~ '^magika_adaptador_[a-f0-9]{8}$'
     OR EXISTS (SELECT 1 FROM pg_constraint WHERE conname='integracao_bloqueada') THEN
     RAISE EXCEPTION 'Teste exige clone de composição';
   END IF;
-  INSERT INTO auth.users(id) VALUES(admin),(titular),(outro);
+  INSERT INTO auth.users(id) VALUES(admin),(titular),(outro),(admin_crm),(operador_crm);
+  INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo)
+    VALUES(admin_crm,'administrador',true),(operador_crm,'operador',true);
   INSERT INTO integracao_privada.identidades(usuario_id,papel) VALUES(admin,'administrador'),(titular,'executor');
   INSERT INTO integracao_privada.execucoes(id,nome,status,criada_por) VALUES(execucao,'Fixture limites','ativa',admin);
   SET LOCAL ROLE magika_integracao;
@@ -127,6 +134,27 @@ BEGIN
               UPDATE public.operacoes_grupo_whatsapp SET status='falha',tentativas=tentativa,worker_id=NULL,lease_token=NULL,lease_expires_at=NULL WHERE id=operacao;
             END IF;
           END LOOP;
+          IF teto=3 AND tentativa=teto AND acao='remover' THEN
+            IF escopo IS NOT NULL THEN UPDATE public.configuracoes_bot SET limite_tentativas=1 WHERE bot_id=bot; END IF;
+            FOREACH lista IN ARRAY ARRAY['operacoes','indeterminadas','falhas_definitivas'] LOOP
+              UPDATE public.operacoes_grupo_whatsapp SET
+                status=CASE lista WHEN 'indeterminadas' THEN 'indeterminada' WHEN 'falhas_definitivas' THEN 'cancelada' ELSE 'falha' END,
+                ultimo_erro=CASE WHEN lista='falhas_definitivas' THEN 'validade_contratual_vencida' ELSE 'fixture sem conteúdo público' END
+              WHERE id=operacao;
+              FOREACH identidade_crm IN ARRAY ARRAY[admin_crm,operador_crm] LOOP
+                SET LOCAL ROLE authenticated;
+                PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',identidade_crm)::text,true);
+                resposta:=public.crm_listar_tentativas_esgotadas(100);
+                RESET ROLE;
+                IF (EXISTS(SELECT 1 FROM jsonb_array_elements(resposta->lista) r WHERE r->>'operacao_id'=operacao::text)) IS DISTINCT FROM (escopo IS NULL)
+                  OR resposta::text LIKE '%fixture sem conteúdo público%'
+                  OR resposta::text LIKE '%lease_token%'
+                  OR resposta::text LIKE '%worker_id%' THEN
+                  RAISE EXCEPTION 'Listagem CRM divergiu do contrato de escopo ou projeção';
+                END IF;
+              END LOOP;
+            END LOOP;
+          END IF;
           UPDATE public.operacoes_grupo_whatsapp SET status='cancelada',worker_id=NULL,lease_token=NULL,lease_expires_at=NULL WHERE id=operacao;
         END LOOP;
       END LOOP;

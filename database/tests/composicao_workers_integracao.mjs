@@ -38,10 +38,12 @@ const ambiente = email => ({
   INTEGRACAO_AUTH_EMAIL:email, INTEGRACAO_AUTH_PASSWORD:'fixture-local', INTEGRACAO_CONFIRMADA:'SIM'
 })
 
-export async function validarComposicaoWorkers({ consulta, administrador, titular, diretorio, iniciar, encerrar }) {
+export async function validarComposicaoWorkers({ consulta, administrador, titular, diretorio, iniciar, encerrar, verificarRevogacao, verificarInicioCriacao, configurarBot }) {
   const admin = ambiente('admin@fixture.invalid')
   const executor = ambiente('executor@fixture.invalid')
   let aposMarcadorRemocao
+  let operacaoRevogacao
+  let perderRespostaDoInicio
   // Ponte exclusiva deste ensaio. O SQL continua aplicando as ACLs e a identidade do papel dedicado.
   const carregar = async () => (_url,_key,opcoes) => {
     assert.equal(opcoes.auth.persistSession,false)
@@ -63,6 +65,20 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         const chamada = `public.${nome}(${argumentos})`
         const expressao = tabelas.has(nome) ? `select coalesce(json_agg(x),'[]') from ${chamada} x;`
           : `select coalesce(to_jsonb(${chamada}),'null'::jsonb);`
+        if (nome==='marcar_inicio_criacao_grupo_whatsapp_integracao' && ator===titular) {
+          const cenario={administrador,titular,execucaoId:parametros.p_execucao_id,parametros,nome,fase:'iniciar criacao'}
+          await verificarRevogacao(cenario)
+          const data=await verificarInicioCriacao(cenario)
+          if (parametros.p_execucao_id===perderRespostaDoInicio) throw Error('Resposta do marcador perdida apos COMMIT')
+          return {data}
+        }
+        if (operacaoRevogacao && parametros.p_operacao_id===operacaoRevogacao && ator===titular) {
+          const fase=nome==='reivindicar_inclusao_integracao' ? 'reivindicar'
+            : nome==='transicionar_inclusao_integracao' ? parametros.p_fase : null
+          if (['reivindicar','autorizar','iniciar'].includes(fase)) {
+            await verificarRevogacao({administrador,titular,execucaoId:parametros.p_execucao_id,parametros,nome,fase})
+          }
+        }
         try {
           const data = JSON.parse(consulta(`set role magika_integracao;
             set request.jwt.claims = ${literal(JSON.stringify({ sub:ator,role:'magika_integracao' }))};
@@ -142,6 +158,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
     await controle('criar',execucaoId,'Fixture composição de workers')
     const recibo = await controle('provisionar',execucaoId)
     assert.equal(recibo.status,'provisionada')
+    configurarBot(execucaoId)
     await assert.rejects(executarInclusaoIntegracao({ ambiente:executor,execucaoId,operacaoId:randomUUID(),
       transporte:{ porta:1,token:randomBytes(32).toString('hex') } },carregar),/RPC restrita recusada/)
     await controle('autorizar',execucaoId,titular,new Date(Date.now()+900_000).toISOString())
@@ -174,6 +191,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
       assert.equal(recuperado.efeito.eventoId,r.eventoId)
       assert.equal(await confirmar('criacao',execucaoId,r),'confirmado')
       assert.equal(await confirmar('criacao',execucaoId,r),'confirmado')
+      assert.equal(consulta(`select tentativas_externas from public.operacoes_criacao_grupo_whatsapp where id='${r.operacaoId}'`),'1')
       if (maxParticipantes===1) {
         const opPagamento = pagamento => consulta(`select id from public.operacoes_grupo_whatsapp
           where execucao_integracao_id='${execucaoId}' and pagamento_id='${pagamento}' and acao='adicionar';`)
@@ -189,6 +207,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         }
         const primeiraInclusao=await incluir({ operacaoId: opPagamento(recibo.pagamento_id) })
         const inclusaoPosterior = opPagamento(adicionarAluno().id)
+        operacaoRevogacao = inclusaoPosterior
         let falhaProxy
         const proxy = createServer(async (req,res) => {
           try {
@@ -217,12 +236,15 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
           assert.equal(interrompida.status,'indeterminada')
           assert.equal(consulta(`select count(*) from integracao_privada.efeitos_mudanca_simulada
             where operacao_id='${inclusaoPosterior}';`),'1')
-          const prova = await criarTransporteWhatsAppSimulado(transporte).observar(execucaoId,inclusaoPosterior)
+          await encerrar()
+          trabalho.transporte = await iniciar(execucaoId)
+          const prova = await criarTransporteWhatsAppSimulado(trabalho.transporte).observar(execucaoId,inclusaoPosterior)
           const recuperada={ ...interrompida,observacaoId:prova.observacaoId }
           await verificarNegativas('inclusao',execucaoId,recuperada,primeiraInclusao.observacaoId)
           assert.equal(await confirmar('inclusao',execucaoId,recuperada),'concluida')
-          console.log('Worker preservou o efeito e a operação indeterminada após perda da resposta da inclusão.')
+          console.log('OK efeito de inclusao preservado apos perda de resposta e reinicio do transporte')
         } finally {
+          operacaoRevogacao = undefined
           proxy.closeAllConnections()
           await new Promise(resolve=>proxy.close(resolve))
         }
@@ -285,5 +307,36 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
       await encerrar()
     }
   }
+
+  const execucaoInterrompida=randomUUID()
+  await controle('criar',execucaoInterrompida,'Fixture perda de resposta do marcador de criação')
+  const recibo=await controle('provisionar',execucaoInterrompida)
+  assert.equal(recibo.status,'provisionada')
+  configurarBot(execucaoInterrompida)
+  await controle('autorizar',execucaoInterrompida,titular,new Date(Date.now()+900_000).toISOString())
+  const parametros={ambiente:executor,execucaoId:execucaoInterrompida,turmaId:recibo.turma_id,
+    transporte:await iniciar(execucaoInterrompida),journal:{diretorio,namespaceId,chave:randomBytes(32).toString('hex'),conta:'491760000000@s.whatsapp.net'}}
+  try {
+    perderRespostaDoInicio=execucaoInterrompida
+    const interrompida=await executarCriacaoIntegracao(parametros,carregar)
+    perderRespostaDoInicio=undefined
+    assert.equal(interrompida.status,'indeterminada')
+    assert.match(interrompida.operacaoId,/^[0-9a-f-]{36}$/)
+    const situacao=()=>JSON.parse(consulta(`select jsonb_build_object('status',o.status,'tentativas',o.tentativas_externas,
+      'efeitos',(select count(*) from integracao_privada.efeitos_criacao_simulada e where e.operacao_id=o.id))
+      from public.operacoes_criacao_grupo_whatsapp o where o.id='${interrompida.operacaoId}'`))
+    assert.deepEqual(situacao(),{status:'indeterminada',tentativas:1,efeitos:0})
+    await encerrar()
+    parametros.transporte=await iniciar(execucaoInterrompida)
+    assert.equal((await executarCriacaoIntegracao(parametros,carregar)).status,'indeterminada')
+    const recuperacao=await recuperarCriacaoIntegracao({...parametros,operacaoId:interrompida.operacaoId},carregar)
+    assert.deepEqual(recuperacao,{status:'prova_indisponivel'})
+    assert.equal(await confirmar('criacao',execucaoInterrompida,{...interrompida,observacaoId:randomUUID()}),'indeterminada')
+    assert.deepEqual(situacao(),{status:'indeterminada',tentativas:1,efeitos:0})
+    assert.equal(await controle('encerrar',execucaoInterrompida),true)
+    assert.equal((await controle('previsualizar-limpeza',execucaoInterrompida)).permitida,false)
+    console.log('OK criacao interrompida apos COMMIT: uma tentativa, nenhum efeito e reconciliacao inconclusiva preservada')
+  } finally {await encerrar()}
   console.log('Composição dos entrypoints validada com Auth em ponte de testes, transporte persistente e SQL restrito.')
+  return execucaoInterrompida
 }
