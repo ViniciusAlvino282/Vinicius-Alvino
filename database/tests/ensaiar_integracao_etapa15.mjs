@@ -43,6 +43,45 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  if(modo==='integracao-composicao'){
   const {ensaiarComposicao}=await import('./ensaiar_composicao_etapa15.mjs')
   await ensaiarComposicao({container,database,connectionString})
+  // Ensaio candidato separado, depois da regressao legada no clone descartavel.
+  // O banco principal deste modo tambem e descartavel e conserva os bloqueios de integracao.
+  const base='database/admin/etapa15/'
+  const assinaturas=[
+   'integracao_privada.reivindicar_inclusao_especifica(uuid,uuid,integer,uuid,uuid)',
+   'integracao_privada.reivindicar_remocao_especifica(uuid,uuid,integer,uuid,uuid)',
+   'public.reivindicar_operacoes_grupo_whatsapp(uuid,integer,integer)',
+   'public.reivindicar_remocoes_grupo_whatsapp(uuid,integer,integer)'
+  ]
+  const capturar=async()=>{
+   const {rows}=await client.query(`select p.oid::regprocedure::text as assinatura,pg_get_functiondef(p.oid) as ddl,p.proacl::text as acl,p.proowner,p.prosecdef,p.proconfig from pg_proc p where p.oid=any($1::regprocedure[]) order by p.oid`,[assinaturas])
+   assert.equal(rows.length,4)
+   return rows
+  }
+  const antes=await capturar()
+  psql(ler(base+'candidata-identidade-worker.sql'))
+  try {
+   psql(ler(base+'candidata-identidade-escopo-composto.sql'))
+   try {
+    const depois=await capturar()
+    for(let i=0;i<antes.length;i++){
+     const {ddl:original,...contrato}=antes[i]
+     const {ddl:novo,...efetivo}=depois[i]
+     assert.deepEqual(efetivo,contrato)
+     assert.notEqual(novo,original)
+     assert.ok(novo.includes('limite_worker_vinculado'))
+     assert.ok(novo.includes('execucao_integracao_id'))
+    }
+    await verificarContratosIntegracao(client)
+    await auditarPapeisIntegracao(client)
+    console.log('OK candidato composto: quatro definicoes, proprietarios, ACL e contratos')
+   } finally {
+    psql('BEGIN;\n'+antes.map(x=>x.ddl+';').join('\n')+'\nDROP FUNCTION magika_private.limite_worker_vinculado(uuid,text);\nCOMMIT;')
+    assert.deepEqual(await capturar(),antes)
+    console.log('OK reversao das quatro definicoes apos COMMIT')
+   }
+  } finally {
+   psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
+  }
  }
  console.log('Contratos de integração e isolamento verificados no laboratório; sem autorização de implantação.')
 }
