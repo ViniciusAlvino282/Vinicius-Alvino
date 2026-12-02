@@ -23,7 +23,7 @@ try{
  chmodSync(join(dir,'server.key'),0o600)
  docker(['run','-d','--rm','--name',nome,'-p','127.0.0.1::5432','-e','POSTGRES_USER=bootstrap','-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17'])
  for(let i=0;;i++){
-  try{docker(['exec',nome,'pg_isready','-U','bootstrap','-d','postgres']);break}
+  try{docker(['exec',nome,'pg_isready','-h','127.0.0.1','-p','5432','-U','bootstrap','-d','postgres']);break}
   catch(e){if(i===60)throw e;await new Promise(r=>setTimeout(r,500))}
  }
  psql("CREATE ROLE postgres LOGIN NOSUPERUSER CREATEDB CREATEROLE BYPASSRLS PASSWORD '"+password+"';")
