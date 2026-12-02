@@ -96,6 +96,54 @@ export function ensaiarReversaoCandidata({docker,container,database,output}) {
   evidence.posCommit={escritasPreservadas:true,pagamentos:2,checkpointDivergente:true,substituicaoAutomaticaAutorizada:false}
   console.log('OK checkpoint em clone; escritas posteriores preservadas; substituicao bloqueada')
 
+
+  // Variante de 12 etapas: ensaiar aplicacao/reversao especifica sem substituir a origem.
+  const politica=gerarPacote({incluirPoliticaTentativas:true})
+  assert.equal(politica.manifesto.migrations.length,12)
+  assert.equal(politica.manifesto.status,'BLOQUEADO')
+  const aplicar=readFileSync(new URL('database/admin/etapa15/candidata-limite-tentativas-aplicar.sql',root),'utf8')
+  const reverter=readFileSync(new URL('database/admin/etapa15/candidata-limite-tentativas-reverter.sql',root),'utf8')
+  const antesPolitica=snapshot(integral)
+  const originaisPolitica=estadoOperacional(integral)
+  assert.throws(()=>run(integral,sqlAtomico(aplicar,true)),/22012/)
+  assert.deepEqual(snapshot(integral),antesPolitica)
+  run(integral,sqlAtomico(aplicar))
+  const depoisPolitica=snapshot(integral)
+  assert.notEqual(depoisPolitica.schema,antesPolitica.schema)
+  assert.equal(depoisPolitica.data,antesPolitica.data)
+  assert.deepEqual(estadoOperacional(integral),originaisPolitica)
+  const helper="SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='magika_private' AND p.proname='limite_tentativas_bot_unico';"
+  assert.equal(run(integral,helper),'1')
+  assert.throws(()=>run(integral,sqlAtomico(reverter,true)),/22012/)
+  assert.deepEqual(snapshot(integral),depoisPolitica)
+  run(integral,sqlAtomico(reverter))
+  assert.equal(run(integral,helper),'0')
+  assert.deepEqual(snapshot(integral),antesPolitica,'Reversao especifica divergiu')
+  assert.deepEqual(estadoOperacional(integral),originaisPolitica)
+  const variante=database+'_politica'
+  // O guard interno da politica aceita somente o nome descartavel _integral.
+  // Usar o clone restaurado original com o nome base, sem alterar a origem:
+  // criar outro clone com nome valido derivado do identificador do laboratorio.
+  const bancoVariante='magika_concorrencia_'+hash(database+'_politica').slice(0,10)
+  assert.notEqual(bancoVariante,database)
+  docker(['exec',container,'createdb','-U','postgres','-T','template0',bancoVariante])
+  try {
+   docker(['exec',container,'pg_restore','-U','postgres','--exit-on-error','-d',bancoVariante,'/tmp/etapa15-candidata.dump'])
+   assert.throws(()=>run(bancoVariante,politica.sql),/PACOTE OPERACIONAL BLOQUEADO/)
+   assert.deepEqual(snapshot(bancoVariante),evidence.base)
+   const copiaPolitica=politica.sql.replace(bloqueio,()=>guardLab.replace(database,bancoVariante))
+   assert.throws(()=>run(bancoVariante,copiaPolitica.replace(/COMMIT;\\s*$/, 'SELECT 1/0;\\nCOMMIT;')),/22012/)
+   assert.deepEqual(snapshot(bancoVariante),evidence.base)
+   run(bancoVariante,copiaPolitica)
+   assert.equal(run(bancoVariante,helper),'1')
+   compararOriginais(bancoVariante,baseOperacional)
+   run(bancoVariante,sqlAtomico(reverter))
+   assert.deepEqual(snapshot(bancoVariante),snapshot(database),'Variante revertida divergiu do pacote original')
+   evidence.politicaTentativas={manifesto:politica.manifesto,guard:true,rollbackIntegral:true,aplicacaoCommit:true,reversaoCommit:true,rollbackReversao:true,originaisPreservados:true,equivalenciaAposReversao:true}
+  } finally {
+   docker(['exec',container,'dropdb','-U','postgres',bancoVariante])
+  }
+  console.log('OK variante 12 etapas: aplicacao, rollback, reversao especifica e preservacao apos COMMIT')
   console.log('OK pacote integral: guard, rollback, restauracao e equivalencia')
  } finally {
   writeFileSync(output,JSON.stringify(evidence,null,2)+'\n')
