@@ -1,6 +1,6 @@
 # Etapa 15 — Procedimento candidato de implantação e reversão
 
-Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3c45aee, CI 46780287914: 12/12 modos e consolidação aprovados. Inclui aplicação/reversão sem superusuário em laboratório.
+Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3f3db15, CI 46785099003: 13/13 modos, consolidação e quatro workflows aprovados.
 
 ## Matriz candidata
 - anon/authenticated: sem privilégios diretos nas 30 tabelas analisadas; RPCs conforme autorização de negócio.
@@ -10,7 +10,7 @@ Estado: NÃO AUTORIZADO PARA PRODUÇÃO. Referência homologada 3c45aee, CI 4678
 - postgres: administração e consumidor cron job 1, 11h GMT (08h Recife), 18 execuções bem-sucedidas no histórico consultado.
 
 ## Portões obrigatórios (não atendidos integralmente)
-1. CI final 12/12 e consolidação: atendido em e4b3a1f no escopo de laboratório; repetir para scripts específicos de implantação.
+1. CI final 13/13 e consolidação: atendido em 3f3db15 no escopo de laboratório; repetir se houver alteração do candidato.
 2. Confirmar versão publicada Appsmith e tipo da chave efetiva sem expor segredo; testar admin e operador.
 3. Inventariar consumidores externos, incluindo conexões diretas e tarefas administrativas. Logs de 30/11 UTC: 908 registros, 718 RPC (712 POST), 183 Auth, 7 outros; nenhuma requisição DELETE ou REST direto a tabelas/views. Amostra não prova ausência de consumidores. Janela anterior móvel: 146 registros; não somar por possível sobreposição.
 4. Reextrair catálogo remoto e comparar ACL, objetos, políticas, proprietários, papéis, grants por coluna, memberships, dependências e histórico de migrations. Confirmar que o trigger corrigido pertence a migration ainda não aplicada; não editar migration já aplicada em produção.
@@ -58,6 +58,13 @@ Antes de COMMIT: rollback transacional. Após COMMIT: suspender consumidores e e
 
 ## Pacote operacional integral — candidato não liberado
 - Gerador offline gerar-pacote-operacional.mjs: 11 migrations, SHA-256 por arquivo e pacote, transação única, guard incondicional, lock_timeout 5s, statement_timeout 120s e nove contratos verificados antes de commit. Não remover guard. Referência anterior 3c45aee não homologa automaticamente a composição integral.
-- CI dea39bb, run 46784550900: 13 modos previstos; resultado ainda não confirmado. Novos ensaios: guard e rollback integral, equivalência com sequência individual, CRM e workers com segurança aplicada. Restauração de checkpoint no laboratório não é reversão remota de dados posteriores ao commit.
+- CI dea39bb, run 46784550900: 11/13 aprovados; referência substituída pela homologação 3f3db15 (13/13). Novos ensaios: guard e rollback integral, equivalência com sequência individual, CRM e workers com segurança aplicada. Restauração de checkpoint no laboratório não é reversão remota de dados posteriores ao commit.
 - Interromper se catálogo/ACL divergir, contrato ausente ou incompatível, bloqueio/timeout, atividade concorrente não drenada, versão/chave Appsmith não confirmada, consumidor externo não avaliado, recuperação não validada ou autorização ausente. Após commit e novas escritas, não restaurar checkpoint cegamente: preservar registros posteriores, suspender consumidores e avaliar recuperação específica. Nenhum teste deve enviar WhatsApp real.
 - Pendências: resultado CI integral, validação remota TLS/identidade e compatibilidade Appsmith publicado, escopo da implantação e recuperação com dados reais, autorização expressa. Nenhuma mutação remota nesta rodada.
+
+## Checkpoint final de homologação — 3f3db15
+- CI https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46785099003: 13 modos e consolidação concluídos com sucesso; quatro workflows aprovados. Recuperação integral e composição CRM/segurança/workers aprovadas. Correção de ACL das investigações limita service_role a SELECT, testes por tabela e coluna aprovados.
+- Supabase consultado via conector: postgres 17.11 (170011), current_user/session_user postgres, NOSUPERUSER, CREATEDB, CREATEROLE, BYPASSRLS, REPLICATION, INHERIT, LOGIN, TLS ativo. 58 migrations, última 20261130220741; nenhuma versão 20261126 prefixo 12/13 encontrada. Não equivale a preflight direto com CA e hostname.
+- Edge últimas 24h consultadas: 83 registros, 58 RPC, 24 Auth, 1 outro, zero REST direto e zero ocorrência literal DELETE. Não somar a janelas anteriores. pg_stat_activity: seis outros processos/conexões (pgbouncer, supabase_admin, pg_cron, pg_net, postgres_exporter, PostgREST). Amostra não prova ausência de consumidores externos.
+- Appsmith: referência de testes 1485312e26bf902175fe77558884b8c3016f5118, execução manual 46564593351 com URL master/production e MAGIKA_E2E_AUTH=true, 8/8 testes passaram (notebook e celular, admin/operador, revogação de sessões). Execução 46564552239 ignorou browser. Endpoint GitHub deployments indisponível via conector; versão efetivamente publicada e tipo da chave ainda não comprovados. A evidência antecede aplicação do candidato no remoto.
+- Ordem proposta: confirmar escopo operacional, congelar entradas e workers em janela controlada, registrar checkpoint recuperável e operações pendentes, executar preflight direto somente leitura, validar artefatos e autorizações, aplicar segurança e pacote operacional na ordem homologada, verificar contratos e ACL antes de retomar consumidores; testar Appsmith e cron sem WhatsApp real. Não restaurar checkpoint após escritas novas sem estratégia de preservação. Guard permanece incondicionalmente bloqueado. Nenhuma mutação remota autorizada.
