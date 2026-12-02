@@ -29,6 +29,9 @@ jobs:
       - name: Validar identidade e ciclo de conexao
         run: node database/admin/etapa15/testar-identidade-servidor.mjs
       - run: docker pull postgres:17
+      - name: Validar TLS real e transacao somente leitura
+        if: matrix.modo == 'ensaiar-administrador-restrito'
+        run: node database/admin/etapa15/testar-tls-servidor.mjs
       - name: Validar bloqueios SQL em PostgreSQL isolado
         if: matrix.modo == 'ensaiar-administrador-restrito'
         run: node database/admin/etapa15/testar-bloqueio-implantacao.mjs
