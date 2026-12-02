@@ -14,7 +14,7 @@ try {
  execFileSync(process.execPath,[fileURLToPath(new URL('./gerar-sql-implantacao.mjs',import.meta.url)),dir])
  docker(['run','-d','--rm','--network','none','--name',nome,'-e','POSTGRES_HOST_AUTH_METHOD=trust','-e','POSTGRES_USER=bootstrap','postgres:17'])
  for(let i=0;;i++){
-  try{docker(['exec',nome,'pg_isready','-U','bootstrap','-d','postgres']);break}
+  try{docker(['exec',nome,'pg_isready','-h','127.0.0.1','-p','5432','-U','bootstrap','-d','postgres']);break}
   catch(e){if(i===60)throw e;await new Promise(r=>setTimeout(r,500))}
  }
  psql('postgres','bootstrap','CREATE ROLE postgres LOGIN NOSUPERUSER CREATEROLE CREATEDB BYPASSRLS;')
