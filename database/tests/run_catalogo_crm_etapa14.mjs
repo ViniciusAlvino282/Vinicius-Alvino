@@ -373,7 +373,7 @@ try {
     const psql=(input,args=[])=>docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,'-v','ON_ERROR_STOP=1',...args,'-f','-'],input)
     const {gerarPacote,bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
     const pacote=gerarPacote()
-    const guard="DO $ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $;"
+    const guard="DO $lab$ BEGIN IF current_database() <> '"+database+"' OR current_user <> 'postgres' OR session_user <> 'postgres' THEN RAISE EXCEPTION 'Somente laboratorio'; END IF; END $lab$;"
     assert.equal(pacote.sql.split(bloqueio).length,2)
     psql(readFileSync(new URL('../admin/etapa15/candidata-seguranca-aplicar.sql',import.meta.url),'utf8'))
     psql(pacote.sql.replace(bloqueio,()=>guard))
