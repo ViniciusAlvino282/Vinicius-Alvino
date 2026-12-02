@@ -136,6 +136,12 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
   executar(psql,politica+'reverter.sql')
  }
 
+ executar(psql,'database/admin/etapa15/candidata-identidade-worker.sql')
+ try {
+  executar(psql,'database/tests/identidade_worker_operacional_etapa15.sql')
+ } finally {
+  psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
+ }
  await concorrenciaCriacao(client,connectionString)
  console.log('Ensaio candidato concluído; não representa autorização de implantação.')
 }
