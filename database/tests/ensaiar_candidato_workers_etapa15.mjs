@@ -139,6 +139,18 @@ export async function ensaiarCandidato({client,connectionString,psql,container,d
  executar(psql,'database/admin/etapa15/candidata-identidade-worker.sql')
  try {
   executar(psql,'database/tests/identidade_worker_operacional_etapa15.sql')
+  executar(psql,politica+'aplicar.sql')
+  try {
+   executar(psql,'database/admin/etapa15/candidata-identidade-reivindicacoes.sql')
+   try {
+    executar(psql,'database/tests/identidade_reivindicacoes_etapa15.sql')
+   } finally {
+    executar(psql,politica+'reverter.sql')
+    psql('BEGIN; DROP FUNCTION magika_private.limite_worker_vinculado(uuid,text); COMMIT;')
+   }
+  } catch (erro) {
+   throw erro
+  }
  } finally {
   psql('BEGIN; DROP FUNCTION magika_private.validar_vinculo_worker_operacional(uuid,uuid,uuid,text); DROP TABLE magika_private.vinculos_workers_operacionais; COMMIT;')
  }
