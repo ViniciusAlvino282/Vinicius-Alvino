@@ -1,0 +1,159 @@
+{
+  "ref": "1485312e26bf902175fe77558884b8c3016f5118",
+  "rows": [
+    {
+      "path": "pages/Acesso Magika/queries/Q_Auth_Login/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/token",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Auth_Logout/metadata.json",
+      "method": "POST",
+      "endpoint": "/auth/v1/logout",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_AtualizarSistema/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_atualizar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ConsultarAuditoria/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_auditoria_configuracoes",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ConsultarSistema/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_configuracoes_sistema",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_ListarBots/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_bots",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_CRM_Perfil/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_consultar_meu_perfil",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Ativar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_alterar_modelo_ativo",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Historico/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_historico_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Listar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_listar_notificacoes_configuradas",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Preview/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_previsualizar_modelo_mensagem",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    },
+    {
+      "path": "pages/Acesso Magika/queries/Q_Modelos_Salvar/metadata.json",
+      "method": "POST",
+      "endpoint": "/rest/v1/rpc/crm_salvar_configuracao_notificacao",
+      "destino": true,
+      "keys": [
+        "publishable"
+      ],
+      "auth": [
+        "bearer-binding"
+      ],
+      "literalPrivilegiado": false
+    }
+  ]
+}
