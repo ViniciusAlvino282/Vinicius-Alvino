@@ -1,0 +1,52 @@
+[
+  {
+    "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+    "digest": "88e47dc4ab495fd674cadb021f13e5ae",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+    "digest": "5c81031353924135e1907640da196edc",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+    "digest": "c8c4e9aba1965827738ca5a0c811f7e3",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+    "digest": "52ba932daaec1c419968fcf37487db7f",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+    "digest": "14a930c379fdfcff29c0ee5de7ceeb64",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+    "digest": "bb78b85edbe5f4a0ed1e83175c5e0b4f",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+    "digest": "bbaf9fe5145a1ec1ef562c6136bbb807",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+    "digest": "40236b28b09a35759d1e8ae763ce5ad8",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+    "digest": "e64b4f50557c8437fb34150501f8eb2c",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+    "digest": "89955b274ddc1457f58d8f0777d51054",
+    "matches": []
+  }
+]
