@@ -1,0 +1,600 @@
+{
+  "criterio": "Inventario lexical preliminar; inclui DDL em corpos e comentarios, nao resolve overloads nem efeitos indiretos.",
+  "resultados": [
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_criacao_grupo_whatsapp",
+          "linha": 1
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "public.investigacoes_criacao_whatsapp",
+          "linha": 15
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.investigacoes_criacao_whatsapp",
+          "linha": 26
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.proteger_correlacao_criacao_whatsapp",
+          "linha": 28
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "proteger_correlacao_criacao_whatsapp",
+          "linha": 62
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.preparar_correlacao_criacao_whatsapp",
+          "linha": 64
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.recuperar_jid_criacao_whatsapp",
+          "linha": 95
+        }
+      ],
+      "acl": 9,
+      "dml": [
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.investigacoes_criacao_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "TRIGGER",
+          "objeto": "proteger_jid_insercao_criacao_whatsapp",
+          "linha": 3
+        }
+      ],
+      "acl": 0,
+      "dml": []
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.periodo_vigente_para_reinsercao",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.calcular_renovacao_whatsapp",
+          "linha": 9
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.bloquear_renovacao_whatsapp",
+          "linha": 107
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.inclusao_elegivel_para_mutacao",
+          "linha": 124
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 138
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.confirmar_inclusao_grupo_whatsapp",
+          "linha": 295
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.solicitar_reinsercao_grupo_whatsapp",
+          "linha": 529
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_remocao_grupo_whatsapp",
+          "linha": 712
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reconciliar_inclusao_grupo_whatsapp",
+          "linha": 797
+        }
+      ],
+      "acl": 1,
+      "dml": [
+        "public.operacoes_grupo_whatsapp",
+        "public.participacoes_grupo",
+        "public.periodos_acesso"
+      ]
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "SCHEMA",
+          "objeto": "integracao_privada",
+          "linha": 30
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.identidades",
+          "linha": 40
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.execucoes",
+          "linha": 45
+        },
+        {
+          "op": "CREATE",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.autorizacoes",
+          "linha": 54
+        },
+        {
+          "op": "CREATE UNIQUE",
+          "tipo": "INDEX",
+          "objeto": "integracao_autorizacao_aberta",
+          "linha": 66
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.identidades",
+          "linha": 68
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.execucoes",
+          "linha": 70
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "integracao_privada.autorizacoes",
+          "linha": 71
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.custom_access_token_hook",
+          "linha": 76
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.identidade",
+          "linha": 92
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.verificar_executor",
+          "linha": 108
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.verificar_execucao_integracao",
+          "linha": 119
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.criar_execucao_integracao",
+          "linha": 126
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.autorizar_executor_integracao",
+          "linha": 139
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.revogar_executor_integracao",
+          "linha": 161
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.solicitar_encerramento_integracao",
+          "linha": 176
+        },
+        {
+          "op": "CREATE",
+          "tipo": "POLICY",
+          "objeto": "api_identidades",
+          "linha": 198
+        },
+        {
+          "op": "CREATE",
+          "tipo": "POLICY",
+          "objeto": "api_lock_identidades",
+          "linha": 199
+        },
+        {
+          "op": "CREATE",
+          "tipo": "POLICY",
+          "objeto": "api_execucoes",
+          "linha": 201
+        },
+        {
+          "op": "CREATE",
+          "tipo": "POLICY",
+          "objeto": "api_autorizacoes",
+          "linha": 202
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.custom_access_token_hook",
+          "linha": 205
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.verificar_execucao_integracao",
+          "linha": 207
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.criar_execucao_integracao",
+          "linha": 208
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.autorizar_executor_integracao",
+          "linha": 209
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.revogar_executor_integracao",
+          "linha": 210
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "public.solicitar_encerramento_integracao",
+          "linha": 211
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.identidade_crm",
+          "linha": 215
+        },
+        {
+          "op": "ALTER",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.identidade_crm",
+          "linha": 223
+        }
+      ],
+      "acl": 19,
+      "dml": [
+        "integracao_privada.execucoes",
+        "integracao_privada.autorizacoes"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "objetos": [
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.proteger_escopo_fixture",
+          "linha": 7
+        },
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.",
+          "linha": 45
+        }
+      ],
+      "acl": 1,
+      "dml": []
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.ativar_matricula_apos_pagamento",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.registrar_conflito_pagamento_whatsapp",
+          "linha": 224
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.matriculas",
+        "public.pagamentos",
+        "public.operacoes_grupo_whatsapp",
+        "public.participacoes_grupo"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.processar_acessos_vencidos",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.gerar_notificacoes_automaticas",
+          "linha": 77
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_notificacoes",
+          "linha": 168
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.iniciar_envio_notificacao",
+          "linha": 227
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_notificacao_com_falha",
+          "linha": 246
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_notificacao_enviada",
+          "linha": 271
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_notificacao_indeterminada",
+          "linha": 297
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.proxima_compensacao_whatsapp",
+          "linha": 317
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.periodos_acesso",
+        "public.participacoes_grupo",
+        "public.operacoes_grupo_whatsapp",
+        "public.notificacoes"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_grupo_whatsapp",
+          "linha": 4
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.reivindicar_remocao_especifica",
+          "linha": 9
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_remocao_especifica_grupo_whatsapp",
+          "linha": 126
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_remocao_integracao",
+          "linha": 135
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_remocoes_grupo_whatsapp",
+          "linha": 147
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.transicionar_mutacao_whatsapp",
+          "linha": 248
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.transicionar_mutacao_whatsapp",
+          "linha": 298
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.transicionar_remocao_integracao",
+          "linha": 306
+        }
+      ],
+      "acl": 6,
+      "dml": [
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "objetos": [
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_inclusao_especifica_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reivindicar_operacoes_grupo_whatsapp",
+          "linha": 138
+        }
+      ],
+      "acl": 0,
+      "dml": [
+        "public.operacoes_grupo_whatsapp"
+      ]
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "objetos": [
+        {
+          "op": "ALTER",
+          "tipo": "TABLE",
+          "objeto": "public.operacoes_criacao_grupo_whatsapp",
+          "linha": 2
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.elegibilidade_primeira_concessao",
+          "linha": 8
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.elegibilidade_primeira_concessao",
+          "linha": 35
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.elegiveis_criacao_grupo_multipla",
+          "linha": 42
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.elegiveis_criacao_grupo_multipla",
+          "linha": 60
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.marcar_falha_criacao_grupo_whatsapp",
+          "linha": 67
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.marcar_falha_criacao_grupo_whatsapp",
+          "linha": 93
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.reservar_criacao_grupo_whatsapp",
+          "linha": 100
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp",
+          "linha": 252
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp_integracao",
+          "linha": 259
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.reservar_criacao_grupo_whatsapp_multipla",
+          "linha": 273
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp_multipla",
+          "linha": 338
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.reservar_criacao_grupo_whatsapp_multipla_integracao",
+          "linha": 345
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "integracao_privada.validar_primeiro_aluno_criacao_grupo_whatsapp",
+          "linha": 359
+        },
+        {
+          "op": "CREATE OR REPLACE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_primeiro_aluno_criacao_grupo_whatsapp",
+          "linha": 399
+        },
+        {
+          "op": "CREATE",
+          "tipo": "FUNCTION",
+          "objeto": "public.validar_primeiro_aluno_criacao_grupo_whatsapp_integracao",
+          "linha": 406
+        }
+      ],
+      "acl": 12,
+      "dml": [
+        "public.operacoes_criacao_grupo_whatsapp",
+        "public.participantes_criacao_grupo_whatsapp"
+      ]
+    }
+  ]
+}
