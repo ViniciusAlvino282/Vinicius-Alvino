@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
 import { Client } from 'pg'
 import { avaliarIndices, prepararIndices } from './indices_catalogo_crm_etapa14.mjs'
 import { homologarContratos } from './contratos_catalogo_crm_etapa14.mjs'
@@ -324,19 +327,34 @@ try {
     const executar=input=>docker(['exec','-i',container,'psql','-U',admin,'-XAtq','-d',database,'-v','ON_ERROR_STOP=1','-f','-'],input)
     assert.match(executar('SELECT current_user,session_user,rolsuper FROM pg_roles WHERE rolname=current_user;'),/magika_admin_laboratorio\|magika_admin_laboratorio\|f/)
     const antes=await snapshotSeguranca(client)
-    const ler=n=>readFileSync(new URL('../admin/etapa15/candidata-seguranca-'+n+'.sql',import.meta.url),'utf8')
-    const adaptar=s=>s.replace("current_user <> 'postgres'","current_user <> '"+admin+"'").replace('OWNER TO postgres;','OWNER TO '+admin+';')
-    // O criador recebe ADMIN OPTION do bootstrap; nao reconceder ADMIN a si.
-    // Usar uma associacao separada, concedida pelo proprio administrador,
-    // com ADMIN FALSE e apenas SET/INHERIT temporarios.
-    const verificarCriador="DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=current_user::regrole AND admin_option) THEN RAISE EXCEPTION 'Associacao administrativa original ausente'; END IF; END $$;"
-    const grantTemporario='GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN FALSE, INHERIT TRUE, SET TRUE GRANTED BY '+admin+';'
-    const restringir='REVOKE magika_executor_notificacoes FROM '+admin+' GRANTED BY '+admin+';'
-    const aplicar=adaptar(ler('aplicar'))
-      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;',()=>verificarCriador+'\n'+grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;')
-      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;',()=> 'ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;\n'+restringir)
-    const reverter=adaptar(ler('reverter'))
-      .replace('ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';',()=>verificarCriador+'\n'+grantTemporario+'\nALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO '+admin+';\n'+restringir)
+    // Gerar os candidatos reais offline e adaptar somente as identidades do laboratorio.
+    const dir=mkdtempSync(join(tmpdir(),'magika-sql-gerado-'))
+    let aplicar,reverter
+    try {
+      const gerador=new URL('../admin/etapa15/gerar-sql-implantacao.mjs',import.meta.url)
+      const gerado=spawnSync(process.execPath,[fileURLToPath(gerador),dir],{encoding:'utf8',timeout:30000})
+      assert.equal(gerado.status,0,gerado.stderr)
+      assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
+      const adaptar=n=>{
+        let sql=readFileSync(join(dir,n+'.sql'),'utf8')
+        const bloqueio=" RAISE EXCEPTION 'CANDIDATO BLOQUEADO: validacao externa do projeto e autorizacao ainda nao implementadas';"
+        assert.equal(sql.split(bloqueio).length,2)
+        // A copia em memoria continua restrita ao banco aleatorio e ao login do laboratorio.
+        sql=sql.replace(bloqueio,()=> " IF current_database() <> '"+database+"' THEN RAISE EXCEPTION 'Somente banco descartavel deste ensaio'; END IF;")
+          .replaceAll("current_database() <> 'postgres'","current_database() <> '"+database+"'")
+          .replaceAll("current_user <> 'postgres'","current_user <> '"+admin+"'")
+          .replaceAll("session_user <> 'postgres'","session_user <> '"+admin+"'")
+          .replaceAll('TO postgres WITH ADMIN FALSE','TO '+admin+' WITH ADMIN FALSE')
+          .replaceAll('FROM postgres GRANTED BY postgres','FROM '+admin+' GRANTED BY '+admin)
+          .replaceAll('GRANTED BY postgres','GRANTED BY '+admin)
+          .replaceAll('OWNER TO postgres;','OWNER TO '+admin+';')
+        assert.ok(sql.includes("current_database() <> '"+database+"'"))
+        assert.ok(sql.includes("session_user <> '"+admin+"'"))
+        return sql
+      }
+      aplicar=adaptar('aplicar');reverter=adaptar('reverter')
+    }finally{rmSync(dir,{recursive:true,force:true})}
+    console.log('OK candidatos gerados offline; copias em memoria restritas ao laboratorio')
     executar(aplicar)
     const {rows:associacoes}=await client.query("SELECT pg_get_userbyid(grantor) AS origem,admin_option,inherit_option,set_option FROM pg_auth_members WHERE roleid='magika_executor_notificacoes'::regrole AND member=$1::regrole",[admin])
     assert.equal(associacoes.length,1)
