@@ -4,6 +4,7 @@ on:
     branches: [codex/continuidade-etapa14]
     paths:
       - 'database/admin/etapa15/executar-preflight.ps1'
+      - 'database/admin/etapa15/testar-executar-preflight.ps1'
       - '.github/workflows/auditoria-preflight-powershell.yml'
   workflow_dispatch:
 permissions:
@@ -11,14 +12,19 @@ permissions:
 jobs:
   sintaxe:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Validar sintaxe e ausencia de erros de parser no PowerShell 5.1
-        shell: powershell
+      - name: Validar sintaxe e ausencia de erros de parser no PowerShell
+        shell: ${{ matrix.shell }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Windows PowerShell 5 esperado' }
+          if ('${{ matrix.shell }}' -eq 'powershell' -and $PSVersionTable.PSVersion.Major -ne 5) { throw 'Windows PowerShell 5 esperado' }
+          if ('${{ matrix.shell }}' -eq 'pwsh' -and $PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7 esperado' }
           $tokens = $null
           $errors = $null
           $file = (Resolve-Path 'database/admin/etapa15/executar-preflight.ps1').Path
@@ -29,3 +35,15 @@ jobs:
             if (-not $source.Contains($required)) { throw "Controle ausente: $required" }
           }
           Write-Host 'Sintaxe valida e controles estaticos presentes; nenhuma conexao ou senha utilizada.'
+      - name: Registrar evidencias de sintaxe
+        shell: ${{ matrix.shell }}
+        run: |
+          New-Item -ItemType Directory -Force evidencias-powershell | Out-Null
+          @{ commit=$env:GITHUB_SHA; version=$PSVersionTable.PSVersion.ToString(); scope='parser/static'; success=$true } | ConvertTo-Json | Set-Content evidencias-powershell/resultado.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preflight-powershell-${{ matrix.shell }}
+          path: evidencias-powershell/resultado.json
+          if-no-files-found: warn
+          retention-days: 14
