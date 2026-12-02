@@ -1,0 +1,52 @@
+[
+  {
+    "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+    "digest": "452454b22acb4c2c788652ebf9e8f2a7",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+    "digest": "1f60a258310229a3c659c796a649579c",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+    "digest": "1965376ed0bccb91f1e5368e2b742a31",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+    "digest": "f0eb2809169681b334700ed6f4a5d104",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+    "digest": "4cfb6a98807bc177e272d4e9f73bc9f6",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+    "digest": "86010d23822524169fa6666eebcbf311",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+    "digest": "d65afc9e805385538acf16f562cfaf1a",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+    "digest": "255f02d43536dabb09857206b2b0e24d",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+    "digest": "155eed4c36c452340f6d31edef8f30d5",
+    "matches": []
+  },
+  {
+    "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+    "digest": "cb1de1c55e93ba259b4ea42edf3def96",
+    "matches": []
+  }
+]
