@@ -80,6 +80,12 @@ export async function homologarRpcAppsmith(client, output) {
      await sql("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:id,role})])
      await sql('SET LOCAL ROLE '+role)
      result=(await sql('SELECT public.'+rpc.nome+'('+params+') AS value')).rows[0].value
+     if(allowed && rpc.nome==='crm_curso_publicacao_mvp') {
+      await sql('RESET ROLE')
+      const {rows:[updated]}=await sql('select status_publicacao from public.cursos where id=$1',[course.id])
+      assert.equal(updated.status_publicacao,'pausado')
+      result=updated.status_publicacao
+     }
     } catch(e) { error=e }
     finally { await sql('ROLLBACK TO SAVEPOINT rpc_case');await sql('RELEASE SAVEPOINT rpc_case') }
     if(allowed) {
