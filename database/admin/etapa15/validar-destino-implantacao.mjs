@@ -6,10 +6,12 @@ export function validarDestinoDeclarado({projectRef,apiUrl,dbHost,dbPort,dbName,
  assert.equal(projectRef,projeto,'Projeto divergente')
  const api=new URL(apiUrl)
  assert.equal(api.href,'https://'+projeto+'.supabase.co/','URL API divergente')
- assert.equal(dbHost,'db.'+projeto+'.supabase.co','Host direto divergente; pooler nao suportado')
+ const direto=dbHost==='db.'+projeto+'.supabase.co'
+ const pooler=dbHost==='aws-1-us-west-2.pooler.supabase.com'
+ assert.ok(direto||pooler,'Host direto divergente ou Session Pooler nao autorizado')
  assert.equal(String(dbPort),'5432','Porta divergente')
  assert.equal(dbName,'postgres','Banco divergente')
- assert.equal(dbUser,'postgres','Usuario divergente')
+ assert.equal(dbUser,pooler?'postgres.'+projeto:'postgres','Usuario divergente')
  assert.equal(tlsMode,'verify-full','TLS com verificacao de identidade obrigatorio')
  return {projectRef:projeto,dbHost,dbPort:5432,dbName,dbUser,tlsMode,autorizado:false}
 }
