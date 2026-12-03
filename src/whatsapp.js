@@ -96,7 +96,11 @@ export function createWhatsApp({
       throw new Error('Credenciais da conta autorizada indisponiveis.')
     }
 
-    const atual = criarSocket({ auth: state, logger, markOnlineOnConnect: false, printQRInTerminal: false })
+    const atual = criarSocket({
+      auth: state, logger, markOnlineOnConnect: false, printQRInTerminal: false,
+      // Baileys consulta getMessage ao receber retry. O journal não fornece conteúdo para retransmissão.
+      getMessage: async () => undefined
+    })
     sock = atual
     function salvar() {
       if (sock !== atual || encerrado) return

@@ -23,7 +23,8 @@ const moduloFixture = 'data:text/javascript,'+encodeURIComponent(`
      if(process.env.FIXTURE_PARAR_ANTES_ENVIO==='SIM') await new Promise(()=>{})
      const {origin,hostname} = new URL(process.env.FIXTURE_TRANSPORTE_URL)
      if(hostname!=='127.0.0.1') throw new Error('Somente loopback')
-     const r=await fetch(origin,{method:'POST',headers:{'x-fixture-message-id':opcoes.messageId}})
+     const r=await fetch(origin,{method:'POST',headers:{'x-fixture-message-id':opcoes.messageId},
+      signal:AbortSignal.timeout(Number(process.env.FIXTURE_TIMEOUT_MS||5000))})
      return await r.json()
     }
    }
@@ -56,6 +57,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
  let filho
  let persistir = true
  let respostaLocal = false
+ let modoResposta = 'normal'
  let esperado = notificacao
  let falhaTransporte
  const server=createServer(async (req,res)=>{
@@ -70,7 +72,14 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
    assert.equal((await journal.ler(tentativa.id,'preparada')).messageId,tentativa.referencia_transporte)
    assert.equal(psql(`SELECT count(*) FROM magika_private.evidencias_notificacao WHERE tentativa_id='${tentativa.id}' AND fase='preparada'`),'1')
    psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${esperado}');`)
-   if(respostaLocal){res.setHeader('content-type','application/json');res.end(JSON.stringify({key:{id:tentativa.referencia_transporte}}));return}
+   if(respostaLocal){
+    if(modoResposta==='timeout')return
+    if(modoResposta==='desconexao'){res.destroy();return}
+    const id=modoResposta==='divergente'?'FIXTURE-DIVERGENTE':tentativa.referencia_transporte
+    res.setHeader('content-type','application/json')
+    res.end(JSON.stringify({key:{id}}))
+    return
+   }
    // Interrompe depois da gravação do efeito e antes do retorno externo.
    filho.kill('SIGKILL')
    res.destroy()
@@ -89,6 +98,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
     WA_AUTH_DIR:diretorioAuth,WA_NOTIFICACAO_JOURNAL_DIR:diretorio,WA_NOTIFICACAO_JOURNAL_HMAC:chave,
     FIXTURE_RESOLUCAO_FALHA:temporaria?'SIM':'NAO',
     FIXTURE_PARAR_ANTES_ENVIO:pararAntesEnvio?'SIM':'NAO',
+    FIXTURE_TIMEOUT_MS:modoResposta==='timeout'?'1500':'5000',
     FIXTURE_TRANSPORTE_URL:'http://127.0.0.1:'+server.address().port}
   })
   filho.stdout.resume()
@@ -145,7 +155,26 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   if(falhaTransporte)throw falhaTransporte
   assert.equal(efeitos(),'1')
   console.log('OK notificacao: queda apos COMMIT e antes do transporte preservou indeterminacao sem reenvio')
-  esperado=randomUUID(); respostaLocal=true; persistir=true
+  respostaLocal=true; persistir=true
+  const incertas=[]
+  for(const resposta of ['timeout','desconexao','divergente']){
+   modoResposta=resposta
+   esperado=randomUUID()
+   incertas.push(esperado)
+   const antes=Number(efeitos())
+   psql(`INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem)
+     VALUES('${esperado}','${aluno}','mensagem_manual','whatsapp','pendente','${esperado}','Fixture resposta incerta');`)
+   fim=iniciar(false)
+   await aguardarEstado('resultado_indeterminado:1:true',esperado)
+   filho.kill('SIGINT'); await fim
+   if(falhaTransporte)throw falhaTransporte
+   assert.equal(Number(efeitos()),antes+1)
+   assert.equal(psql(`SELECT e.fase FROM magika_private.evidencias_notificacao e
+     JOIN magika_private.tentativas_notificacao t ON t.id=e.tentativa_id WHERE t.notificacao_id='${esperado}'`),'preparada')
+  }
+  modoResposta='normal'
+  const antesDoRetorno=Number(efeitos())
+  esperado=randomUUID()
   psql(`INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem) VALUES('${esperado}','${aluno}','mensagem_manual','whatsapp','pendente','${esperado}','Fixture retorno local');`)
   fim=iniciar(false)
   await aguardarEstado('enviada:1:true',esperado)
@@ -156,7 +185,9 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   assert.equal(retorno.identificador_externo,retorno.referencia_transporte)
   assert.equal((await journal.ler(retorno.id,'retorno_local')).messageId,retorno.referencia_transporte)
   assert.equal(psql(`SELECT count(*) FROM magika_private.evidencias_notificacao WHERE tentativa_id='${retorno.id}' AND classificacao='nao_conclusiva'`),'2')
-  assert.equal(efeitos(),'2')
+  assert.equal(Number(efeitos()),antesDoRetorno+1)
+  for(const id of incertas)assert.equal(estado(id),'resultado_indeterminado:1:true')
+  console.log('OK transporte simulado: timeout, conexão interrompida e retorno divergente em quarentena após reconexão')
   console.log('OK notificacao: retorno local correlacionado persistido antes da confirmacao SQL')
  } finally {
   if(filho && filho.exitCode===null && filho.signalCode===null) {

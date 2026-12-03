@@ -167,3 +167,9 @@ A fixture usa GoTrue 2.198.0 e PostgREST 14.18, com JWT real de 12 segundos em u
 O logout encerrou a sessão armazenada no GoTrue e invalidou o refresh. O JWT residual ainda válido continuou autorizado enquanto o perfil permitia a operação. Em transações concorrentes sincronizadas por locks PostgreSQL, o rebaixamento do administrador recusou a RPC administrativa e preservou acesso como operador. A desativação do operador e a revogação dos quatro vínculos operacionais também recusaram operações com JWT ainda válido. A fixture de autenticação usa vínculos próprios, pois o ensaio anterior da criação revoga o vínculo que utiliza.
 
 O backend descartável passou com a cobertura B1 e B2 em 84,72 s. Evidências em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-024435-e7c98125\resultado.json`. A matriz C21–C34 incorpora a evidência de identidade, sessão e autorização desta rodada. **NO-GO**.
+
+### Bloco B2 — transporte, reconexão e evidências externas
+
+Baileys 6.7.24 foi conferido no lockfile e em `node_modules`. O adaptador fixa `getMessage` sem conteúdo para impedir que recibos `retry` obtenham uma mensagem para retransmitir. Os testes simulados exercitaram timeout, desconexão após a chamada, retorno divergente, reconexão e eventos de status e recibo tardios ou duplicados. As tentativas incertas permaneceram em quarentena e o processo reconectado executou somente uma nova tentativa elegível. A rodada Node direcionada aprovou 11 testes, com zero falhas.
+
+A matriz de evidências de C21–C34 e o procedimento para a próxima janela estão no [contrato de transporte](contrato-transporte-notificacao.md). Próxima ação concreta: observar, em janela externa controlada, a correlação do sinal de servidor, entrega e leitura com evidência independente no destinatário. O ensaio externo segue pendente. **NO-GO**.

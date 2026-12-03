@@ -1,0 +1,25 @@
+# Contrato de transporte de notificações
+
+O lockfile e o pacote instalado registram Baileys 6.7.24. Em `lib/Socket/messages-send.js`, a opção `messageId` substitui o identificador padrão, e `sendMessage` retorna a mensagem local após `relayMessage`. Em `lib/Socket/socket.js`, a escrita do frame usa o callback do WebSocket com timeout. Os recibos chegam separadamente em `lib/Socket/messages-recv.js`. Para destinatário direto, `messages.update` pode trazer status. Em grupos, `message-receipt.update` traz recibo por participante.
+
+| Evidência | Origem e garantia local | Limite e transição permitida |
+|---|---|---|
+| Reserva de `messageId` | Transação PostgreSQL do marcador cria a referência e autoriza uma única chamada pela tentativa vencedora. | Ainda não há chamada externa. O worker só avança depois de preparar o journal e persistir a evidência. |
+| Journal preparado | Arquivo HMAC e digest persistido na tentativa, vinculados a sessão, worker e referência. | A preparação pode anteceder uma queda em qualquer ponto. A evidência isolada mantém o resultado indeterminado. |
+| Retorno local | `sendMessage` resolveu e devolveu o ID reservado. O journal correlacionado foi persistido. | A fila pode registrar `enviada` no fluxo ativo com lease e duas fases válidas. Esse status registra retorno local, sem afirmar aceitação, entrega ou leitura. |
+| `SERVER_ACK` | Sinal que Baileys associa ao recibo `sender`. Deve ser correlacionado por direção, conversa e ID. | A semântica desse sinal para aceitação externa precisa de validação independente. O evento não muda a fila. |
+| Entrega | `DELIVERY_ACK` direto ou `receiptTimestamp` de um participante do grupo. | O evento diz respeito ao destinatário correspondente. Falta de evento não prova falta de entrega. O evento não muda a fila. |
+| Leitura | `READ` direto ou recibo com `readTimestamp` por participante. `read-self` e áudio reproduzido exigem distinguir origem e tipo no ensaio. | Ordem, duplicidade e cobertura podem variar. Um participante não representa o grupo. O evento não muda a fila. |
+| Timeout, desconexão, ID divergente ou recibos conflitantes | Erro de transporte, retorno incompatível ou eventos que não sustentam a mesma tentativa. | Depois do marcador, preserve a quarentena. Reconexão e ausência de recibo não autorizam novo efeito. |
+
+O adaptador descarta eventos de conexão do socket substituído. Eventos de status e recibos ficam fora da máquina de estados da fila. O callback `getMessage` não devolve conteúdo ao caminho de retransmissão da biblioteca quando ela recebe `retry`. O worker preserva a quarentena, inclusive depois de recuperar o journal.
+
+## Ensaio externo controlado para uma janela futura
+
+1. Separe duas contas de teste consentidas e um destinatário direto. Para o caso de grupo, use somente participantes de teste. Use uma sessão exclusiva, conteúdo sintético e um banco descartável, sem vínculo com o CRM publicado.
+2. Registre a versão e o cenário antes de cada tentativa. Correlacione reserva, preparação, retorno local, eventos `messages.update`, `message-receipt.update` e `connection.update` pelo ID reservado, direção, destinatário e relógio. Use identificadores redigidos nas evidências. Exclua mensagem, telefone, credenciais, chaves, lease e conteúdo da sessão dos logs.
+3. Observe separadamente a confirmação mostrada no emissor, o recebimento independente no destinatário e a leitura realizada pelo destinatário. Compare a observação independente com os eventos do Baileys e anote quando nenhum evento correspondente chegar.
+4. Reproduza desconexão e recuperação da sessão em casos separados, com uma única solicitação por tentativa e sem reenvio. Compare eventos duplicados, atrasados e fora de ordem. Pare diante de destinatário ou ID divergente, efeito duplicado ou sinal inconclusivo.
+5. Guarde as evidências fora do repositório e revise a matriz antes de propor transições. A ausência de evento mantém o caso indeterminado. A abertura de uma janela de teste não libera implantação, decisão conclusiva nem reenvio automático.
+
+O procedimento externo está pendente. **NO-GO.**
