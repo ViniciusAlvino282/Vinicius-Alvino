@@ -1,0 +1,15 @@
+# Pacote suplementar M08 v2 — preparação independente
+Estado NO-GO. Base 67d8ad8; CI anterior 47203446534 aprovada. Não integrar automaticamente à branch do Codex.
+## Componentes
+- coletar-drenagem-suplementar.mjs: snapshot read-only; cliente conectado por executor autorizado.
+- avaliar-drenagem-suplementar.mjs: impedimentos das quatro filas.
+- avaliar-portoes-suplementares.mjs: manifesto v1, evidências assinadas e portões; preservado para regressão.
+- avaliar-pacote-suplementar-v2.mjs: camada adicional obrigatória proposta, chamada avaliarPacoteSuplementar; valida bytes, segregação, janela e triagem. Não usar avaliador anterior sozinho como aceite v2.
+## Contrato e limites
+Artefatos Map SHA-256 => Buffer, entre 1 byte e 16 MiB por artefato; leitor confiável externo deve impor limite total e verificar origem. Nenhum caminho/URL obtido da evidência. Integridade não demonstra veracidade. Chaves Ed25519 públicas e mapeamento de pessoa, atribuição, executor e revisor vêm de configuração independente revisada; pessoas e chaves únicas. Segregação executor/revisor por evidência e autor/revisor na triagem. Política real, custódia e revogação de chaves ainda não provisionadas.
+Registro de janelas independente exige estado ABERTA, destino, SHAs e candidato compatíveis, início/fim e coleta na janela; emissão posterior ao snapshot e expiração dentro da janela. Evidências continuam limitadas a 1h e coleta a 5 min. Rejeita reutilização entre janelas distintas; não implementa consumo único persistente, nem prova unicidade de identificador ou encerramento da janela sem registro externo confiável.
+Triagem: versão 1, janela, destino, hash snapshot, fila, referência opaca SHA-256, decisão, código de motivo, hash artefato, autor, revisor, instante e hash anterior; duas assinaturas da mesma mensagem ordenada e checkpoint externo de quantidade/cabeça. Referências opacas devem ser geradas com mecanismo seguro e sem dados pessoais. Cadeia inicia em zeros e é específica da coleta/janela; não substitui journal persistente nem impede reescrita se checkpoint confiável for perdido. Checkpoint vazio não comprova que casos legados foram tratados; contagens do coletor não são zeradas por triagem. Proibida nova mutação ou reexecução automática.
+## Integração futura
+Validar SQL no schema final 55 etapas; conectar leitor de artefatos, política revisada, registro durável de janelas e checkpoint de triagem; vincular identidade TLS e coleta, impedir troca de contexto entre avaliação e aplicação; revisar segregação, revogação, evidência granular e autorização de implantação/retomada separadas. Não alterar Supabase remoto ou Appsmith publicado. Não provisionar chaves nesta rodada. Não substituir contratos existentes de journal.
+## Testes
+85 testes sintéticos anteriores + 21 novos de integração v2 com cliente PostgreSQL simulado, chaves efêmeras e bytes sintéticos; ensaio PostgreSQL real anterior permanece job separado. Nova CI deve confirmar 106 testes sintéticos e 1 ensaio SQL. Não confundir integração simulada com fluxo v2 completo em banco de produção. Nenhuma referência final do candidato 55 etapas inventada.
