@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { verificarRestauracaoIndependente } from './restauracao_independente_etapa15.mjs'
 
 // Ensaio exclusivamente sintetico. Nunca imprimir dumps, chaves ou dados.
 export function verificarBackupHistorico({container,database}) {
@@ -54,6 +55,7 @@ export function verificarBackupHistorico({container,database}) {
    assert.ok(dumpSchema(restaurado)===schemaAntes,'Catalogo restaurado divergente')
    assert.ok(snapshot(clone).every((v,i)=>v===antes[i]),'Origem alterada pelo backup')
    console.log('OK backup pos-COMMIT: oito tabelas e catalogo preservados no mesmo cluster')
+   verificarRestauracaoIndependente({container,database:clone,arquivo,snapshot,dumpSchema})
   } finally {
    if(criadoR) exec(['dropdb','-U','postgres','--force',restaurado])
   }
