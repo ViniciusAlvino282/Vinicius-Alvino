@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/portoesPreflightIndependentesM08.test.js test/drenagemSuplementarM08.test.js test/coletorDrenagemSuplementarM08.test.js test/portoesAssinadosSuplementaresM08.test.js test/pacoteSuplementarV2M08.test.js
+      - run: node --test test/portoesPreflightIndependentesM08.test.js test/drenagemSuplementarM08.test.js test/coletorDrenagemSuplementarM08.test.js test/portoesAssinadosSuplementaresM08.test.js test/pacoteSuplementarV2M08.test.js test/leitorArtefatosM08.test.js
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -41,7 +41,21 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix "$RUNNER_TEMP/magika-pg" --ignore-scripts --no-audit --no-fund pg@8.23.1
-      - run: node --test database/tests/coletor-drenagem-postgres-ci.mjs
+      - run: node --test --test-concurrency=1 database/tests/coletor-drenagem-postgres-ci.mjs database/tests/custodia-suplementar-m08-ci.mjs
         env:
           MAGIKA_CI_DRENAGEM: SIM
           MAGIKA_PG_MODULE: ${{ runner.temp }}/magika-pg/node_modules/pg/lib/index.js
+      - name: Restaurar custodia em outro banco descartavel
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -d magika_drenagem_ci -n evidencia_m08 -Fc > "$RUNNER_TEMP/custodia.dump"
+          docker exec "$PG_CONTAINER" createdb -U postgres magika_custodia_restore_ci
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres -d magika_custodia_restore_ci --exit-on-error < "$RUNNER_TEMP/custodia.dump"
+          for db in magika_drenagem_ci magika_custodia_restore_ci; do
+            docker exec "$PG_CONTAINER" psql -X -U postgres -d "$db" -v ON_ERROR_STOP=1 -Atc "SELECT jsonb_build_object('janelas',(SELECT jsonb_agg(to_jsonb(j) ORDER BY id) FROM evidencia_m08.janelas j),'checkpoints',(SELECT jsonb_agg(to_jsonb(c) ORDER BY janela,snapshot) FROM evidencia_m08.checkpoints c),'revogacoes',(SELECT jsonb_agg(to_jsonb(r) ORDER BY fingerprint) FROM evidencia_m08.revogacoes r))" > "$RUNNER_TEMP/$db.json"
+          done
+          cmp "$RUNNER_TEMP/magika_drenagem_ci.json" "$RUNNER_TEMP/magika_custodia_restore_ci.json"
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d magika_custodia_restore_ci -v ON_ERROR_STOP=1 -Atc "SELECT count(*)=2 AND count(*) FILTER (WHERE estado='CONSUMIDA')=1 AND count(*) FILTER (WHERE estado='ENCERRADA')=1 FROM evidencia_m08.janelas" | grep -qx t
+          echo "OK restauracao de custodia: registros identicos e estados preservados"
