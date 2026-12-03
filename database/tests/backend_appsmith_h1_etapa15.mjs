@@ -25,6 +25,9 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
  const config=join(pasta,'default.conf')
  const arquivo=join(pasta,'contas-sinteticas.json')
  const recursos=[]
+ const etiqueta='org.magika.lab.execucao='+sufixo
+ const existe=(tipo,nome)=>docker(tipo==='container'?['ps','-a','--filter','name=^/'+nome+'$','--format','{{.Names}}']:['network','ls','--format','{{.Name}}']).split(/\r?\n/).includes(nome)
+ const dono=(tipo,nome)=>docker(tipo==='container'?['inspect','--format','{{index .Config.Labels "org.magika.lab.execucao"}}',nome]:['network','inspect','--format','{{index .Labels "org.magika.lab.execucao"}}',nome])===sufixo
  const docker=(args,env={})=>{
   const r=spawnSync('docker',args,{env:{...process.env,...env},encoding:'utf8',timeout:90000})
   assert.equal(r.status,0,'Docker de Appsmith falhou em '+args[0])
@@ -36,9 +39,24 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   return 'http://127.0.0.1:'+m[1]
  }
  const subir=(nome,imagem,port,env={},args=[])=>{
-  docker(['run','--detach','--name',nome,'--network',rede,'--publish','127.0.0.1::'+port,
+  assert.ok(!existe('container',nome),'Identidade de servico ja existe')
+  recursos.push(()=>{
+   if(existe('container',nome)){
+    assert.ok(dono('container',nome),'Recusa de remover servico de terceiros')
+    const mounts=JSON.parse(docker(['inspect','--format','{{json .Mounts}}',nome]))
+    const volumes=mounts.filter(m=>m.Type==='volume').map(m=>m.Name)
+    // Nenhum volume nomeado ou preexistente e fornecido a estes servicos.
+    docker(['rm','-f','-v',nome])
+    assert.ok(!existe('container',nome),'Servico residual')
+    const restantes=docker(['volume','ls','--format','{{.Name}}']).split(/\r?\n/)
+    assert.ok(volumes.every(v=>!restantes.includes(v)),'Volume de servico residual; preservar para revisao')
+   }
+   console.log('OK limpeza LAB servico='+nome)
+  })
+  docker(['run','--detach','--name',nome,'--label',etiqueta,'--network',rede,'--publish','127.0.0.1::'+port,
    ...Object.keys(env).flatMap(k=>['--env',k]),...args,imagem],env)
-  recursos.push(['rm','-f',nome])
+  assert.ok(dono('container',nome),'Servico sem propriedade comprovada')
+  console.log('LAB recurso servico='+nome+' execucao='+sufixo)
  }
  const aguardarHttp=async (url,servico)=>{
   for(let i=0;i<50;i++){
@@ -55,11 +73,22 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   return {status:r.status,dados:await r.json()}
  }
  try {
-  docker(['network','create',rede]);recursos.push(['network','rm',rede])
+  assert.ok(!existe('network',rede),'Identidade de rede ja existe')
+  recursos.push(()=>{
+   if(existe('network',rede)){
+    assert.ok(dono('network',rede),'Recusa de remover rede de terceiros')
+    docker(['network','rm',rede])
+   }
+   assert.ok(!existe('network',rede),'Rede descartavel residual')
+   console.log('OK limpeza LAB rede='+rede)
+  })
+  docker(['network','create','--label',etiqueta,rede])
+  assert.ok(dono('network',rede),'Rede sem propriedade comprovada')
+  console.log('LAB recurso rede='+rede+' execucao='+sufixo)
   // CI usa somente backend descartavel; o Appsmith local continua opcional nesse ensaio.
   const somenteBackend=process.env.MAGIKA_H1_SOMENTE_BACKEND==='SIM'
   for(const nome of somenteBackend?[container]:[container,appsmith]){
-   docker(['network','connect',rede,nome]);recursos.push(['network','disconnect',rede,nome])
+   docker(['network','connect',rede,nome]);recursos.push(()=>docker(['network','disconnect',rede,nome]))
   }
   docker(['exec',container,'createdb','-U','postgres',bancoAuth])
   docker(['exec',container,'psql','-U','postgres','-d',bancoAuth,'-v','ON_ERROR_STOP=1','-c','CREATE SCHEMA auth; CREATE EXTENSION pgcrypto;'])
@@ -217,10 +246,15 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    process.once('SIGTERM',terminar)
   })
  } finally {
+  const falhas=[]
   for(const recurso of recursos.reverse()){
-   try {docker(recurso)} catch {console.error('Falha ao remover recurso descartável '+recurso[0])}
+   try {recurso()} catch {falhas.push('recurso Docker')}
   }
-  await Promise.all([rm(arquivo,{force:true}),rm(config,{force:true})])
-  await rmdir(pasta)
+  try {
+   await Promise.all([rm(arquivo,{force:true}),rm(config,{force:true})])
+   await rmdir(pasta)
+   console.log('OK limpeza LAB arquivos de configuracao sinteticos')
+  } catch {falhas.push('arquivos temporarios')}
+  assert.equal(falhas.length,0,'Falha de limpeza do backend descartavel: '+falhas.join(', '))
  }
 }
