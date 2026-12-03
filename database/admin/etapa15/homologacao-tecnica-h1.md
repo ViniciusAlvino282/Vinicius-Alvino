@@ -65,6 +65,8 @@ Use o [executor local](../../tests/run_catalogo_crm_local.ps1) com `-ListarModul
 
 A seleção conjunta dos três módulos retornou sete modos distintos. O teste novo de cursos passou em 104,87 s com `integracao-appsmith-runtime` na árvore de trabalho baseada em `2c0bdd4`. O log registra cadastro, edição, releitura e recusa sem sessão para administrador e operador, além da limpeza da rede e dos arquivos sintéticos. Evidências em `C:/Projetos/Magika-CRM/logs/catalogo-local-20261203-135936-c5a910c8`.
 
+A rodada final de backend em `13b6289a96a912c6c25eeb2295231aa8094fe672` aprovou os sete modos operacionais em 200,56 s. A regressão complementou a mesma rodada com os outros sete modos, totalizando **14/14 PostgreSQL**. A suíte Node 26 teve **324 aprovados, 2 ignorados e 0 falhas**. Os dois testes condicionais da suíte padrão passaram nos modos de laboratório pertinentes. Os inventários Docker antes e depois coincidem em cinco containers, doze volumes e seis redes. Evidências e matriz em `C:/Projetos/Magika-CRM/logs/m08-regressao-20261203-153840/resultado.json`.
+
 | Módulo | Evidência automatizada e critério de aceite | Limite da cobertura |
 |---|---|---|
 | CRM administrativo | `integracao-appsmith-runtime` cobre autenticação, dashboard, refresh, logout, validade, revogação, Central e operações de curso para ambos os perfis. `ensaiar-pacote-crm` cobre ações inventariadas, permissões, configurações, notificações, prazos, auditoria e isolamento. Os dois perfis receberam `403/42501` ao tentar gravar diretamente em alunos, turmas, matrículas e pagamentos. | O [inventário Appsmith](appsmith-queries-consolidado.json) identifica ações de escrita de curso. Cadastro e edição de alunos e turmas, registro de pagamento, ativação manual de matrícula e solicitação manual de remoção requerem identificar uma ação e contrato autorizados no consumidor efetivo. |
@@ -80,6 +82,14 @@ A seleção conjunta dos três módulos retornou sete modos distintos. O teste n
 | Consumidores externos | Identifique produtor, identidade, fila, escopo, contrato e mecanismo de drenagem. Reconcile operações pendentes com o inventário aprovado e registre evidência de encerramento dos ciclos antes de uma troca. | Acesso aos consumidores efetivamente utilizados. |
 | WhatsApp real | Siga a [janela controlada de transporte](contrato-transporte-notificacao.md#ensaio-externo-controlado-para-uma-janela-futura). Correlacione tentativa, destinatário consentido e observação independente. Pare diante de divergência, duplicidade ou efeito inconclusivo. | Janela explícita, contas consentidas e sessão exclusiva. |
 | Destino e segurança | Use o [procedimento vigente pós-H1](procedimento-implantacao-seguranca.md#procedimento-vigente-pós-h1). Confirme o preflight read-only, identidade TLS e referência revisada. Registre pendências de credenciais por canal restrito. | Autorizações próprias para preflight e tratamento de credenciais. |
+
+Para reproduzir o ensaio no navegador, use o Appsmith CE com um container próprio, porta publicada em loopback e uma cópia da branch H1. Para nome de container distinto, configure `MAGIKA_H1_APPSMITH_CONTAINER=magika-appsmith-h1-<10 hex>` no backend e no importador. Use `MAGIKA_H1_EDITOR_FIXTURE` apontando para um arquivo temporário exclusivo. Após importar com `validar_appsmith_runtime_etapa15.mjs` (terceiro argumento `--somente-importacao`), passe a URL local, o ID devolvido, o arquivo `APP_H1_FIXTURES`, o módulo Playwright e o executável Chromium a `validar_appsmith_navegador_pos_h1.mjs`. Opcionalmente, passe `1366` ou `390` como último argumento para selecionar uma largura. Para gravar capturas, indique uma pasta externa em `MAGIKA_H1_EVIDENCIAS_VISUAIS`.
+
+#### Resultado visual no Appsmith CE descartável
+
+A cópia H1 `84fdc380b21f75484dffc2f2474f43654ccaddd3` passou em desktop de 1366 px para administrador e operador nos cenários de autenticação e sessão, Central, notificações e prazos, restrição de cadastro de bot, alternância de tema e cadastro, edição e releitura de curso. Evidência no `navegador.stdout.log` e nas duas capturas de desktop em `C:/Projetos/Magika-CRM/logs/m08-visual-validacao-20261203-155320`.
+
+Em Chromium com viewport de 390 px, os dois perfis passaram em autenticação, recarga, logout, nova sessão, Central, notificações e cadastro, edição e releitura de curso. O aceite mobile ficou parcial. O menu lateral pôde permanecer sobre o conteúdo após seleção. Reselecionar Cursos permitiu seguir com o formulário. O seletor de tema não apareceu em Sessões e segurança para os dois perfis, mesmo após gravar e reler preferências sintéticas via REST. O ensaio mantém essa falha no resultado. Evidências em `C:/Projetos/Magika-CRM/logs/m08-visual-mobile-20261203-155722`.
 
 ## Evidências da retomada
 

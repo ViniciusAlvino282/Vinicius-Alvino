@@ -192,3 +192,11 @@ A referência funcional `01936e3321a6da0614c4d46ed45853077f20c782` passou na CI 
 C2 concluído com cinco testes unitários, dois modos locais aprovados e inventário Docker sem novos resíduos. O volume anônimo antigo permanece como exceção preservada. D concluído em `2c0bdd4`: PostgreSQL 14/14 e consolidador aprovados, 11 testes locais com evidências sintéticas e workflow Windows aprovado na segunda tentativa do run `47156209794`. Referência operacional, estática e criação de grupos aprovadas no mesmo SHA. Evidências no [parecer interno](parecer-tecnico-interno-20261203.md). **NO-GO.**
 
 O parecer definitivo e o executor modular foram publicados em `952289b921ea693684f2bde3602b2e1edc45f071`. Esse commit sucede os complementos documentais `b50a153` e `717c797` na mesma branch. O [roteiro operacional](homologacao-tecnica-h1.md#m08--homologação-operacional) vincula as ações disponíveis, os ensaios e as dependências externas.
+
+### M08 e M09 — ensaios e preparação
+
+A rodada `13b6289` aprovou os sete modos operacionais, a matriz PostgreSQL integral e a suíte Node. Para C21–C34, a rodada acrescenta evidência de autorização REST, persistência comercial, reaprovação idempotente e remoção automática com histórico, usando transporte simulado. As evidências externas continuam vinculadas aos cenários do [contrato de transporte](contrato-transporte-notificacao.md).
+
+O [ensaio visual M08](homologacao-tecnica-h1.md#resultado-visual-no-appsmith-ce-descartável) confirmou os fluxos exercitados no desktop e a navegação, sessões e cursos em 390 px. O aceite mobile segue parcial pelo menu lateral sobre o conteúdo e pela indisponibilidade do seletor de tema. Próxima ação concreta no Appsmith: reproduzir o carregamento de Sessões e segurança e confirmar o fechamento do menu ao navegar na versão autorizada, nos dois perfis. A confirmação dos contratos administrativos e dos consumidores ativos depende da janela externa.
+
+O [checklist M09](procedimento-implantacao-seguranca.md#registro-de-aceite-da-janela-m09) está registrado com os portões e a recuperação. A geração offline confirmou o pacote bloqueado de 53 etapas. O preflight direto depende de autorização e da referência revisada, e a aplicação depende ainda da variante específica do destino, da triagem atualizada e da prova de recuperação em clone. **NO-GO.**
