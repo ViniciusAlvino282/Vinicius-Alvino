@@ -54,3 +54,5 @@ O ensaio visual reutiliza o Appsmith local e o Chromium instalado. Gere as conta
 As três referências de implantação permanecem idênticas. Os portões reais da janela continuam pendentes. Estado NO-GO.
 
 Em Chromium real, os dois perfis passaram na matriz de 1366 px e 390 px para login, navegação na Central e notificações, recarga com sessão válida, logout confirmado e nova autenticação. Em celular, os cliques passaram pelo controle real do menu lateral. A restauração do estado de navegador salvo antes do logout voltou ao formulário de login, sem confirmação independente da rejeição do refresh token pelo GoTrue. O avanço do relógio da página não reproduziu a expiração no executor Appsmith, portanto expiração e revogação conclusiva continuam fora da evidência visual. Os cenários visuais de bots, prazos administrativos e erro ainda precisam de verificações específicas.
+
+A CI passou nos cinco workflows de 60ffdfc e 9d2ce41. PostgreSQL 47018751117 aprovou os 13 modos e a consolidação. PostgreSQL do checkpoint visual 47019008997 também passou.

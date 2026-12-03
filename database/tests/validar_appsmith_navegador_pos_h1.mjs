@@ -45,14 +45,21 @@ try {
    const sessao=await browser.newContext({storageState,viewport:dimensoes,screen:dimensoes,isMobile:mobile,hasTouch:mobile})
    try {
     const pagina=await sessao.newPage()
-    const entrar=async()=>{
+    const entrar=async(senha=conta.password)=>{
      await pagina.getByPlaceholder('seuemail@exemplo.com').pressSequentially(conta.email,{delay:35})
-     await pagina.getByPlaceholder('Digite sua senha').pressSequentially(conta.password,{delay:35})
+     await pagina.getByPlaceholder('Digite sua senha').pressSequentially(senha,{delay:35})
      await pagina.keyboard.press('Tab')
      await pagina.getByRole('button',{name:'Entrar',exact:true}).evaluate(el=>el.click())
-     return obterWidget(pagina)
+     if(senha===conta.password)return obterWidget(pagina)
     }
     await pagina.goto(url)
+    if(!mobile&&perfil==='operador'){
+     await entrar(conta.password+'0')
+     await pagina.getByText(/autenticar ou consultar o Dashboard/).waitFor({timeout:8000})
+     assert.equal(await pagina.frameLocator('iframe').first().locator('[data-page="operations"]').count(),0)
+     await pagina.reload()
+     console.log('OK Appsmith 1366 operador: erro de autenticacao sem painel protegido')
+    }
     let widget=await entrar()
     const abrir=async rota=>{
      if(mobile&&!(await widget.locator('#sidebar').evaluate(el=>el.classList.contains('open')))){
@@ -68,6 +75,17 @@ try {
     for(const label of ['Tentativas esgotadas','Resultado indeterminado','Falha definitiva'])assert.ok(texto.includes(label))
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
+    if(!mobile){
+     await abrir('settings')
+     await widget.locator('#content [data-go="settings-notifications"]').click({timeout:8000})
+     await widget.getByRole('heading',{name:/Notifica..es e prazos/}).waitFor({timeout:8000})
+     await abrir('settings')
+     await widget.locator('#content [data-go="settings-bots"]').click({timeout:8000})
+     await widget.getByRole('heading',{name:'Bots WhatsApp',exact:true}).waitFor({timeout:8000})
+     const cadastro=widget.getByRole('button',{name:'Cadastrar bot inativo',exact:true})
+     await cadastro.waitFor({state:perfil==='administrador'?'visible':'hidden',timeout:8000})
+     console.log('OK Appsmith '+largura+' '+perfil+': prazos, bots e restricao de cadastro')
+    }
     await pagina.reload()
     widget=await obterWidget(pagina)
     await abrir('operations')
