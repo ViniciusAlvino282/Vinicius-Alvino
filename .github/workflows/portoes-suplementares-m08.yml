@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/portoesPreflightIndependentesM08.test.js test/drenagemSuplementarM08.test.js test/coletorDrenagemSuplementarM08.test.js
+      - run: node --test test/portoesPreflightIndependentesM08.test.js test/drenagemSuplementarM08.test.js test/coletorDrenagemSuplementarM08.test.js test/portoesAssinadosSuplementaresM08.test.js
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 10
