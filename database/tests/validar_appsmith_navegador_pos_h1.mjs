@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import {createRequire} from 'node:module'
 
 const [base,id,arquivo,playwright,chrome,larguraSelecionada]=process.argv.slice(2)
+const administrativo=process.env.MAGIKA_H1_ADM_UI==='SIM'
 assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/)
 assert.match(id,/^[a-f0-9]{24}$/)
 assert.ok(larguraSelecionada===undefined||['1366','390'].includes(larguraSelecionada))
@@ -224,6 +225,79 @@ try {
     await widget.locator('#courseRefresh').click()
     await widget.getByRole('button',{name:nomeCurso+' editado',exact:true}).waitFor({timeout:10000})
     console.log('OK Appsmith '+largura+' '+perfil+': formulario de curso e releitura na tabela')
+    if(administrativo){
+     const area=widget.locator('#admArea')
+     const modal=widget.locator('#admDialog')
+     const abrirFormulario=async nome=>{
+      await area.getByRole('button',{name:nome,exact:true}).click({timeout:12000})
+      await modal.waitFor({timeout:8000})
+     }
+     const confirmar=async()=>{
+      await modal.getByRole('button',{name:'Confirmar'}).click({timeout:8000})
+      await modal.waitFor({state:'hidden',timeout:12000}).catch(async erro=>{
+       const estado=await modal.locator('#admErro').innerText()
+       throw Error(estado||erro.message)
+      })
+     }
+     const sufixo=largura+' '+perfil+' '+id.slice(-6)
+     const alunoAdm='Aluno ADM '+sufixo
+     await abrir('students')
+     await abrirFormulario('Cadastrar aluno')
+     await modal.getByLabel('Nome',{exact:true}).fill(alunoAdm)
+     await modal.getByLabel('E-mail',{exact:true}).fill('adm-'+sufixo.replaceAll(' ','-')+'@example.com')
+     await captura('adm-aluno','#admTitulo')
+     await confirmar()
+     const editarAluno=area.getByRole('row').filter({hasText:alunoAdm})
+     await editarAluno.getByRole('button',{name:'Editar'}).click({timeout:12000})
+     await modal.getByLabel('Nome',{exact:true}).fill(alunoAdm+' editado')
+     await confirmar()
+     await area.getByText(alunoAdm+' editado',{exact:true}).waitFor({timeout:12000})
+     await abrir('courses')
+     await abrirFormulario('Cadastrar turma')
+     const turmaAdm='Turma ADM '+sufixo
+     await modal.getByLabel('Nome',{exact:true}).fill(turmaAdm)
+     await modal.getByLabel('Curso',{exact:true}).selectOption({label:nomeCurso+' editado'})
+     await modal.locator('[name="inicio_local"]').fill('2027-08-01T18:00')
+     await captura('adm-turma','#admTitulo')
+     await confirmar()
+     await area.getByRole('row').filter({hasText:turmaAdm}).getByRole('button',{name:'Editar'}).click({timeout:12000})
+     await modal.getByLabel('Nome',{exact:true}).fill(turmaAdm+' editada')
+     await confirmar()
+     await area.getByText(turmaAdm+' editada',{exact:true}).waitFor({timeout:12000})
+     await abrir('payments')
+     await abrirFormulario('Registrar pagamento')
+     await modal.getByLabel('Aluno',{exact:true}).selectOption({
+      label:alunoAdm+' editado · adm-'+sufixo.replaceAll(' ','-')+'@example.com'
+     })
+     const produto=modal.getByLabel('Produto',{exact:true})
+     const opcao=(await produto.locator('option').allTextContents()).find(n=>n.startsWith('ADM M08 '))
+     assert.ok(opcao,'Produto sintético compartilhado indisponível')
+     await produto.selectOption({label:opcao})
+     const referencia='PG-'+sufixo.toUpperCase()
+     await modal.getByLabel('Referência do pagamento').fill(referencia)
+     await captura('adm-pagamento','#admTitulo')
+     await confirmar()
+     const pagamento=area.getByRole('row').filter({hasText:referencia})
+     await pagamento.getByText('pendente',{exact:true}).waitFor({timeout:12000})
+     const aprovar=pagamento.getByRole('button',{name:'Aprovar',exact:true})
+     if(perfil==='administrador'){
+      await aprovar.click({timeout:12000})
+      await modal.getByRole('heading',{name:'Aprovar pagamento'}).waitFor()
+      await confirmar()
+      await pagamento.getByText('aprovado',{exact:true}).waitFor({timeout:12000})
+     }else assert.equal(await aprovar.count(),0)
+     await abrir('access')
+     const matricula=area.getByRole('row').filter({hasText:alunoAdm+' editado'})
+     await matricula.getByText(perfil==='administrador'?'ativa':'solicitada',{exact:true}).waitFor({timeout:12000})
+     assert.equal(await matricula.getByRole('button',{name:'Ativar matrícula'}).count(),0)
+     await abrir('operations')
+     await abrirFormulario('Solicitar remoção')
+     await modal.getByLabel('Justificativa').waitFor({timeout:8000})
+     await captura('adm-remocao','#admTitulo')
+     await modal.getByRole('button',{name:'Cancelar'}).click()
+     await modal.waitFor({state:'hidden',timeout:8000})
+     console.log('OK Appsmith '+largura+' '+perfil+': contratos e formulários administrativos disponíveis e persistentes')
+    }
     await abrir('operations')
     const fila=widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/})
     await fila.waitFor({timeout:8000})

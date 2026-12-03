@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { setTimeout as esperar } from 'node:timers/promises'
 import { verificarExpiracaoAuth } from './expiracao_auth_appsmith_etapa15.mjs'
 
-export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString}) {
+export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo=false}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  const sufixo=randomBytes(5).toString('hex')
@@ -105,6 +105,18 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   }
   subir(auth,imagemAuth,9999,envAuth)
   await aguardarHttp(porta(auth,9999)+'/health',auth)
+  if(administrativo){
+   // O GoTrue do laboratório usa outro banco no mesmo cluster. As RPCs leem e
+   // travam a linha real de sessão por FDW, inclusive após revogação pelo GoTrue.
+   psql(`CREATE EXTENSION postgres_fdw;
+    ALTER TABLE auth.sessions RENAME TO sessions_catalogo;
+    CREATE SERVER magika_auth_lab FOREIGN DATA WRAPPER postgres_fdw
+     OPTIONS (host '127.0.0.1',port '5432',dbname '${bancoAuth}');
+    CREATE USER MAPPING FOR postgres SERVER magika_auth_lab OPTIONS (user 'postgres');
+    CREATE FOREIGN TABLE auth.sessions (
+     id uuid,user_id uuid,created_at timestamptz,updated_at timestamptz,not_after timestamptz,aal text
+    ) SERVER magika_auth_lab OPTIONS (schema_name 'auth',table_name 'sessions');`)
+  }
   subir(rest,'postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf',3000,{
    PGRST_DB_URI:`postgres://${loginRest}:${senhaRest}@${container}:5432/${database}`,
    PGRST_DB_SCHEMAS:'public',PGRST_DB_ANON_ROLE:'anon',PGRST_JWT_SECRET:segredo
@@ -188,6 +200,11 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    }
    contas[perfil]=conta
   }
+  let operacoesAdministrativas
+  if(administrativo){
+   const {ensaiarOperacoesAdministrativas}=await import('./operacoes_administrativas_m08.mjs')
+   operacoesAdministrativas=await ensaiarOperacoesAdministrativas({gateway,contas,post,client})
+  }
   const botOperacional='cc010000-0000-4000-8000-000000000001'
   const sessaoOperacional=randomUUID()
   psql(`INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em)
@@ -225,6 +242,13 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
     if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
     if(finalidade==='criacao')await homologarReinicioCriacao({ambiente,psql})
     if(['inclusao','remocao'].includes(finalidade))await homologarParticipacaoOperacional({ambiente,psql,finalidade})
+    if(operacoesAdministrativas&&finalidade==='inclusao'){
+     await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture:operacoesAdministrativas.inclusao})
+    }
+    if(operacoesAdministrativas&&finalidade==='remocao'){
+     const fixture=await operacoesAdministrativas.prepararRemocao()
+     await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture})
+    }
     if(somenteBackend){
      const workerCurto=randomUUID()
      psql(`INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)

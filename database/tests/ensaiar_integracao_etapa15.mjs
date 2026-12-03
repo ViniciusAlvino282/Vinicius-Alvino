@@ -5,12 +5,13 @@ import { spawnSync } from 'node:child_process'
 import { migrations,sqlAtomico } from './ensaiar_candidato_workers_etapa15.mjs'
 import { verificarContratosIntegracao,auditarPapeisIntegracao } from './contratos_integracao_etapa15.mjs'
 import { migrationsIntegracao,isolamentoCrm,isolamentoConsultas } from './trilha_integracao_etapa15.mjs'
+import { etapasAdministrativas } from '../admin/etapa15/gerar-candidato-operacoes-administrativas.mjs'
 const root=new URL('../../',import.meta.url)
 const ler=p=>readFileSync(new URL(p,root),'utf8')
 export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
- assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime'].includes(modo))
+ assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime','integracao-operacoes-administrativas'].includes(modo))
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
@@ -52,7 +53,8 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
- if(modo==='integracao-appsmith-runtime'){
+ if(modo==='integracao-appsmith-runtime'||modo==='integracao-operacoes-administrativas'){
+  const administrativo=modo==='integracao-operacoes-administrativas'
   for(const nome of ['identidade-worker','identidade-escopo-composto','tentativas-criacao-h1','rpc-workers-operacionais']) {
    aplicar('database/admin/etapa15/candidata-'+nome+'.sql')
   }
@@ -62,20 +64,23 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   aplicar('database/admin/etapa15/candidata-reserva-notificacao-pos-h1.sql')
   aplicar('database/admin/etapa15/candidata-evidencias-notificacao-pos-h1.sql')
   aplicar('database/admin/etapa15/candidata-registro-evidencias-notificacao-pos-h1.sql')
-  psql(ler('database/tests/evidencias_notificacao_etapa15.sql'))
+  if(!administrativo)psql(ler('database/tests/evidencias_notificacao_etapa15.sql'))
   aplicar('database/admin/etapa15/candidata-recuperacao-journal-notificacao.sql')
-  psql(ler('database/tests/recuperacao_journal_notificacao_etapa15.sql'))
+  if(!administrativo)psql(ler('database/tests/recuperacao_journal_notificacao_etapa15.sql'))
   aplicar('database/admin/etapa15/candidata-consultas-indeterminadas-notificacao.sql')
-  psql(ler('database/tests/consultas_indeterminadas_notificacao_etapa15.sql'))
+  if(!administrativo)psql(ler('database/tests/consultas_indeterminadas_notificacao_etapa15.sql'))
   aplicar('database/admin/etapa15/candidata-controles-journal-notificacao.sql')
   aplicar('database/admin/etapa15/candidata-custodia-journal-notificacao.sql')
-  psql(ler('database/tests/custodia_journal_notificacao_etapa15.sql'))
-  const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
-  await verificarConcorrenciaJournal(client, connectionString)
-  const {verificarBackupHistorico}=await import('./backup_historico_etapa15.mjs')
-  verificarBackupHistorico({container,database,psql})
+  if(!administrativo){
+   psql(ler('database/tests/custodia_journal_notificacao_etapa15.sql'))
+   const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
+   await verificarConcorrenciaJournal(client, connectionString)
+   const {verificarBackupHistorico}=await import('./backup_historico_etapa15.mjs')
+   verificarBackupHistorico({container,database,psql})
+  }
+  if(administrativo)for(const etapa of etapasAdministrativas)psql(ler('database/admin/etapa15/'+etapa))
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
-  await prepararBackendAppsmithH1({container,database,psql,client,connectionString})
+  await prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo})
   return
  }
  if(modo==='integracao-composicao'){

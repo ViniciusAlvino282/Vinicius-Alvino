@@ -155,20 +155,20 @@ export async function homologarReinicioCriacao({ambiente,psql}) {
  } finally {await rm(pasta,{recursive:true,force:true})}
 }
 
-export async function homologarParticipacaoOperacional({ambiente,psql,finalidade}) {
+export async function homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture}) {
  assert.equal(new URL(ambiente.SUPABASE_URL).hostname,'127.0.0.1')
  assert.ok(['inclusao','remocao'].includes(finalidade))
  const inclusao=finalidade==='inclusao'
  const pasta=await mkdtemp(join(tmpdir(),'magika-participacao-h1-'))
  const efeitos=join(pasta,'efeitos.ndjson')
  const [curso,turma,grupo,aluno,produto,matricula,pagamento,operacao]=Array.from({length:8},()=>randomUUID())
- const jid=inclusao?'120363000000008513@g.us':'120363000000008514@g.us'
- const telefone=inclusao?'5581999900853':'5581999900854'
+ const jid=fixture?.jid??(inclusao?'120363000000008513@g.us':'120363000000008514@g.us')
+ const telefone=fixture?.telefone??(inclusao?'5581999900853':'5581999900854')
  const alvo=telefone+'@s.whatsapp.net'
  const participantes=[{id:'5581999900850@s.whatsapp.net',admin:'admin'},...(!inclusao?[{id:alvo}]:[])]
  try {
   await writeFile(efeitos,JSON.stringify({id:jid,subject:'Fixture H1',addressingMode:'pn',size:participantes.length,participants:participantes})+'\n')
-  psql(`INSERT INTO public.cursos(id,nome,formato) VALUES('${curso}','Curso H1','turma');
+  if(!fixture)psql(`INSERT INTO public.cursos(id,nome,formato) VALUES('${curso}','Curso H1','turma');
     INSERT INTO public.turmas(id,curso_id,nome,status,inicio_em,data_inicio)
       VALUES('${turma}','${curso}','Turma H1','ativa',now()-interval '1 day',current_date-1);
     INSERT INTO public.grupos_whatsapp(id,nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao)
@@ -184,7 +184,8 @@ export async function homologarParticipacaoOperacional({ambiente,psql,finalidade
       `INSERT INTO public.participacoes_grupo(aluno_id,grupo_id,status) VALUES('${aluno}','${grupo}','remocao_pendente');
       INSERT INTO public.operacoes_grupo_whatsapp(id,aluno_id,grupo_id,acao,status)
         VALUES('${operacao}','${aluno}','${grupo}','remover','pendente');`}`)
-  const idOperacao=inclusao?psql(`SELECT id FROM public.operacoes_grupo_whatsapp WHERE pagamento_id='${pagamento}' AND acao='adicionar';`):operacao
+  const idOperacao=fixture?.idOperacao??
+   (inclusao?psql(`SELECT id FROM public.operacoes_grupo_whatsapp WHERE pagamento_id='${pagamento}' AND acao='adicionar';`):operacao)
   assert.match(idOperacao,/^[0-9a-f-]{36}$/)
   const executar=async etapa=>{
    const prefixo=inclusao?'WORKER_INCLUSAO':'WORKER_GRUPOS'
