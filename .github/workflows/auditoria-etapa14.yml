@@ -24,4 +24,4 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
-      - run: node --test test/pipeRunnerEtapa14.test.js test/serializacaoRunnerEtapa14.test.js
+      - run: node --test test/pipeRunnerEtapa14.test.js test/serializacaoRunnerEtapa14.test.js test/httpRunnerEtapa14.test.js
