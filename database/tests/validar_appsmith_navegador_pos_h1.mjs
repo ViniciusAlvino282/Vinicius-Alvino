@@ -355,7 +355,16 @@ try {
     await confirmarTema(true)
     if(mobile)await menuFechado()
     await abrir('operations')
-    await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
+    try {
+ await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
+} catch(erro) {
+ console.error('DIAGNOSTICO F5:',largura,perfil)
+ console.error('TITULOS:',await widget.getByRole('heading').allTextContents().catch(()=>[]))
+ console.error('MENU:',await widget.locator('#sidebar [data-page="operations"]').evaluate(el=>({texto:el.textContent,classe:el.className,selecionado:el.getAttribute('aria-selected')})).catch(()=>null))
+ console.error('CONTEUDO:',await widget.locator('#content').innerText({timeout:3000}).then(t=>t.slice(0,1500)).catch(()=>''))
+ await captura('falha-recuperacao-central')
+ throw erro
+}
     console.log('OK Appsmith '+largura+' '+perfil+': login, Central, notificacoes e recarga')
     const sessaoAntesLogout=await sessao.storageState({indexedDB:true})
     await widget.locator('#accountToggle').click({timeout:5000})
@@ -372,7 +381,16 @@ try {
     widget=await entrar()
     await confirmarTema(true)
     await abrir('operations')
-    await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
+    try {
+ await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
+} catch(erro) {
+ console.error('DIAGNOSTICO F5:',largura,perfil)
+ console.error('TITULOS:',await widget.getByRole('heading').allTextContents().catch(()=>[]))
+ console.error('MENU:',await widget.locator('#sidebar [data-page="operations"]').evaluate(el=>({texto:el.textContent,classe:el.className,selecionado:el.getAttribute('aria-selected')})).catch(()=>null))
+ console.error('CONTEUDO:',await widget.locator('#content').innerText({timeout:3000}).then(t=>t.slice(0,1500)).catch(()=>''))
+ await captura('falha-recuperacao-central')
+ throw erro
+}
     await alternarTema()
     await confirmarTema(false)
     await captura('central-claro')
