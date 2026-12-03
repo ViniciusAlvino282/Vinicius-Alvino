@@ -125,3 +125,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File database/tests/run_catalogo_
 ```
 
 O executor lê os 14 modos do workflow e grava duração, código de saída e identificadores de falha por modo. Para C21–C34, esta rodada acrescenta evidência local dos contratos de workers e da integração de backend com GoTrue/PostgREST. A regressão local dos 14 modos e os portões de implantação continuam pendentes. Estado **NO-GO**.
+
+### Bloco A1 — recuperação administrativa do journal
+
+O gerador `gerar-candidato-bloco-a.mjs` acrescenta a etapa de recuperação à referência de 49 etapas. A RPC exige perfil e sessão administrativa ativos. O PostgreSQL verifica o HMAC do envelope com uma chave histórica provisionada para o worker na tabela privada, fora da API. O autor da evidência continua sendo a identidade da tentativa e a auditoria registra separadamente o administrador. O reenvio da requisição devolve a evidência existente. Envelopes autenticados conflitantes e fora de ordem ficam no histórico imutável. Ausência de reserva é classificada como legado. Lease, vínculo, fila e quarentena permanecem sem alterações.
+
+`recuperarEvidenciasJournalNotificacao` relê as fases em ordem a partir do journal protegido com um cliente administrativo autenticado. Ausência de arquivo é retornada por fase. Falhas de integridade, acesso ao arquivo ou RPC interrompem a chamada e podem ser investigadas antes de nova execução. O HMAC vincula o conteúdo à chave histórica do journal. A evidência continua inconclusiva sobre o efeito externo.
+
+C23–C24: cinco testes Node do journal aprovados e `integracao-appsmith-runtime` aprovado em 34,29 s no Docker descartável. Próximo incremento: paginação e filtros administrativos do A2. **NO-GO**.

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, mkdir, rm, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { criarJournalNotificacao } from '../src/journalNotificacao.js'
+import { criarJournalNotificacao, recuperarEvidenciasJournalNotificacao } from '../src/journalNotificacao.js'
 
 async function fixture(t) {
   const base = await mkdtemp(join(tmpdir(), 'magika-notificacao-'))
@@ -54,4 +54,30 @@ test('journal notificacao: nao aceita declaracao de entrega nem campos sensiveis
   await assert.rejects(journal.gravar({...entrada,fase:'entregue'}),/Registro/)
   const gravado = await journal.gravar({...entrada,mensagem:'fixture',telefone:'fixture',token:'fixture'})
   for (const campo of ['mensagem','telefone','token']) assert.equal(Object.hasOwn(gravado,campo),false)
+})
+
+test('recuperacao administrativa reabre journal e repete envelope apos perda de resposta', async t => {
+  const { config, entrada, journal } = await fixture(t)
+  await journal.gravar(entrada)
+  const chamadas = []
+  const cliente = {
+    async rpc(nome, parametros) {
+      assert.equal(nome, 'crm_recuperar_evidencia_journal_notificacao')
+      chamadas.push(parametros)
+      if (chamadas.length === 1) throw new Error('Resposta perdida')
+      return { data: { resultado: 'ja_registrada' } }
+    }
+  }
+  const reaberto = await criarJournalNotificacao(config)
+  const recuperar = () => recuperarEvidenciasJournalNotificacao({ journal: reaberto, tentativaId: entrada.tentativaId, cliente })
+  await assert.rejects(recuperar(), /Resposta perdida/)
+  assert.deepEqual(await recuperar(), [
+    { fase: 'preparada', resultado: 'ja_registrada' },
+    { fase: 'retorno_local', resultado: 'journal_ausente' }
+  ])
+  assert.deepEqual(chamadas[0], chamadas[1])
+  const path = join(config.diretorio, 'notificacoes-v1', config.ambiente, config.execucaoId, entrada.tentativaId + '.preparada.json')
+  await writeFile(path, (await readFile(path, 'utf8')).replace('FIXTURE123', 'ADULTERADO'))
+  await assert.rejects(recuperar(), /Integridade/)
+  assert.equal(chamadas.length, 2)
 })

@@ -45,7 +45,7 @@ export async function criarJournalNotificacao({ diretorio, diretorioAuth, ambien
       new Date(observadoEm).toISOString() !== observadoEm) throw new Error('Registro invalido')
     return { versao: 1, ambiente, execucaoId, tentativaId, notificacaoId, workerId, sessaoId, messageId, fase, observadoEm }
   }
-  async function ler(id, fase) {
+  async function lerEnvelope(id, fase) {
     const destino = caminho(id, fase)
     let envelope
     try {
@@ -59,7 +59,10 @@ export async function criarJournalNotificacao({ diretorio, diretorioAuth, ambien
     const registro = JSON.parse(conteudo)
     if (JSON.stringify(normalizar(registro)) !== conteudo || registro.tentativaId !== id || registro.fase !== fase)
       throw new Error('Escopo ou registro invalido')
-    return registro
+    return { conteudo, assinatura, registro }
+  }
+  async function ler(id, fase) {
+    return (await lerEnvelope(id, fase))?.registro ?? null
   }
   async function gravar(entrada) {
     const registro = normalizar(entrada)
@@ -92,5 +95,26 @@ export async function criarJournalNotificacao({ diretorio, diretorioAuth, ambien
       return registro
     } finally { await unlink(temporario) }
   }
-  return { gravar, ler }
+  return { gravar, ler, lerEnvelope }
+}
+
+// Usa um cliente autenticado de administrador. Repetir após falha RPC é seguro.
+export async function recuperarEvidenciasJournalNotificacao({ journal, tentativaId, cliente }) {
+  validarId(tentativaId)
+  const resultados = []
+  for (const fase of fases) {
+    const envelope = await journal.lerEnvelope(tentativaId, fase)
+    if (!envelope) {
+      resultados.push({ fase, resultado: 'journal_ausente' })
+      continue
+    }
+    const { data, error } = await cliente.rpc('crm_recuperar_evidencia_journal_notificacao', {
+      p_tentativa_id: tentativaId,
+      p_conteudo: envelope.conteudo,
+      p_assinatura: envelope.assinatura
+    })
+    if (error) throw error
+    resultados.push({ fase, ...data })
+  }
+  return resultados
 }
