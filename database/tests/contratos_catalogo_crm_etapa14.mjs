@@ -180,6 +180,18 @@ export async function homologarContratos(client,connectionString,psql,{tabelasAd
   })
   if(condicional.error)throw condicional.error
   assert.equal(condicional.status,0)
+  // O condicional restaura seu titular inicial (adminB). Os contratos seguintes
+  // usam admin; restabelecer a fixture original atomicamente, sem alterar ACL.
+  await sql('BEGIN')
+  try {
+    const {rows:[estado]} = await sql("SELECT usuario_id FROM magika_private.usuarios_perfis WHERE perfil='administrador' AND ativo")
+    assert.equal(estado.usuario_id,adminB)
+    await sql("UPDATE magika_private.usuarios_perfis SET perfil='operador' WHERE usuario_id=$1",[adminB])
+    await sql("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",[admin])
+    const {rows:[restaurado]} = await sql("SELECT usuario_id FROM magika_private.usuarios_perfis WHERE perfil='administrador' AND ativo")
+    assert.equal(restaurado.usuario_id,admin)
+    await sql('COMMIT')
+  } catch (erro) { await sql('ROLLBACK'); throw erro }
   console.log('RPC revisada: lock observado, SQLSTATE 42501 em READ COMMITTED e 40001 em REPEATABLE READ, alvo e auditoria preservados.')
 
   await sql(`
