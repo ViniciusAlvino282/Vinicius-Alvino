@@ -23,7 +23,8 @@ export function recursosPostgresDescartavel(docker,container) {
    assert.equal(valorVolume(),token,'Volume sem propriedade comprovada')
    criado=true
    console.log('LAB recurso volume='+volume+' execucao='+token)
-   docker(['run','--detach','--rm','--name',container,'--label',etiqueta,
+   // Remocao explicita: --rm pode remover o container entre ps e inspect apos stop.
+   docker(['run','--detach','--name',container,'--label',etiqueta,
     '--mount','type=volume,source='+volume+',target=/var/lib/postgresql/data',
     '-e','POSTGRES_HOST_AUTH_METHOD=trust',...args,'postgres:17'])
    assert.equal(valorContainer(),token,'Container sem propriedade comprovada')
@@ -34,10 +35,8 @@ export function recursosPostgresDescartavel(docker,container) {
    if(listarContainer()){
     assert.equal(valorContainer(),token,'Recusa de remover container de terceiros')
     docker(['stop',container])
-    if(listarContainer()){
-     assert.equal(valorContainer(),token)
-     docker(['rm','-f',container])
-    }
+    assert.equal(valorContainer(),token,'Recusa de remover container de terceiros apos stop')
+    docker(['rm',container])
    }
    assert.ok(!listarContainer(),'Container descartavel residual')
    if(listarVolume()){
