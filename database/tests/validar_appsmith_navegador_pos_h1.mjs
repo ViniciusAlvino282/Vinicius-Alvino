@@ -83,11 +83,21 @@ try {
     await abrir('overview')
     const tema=widget.locator('body')
     const escuro=await tema.evaluate(el=>el.classList.contains('dark'))
-    await widget.locator('#themeBtn').click()
-    await tema.evaluate((el,anterior)=>{
-     if(el.classList.contains('dark')===anterior)throw Error('Tema visual nao alternou')
-    },escuro)
-    await widget.locator('#themeBtn').click()
+    if(mobile){
+     await abrir('settings')
+     await abrir('settings-security')
+     const preferencias=widget.locator('#cfgPrefTema')
+     const salvarTema=widget.locator('[data-config-security="prefs"]')
+     for(const escuroEsperado of [!escuro,escuro]){
+      await preferencias.selectOption(escuroEsperado?'escuro':'claro',{timeout:8000})
+      await salvarTema.click({timeout:8000})
+      await widget.locator('body.dark').waitFor({state:escuroEsperado?'visible':'hidden',timeout:8000})
+     }
+    } else {
+     await widget.locator('#themeBtn').click({timeout:8000})
+     await widget.locator('body.dark').waitFor({state:escuro?'hidden':'visible',timeout:8000})
+     await widget.locator('#themeBtn').click({timeout:8000})
+    }
     await abrir('courses')
     const nomeCurso='Curso visual '+largura+' '+perfil+' '+id.slice(-6)
     await widget.locator('#courseNew').click()
