@@ -209,7 +209,8 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   const sessaoOperacional=randomUUID()
   psql(`INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em)
     VALUES('${sessaoOperacional}','${botOperacional}','conectado',now());`)
-  for(const finalidade of ['notificacao','inclusao','remocao','criacao']){
+  const finalidades=administrativo?['criacao','inclusao','remocao','notificacao']:['notificacao','inclusao','remocao','criacao']
+  for(const finalidade of finalidades){
    const conta={email:`worker-${finalidade}-${sufixo}@example.com`,password:randomBytes(18).toString('hex')}
    const signup=await post(gateway+'/auth/v1/signup',conta)
    assert.equal(signup.status,200,'GoTrue recusou conta operacional sintetica')
@@ -239,15 +240,25 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
      assert.equal(livre.error,null)
      assert.deepEqual(livre.data,finalidade==='criacao'?null:[])
     }
-    if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
-    if(finalidade==='criacao')await homologarReinicioCriacao({ambiente,psql})
-    if(['inclusao','remocao'].includes(finalidade))await homologarParticipacaoOperacional({ambiente,psql,finalidade})
+    if(!administrativo){
+     if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
+     if(finalidade==='criacao')await homologarReinicioCriacao({ambiente,psql})
+     if(['inclusao','remocao'].includes(finalidade))await homologarParticipacaoOperacional({ambiente,psql,finalidade})
+    }
+    if(operacoesAdministrativas&&finalidade==='criacao'){
+     await homologarReinicioCriacao({ambiente,psql,fixture:operacoesAdministrativas.criacao})
+    }
     if(operacoesAdministrativas&&finalidade==='inclusao'){
-     await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture:operacoesAdministrativas.inclusao})
+     const fixture=await operacoesAdministrativas.prepararInclusao()
+     await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture})
+     const renovacao=await operacoesAdministrativas.prepararRenovacao()
+     await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture:renovacao})
+     await operacoesAdministrativas.verificarRenovacao()
     }
     if(operacoesAdministrativas&&finalidade==='remocao'){
      const fixture=await operacoesAdministrativas.prepararRemocao()
      await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture})
+     await operacoesAdministrativas.verificarRemocao(fixture)
     }
     if(somenteBackend){
      const workerCurto=randomUUID()

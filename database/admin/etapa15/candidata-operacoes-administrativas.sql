@@ -224,8 +224,8 @@ BEGIN
   RAISE EXCEPTION 'Já existe remoção em andamento' USING ERRCODE='23505';
  END IF;
  UPDATE public.participacoes_grupo SET status='remocao_pendente' WHERE id=v_part.id;
- INSERT INTO public.operacoes_grupo_whatsapp(aluno_id,matricula_id,grupo_id,acao,status)
-  VALUES(v_aluno,v_matricula,v_grupo,'remover','pendente') RETURNING * INTO v_operacao;
+ INSERT INTO public.operacoes_grupo_whatsapp(aluno_id,grupo_id,acao,status)
+  VALUES(v_aluno,v_grupo,'remover','pendente') RETURNING * INTO v_operacao;
  RETURN jsonb_build_object('id',v_operacao.id,'aluno_id',v_aluno,'turma_id',v_turma,
   'grupo_id',v_grupo,'matricula_id',v_matricula,'status',v_operacao.status);
 END $func$;

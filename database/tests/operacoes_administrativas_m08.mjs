@@ -36,7 +36,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  const query=async(sql,args=[]) => (await client.query(sql,args)).rows
  const prefix='ADM M08 '+randomUUID().slice(0,8)
  const alunoDados={nome:'  '+prefix+'  Aluno ',email:prefix.replaceAll(' ','').toUpperCase()+'@example.com',telefone:'+55 (81) 99990-0887'}
- const pedido=randomUUID(), curso=randomUUID(), grupo=randomUUID(), produto=randomUUID()
+ const pedido=randomUUID(), curso=randomUUID(), produto=randomUUID()
  const acoes=['cadastrar_aluno','editar_aluno','cadastrar_turma','editar_turma','registrar_pagamento','aprovar_pagamento','ativar_matricula','solicitar_remocao']
  for(const acao of acoes)await neg(null,acao)
  for(const acao of ['aprovar_pagamento','ativar_matricula'])await neg(oper,acao)
@@ -86,9 +86,6 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  assert.equal((await listar(admin,'pagamentos',prefix))[0].status,'aprovado')
  assert.equal((await query('SELECT count(*)::int AS n FROM public.periodos_acesso WHERE matricula_id=$1',[pagamento.matricula_id]))[0].n,0)
  const jid='120363000000008587@g.us'
- await query(`INSERT INTO public.grupos_whatsapp(id,nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao)
-  VALUES($1,$2,$3,true,true,true,'operacao_controlada')`,[grupo,prefix,jid])
- await query('INSERT INTO public.turmas_grupos_whatsapp(turma_id,grupo_whatsapp_id,ativo) VALUES($1,$2,true)',[turma,grupo])
  // Simula uma matrícula legada solicitada que já recebeu aprovação. O fluxo
  // principal acima sempre passa pelo gatilho e não precisa da ação manual.
  const legado=(await query("INSERT INTO public.alunos(nome,telefone) VALUES($1,'+5581999900888') RETURNING id",[prefix+' Legado']))[0].id
@@ -108,8 +105,6 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  assert.equal((await ok(admin,'ativar_matricula',pedidoAtivacao,tokenAtivacao)).status,'ativa')
  await ok(admin,'ativar_matricula',pedidoAtivacao,tokenAtivacao)
  await neg(admin,'ativar_matricula',pedidoAtivacao,'PT409')
- const [opInclusao]=await query("SELECT id FROM public.operacoes_grupo_whatsapp WHERE pagamento_id=$1 AND acao='adicionar'",[pgLegado.id])
- assert.ok(opInclusao)
  const [auditoria]=await query(`SELECT count(*)::int AS total,count(DISTINCT perfil)::int AS perfis
   FROM magika_private.auditoria_operacoes_administrativas WHERE pedido=$1 OR alvo=ANY($2::uuid[])`,
   [pedido,[aluno,turma,pagamento.id,matricula]])
@@ -120,23 +115,61 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  assert.equal(logout.status,204)
  for(const acao of acoes)await neg(revogada,acao)
  console.log('OK ADM REST: perfis, sessão ausente e revogada, cadastros, edições, concorrência, pagamento, ativação e auditoria')
+ let grupo,periodo,periodoRenovado,pagamentoRenovacao
  return {
-  inclusao:{idOperacao:opInclusao.id,jid,telefone:'5581999900888'},
-  async prepararRemocao(){
-   const [periodo]=await query("SELECT id, inicio_em, termina_em FROM public.periodos_acesso WHERE matricula_id=$1 AND status='ativo'",[matricula])
+  criacao:{turma,jid},
+  async prepararInclusao(){
+   const [op]=await query(`SELECT id,grupo_id FROM public.operacoes_grupo_whatsapp WHERE pagamento_id=$1
+    AND acao='adicionar' AND tipo_concessao='primeira_concessao'`,[pagamento.id])
+   assert.ok(op,'Criação do grupo deve gerar a operação da matrícula aprovada pelo CRM')
+   grupo=op.grupo_id
+   return {idOperacao:op.id,jid,telefone:'5581999900887'}
+  },
+  async prepararRenovacao(){
+   ;[periodo]=await query("SELECT id,inicio_em,termina_em FROM public.periodos_acesso WHERE pagamento_id=$1 AND status='ativo'",[pagamento.id])
    assert.ok(periodo)
    assert.equal(periodo.inicio_em.toISOString(),(await query('SELECT inicio_em FROM public.turmas WHERE id=$1',[turma]))[0].inicio_em.toISOString())
-   const dadosRem={aluno_id:legado,turma_id:turma,grupo_id:grupo,justificativa:'Solicitação sintética após o vencimento'}
+   const [produtoRenovacao]=await query(`INSERT INTO public.produtos(curso_id,turma_id,nome,tipo,preco,duracao_dias)
+    VALUES($1,$2,$3,'periodo_acesso',50,5) RETURNING id`,[curso,turma,prefix+' Renovação'])
+   const args=[aluno,grupo,produtoRenovacao.id,prefix+' renovação']
+   const sql="SELECT pagamento_id FROM public.registrar_renovacao_acesso($1,$2,$3,'manual',$4,'aprovado')"
+   const [registrada]=await query(sql,args)
+   const [repetida]=await query(sql,args)
+   assert.deepEqual(registrada,repetida)
+   pagamentoRenovacao=registrada.pagamento_id
+   const [op]=await query("SELECT id FROM public.operacoes_grupo_whatsapp WHERE pagamento_id=$1 AND tipo_concessao='renovacao'",[pagamentoRenovacao])
+   assert.ok(op)
+   return {idOperacao:op.id,jid,telefone:'5581999900887',jaPresente:true}
+  },
+  async verificarRenovacao(){
+   ;[periodoRenovado]=await query('SELECT id,inicio_em,termina_em FROM public.periodos_acesso WHERE pagamento_id=$1',[pagamentoRenovacao])
+   assert.ok(periodoRenovado)
+   assert.equal(periodoRenovado.inicio_em.toISOString(),periodo.termina_em.toISOString())
+   assert.deepEqual((await query('SELECT id,inicio_em,termina_em FROM public.periodos_acesso WHERE id=$1',[periodo.id]))[0],periodo)
+   console.log('OK ADM: primeira vigência no início oficial, renovação no término vigente e histórico preservado')
+  },
+  async prepararRemocao(){
+   const dadosRem={aluno_id:aluno,turma_id:turma,grupo_id:grupo,justificativa:'Solicitação sintética após o vencimento'}
    await neg(oper,'solicitar_remocao',dadosRem,'PT409')
    // A passagem de tempo é induzida somente na fixture.
-   await query("UPDATE public.periodos_acesso SET inicio_em=now()-interval '31 days',termina_em=now()-interval '1 second',status='vencido' WHERE id=$1",[periodo.id])
+   await query(`UPDATE public.periodos_acesso SET inicio_em= inicio_em-interval '40 days',
+     termina_em=termina_em-interval '40 days',status='vencido' WHERE id=ANY($1::uuid[])`,[[periodo.id,periodoRenovado.id]])
+   const historico=await query('SELECT id,termina_em FROM public.periodos_acesso WHERE id=ANY($1::uuid[]) ORDER BY id',[[periodo.id,periodoRenovado.id]])
    const [idempotente,duplicada]=await Promise.all([
     chamada(oper,'solicitar_remocao',dadosRem),chamada(admin,'solicitar_remocao',dadosRem)
    ])
-   assert.deepEqual([idempotente.status,duplicada.status].sort(),[200,409])
+   assert.deepEqual([idempotente.status,duplicada.status].sort(),[200,409],JSON.stringify([idempotente,duplicada]))
    const operacao=idempotente.status===200?idempotente.dados:duplicada.dados
    assert.ok((await listar(oper,'remocoes',prefix)).some(r=>r.id===operacao.id))
-   return {idOperacao:operacao.id,jid,telefone:'5581999900888'}
+   return {idOperacao:operacao.id,jid,telefone:'5581999900887',historico}
+  },
+  async verificarRemocao(fixture){
+   assert.deepEqual(await query('SELECT id,termina_em FROM public.periodos_acesso WHERE id=ANY($1::uuid[]) ORDER BY id',
+    [[periodo.id,periodoRenovado.id]]),fixture.historico)
+   assert.equal((await listar(oper,'remocoes',prefix)).find(r=>r.id===fixture.idOperacao).status,'concluida')
+   assert.equal((await query("SELECT count(*)::int AS total FROM magika_private.auditoria_operacoes_administrativas WHERE acao='solicitar_remocao' AND alvo=$1",
+    [fixture.idOperacao]))[0].total,1)
+   console.log('OK ADM: remoção simulada após vencimento, solicitação concorrente única e auditoria preservada')
   }
  }
 }

@@ -59,7 +59,7 @@ const isolador='data:text/javascript,'+encodeURIComponent(`
  }})
 `)
 
-export async function homologarReinicioCriacao({ambiente,psql}) {
+export async function homologarReinicioCriacao({ambiente,psql,fixture}) {
  assert.equal(new URL(ambiente.SUPABASE_URL).hostname,'127.0.0.1')
  const pasta=await mkdtemp(join(tmpdir(),'magika-criacao-h1-'))
  const sessao=join(pasta,'wa'),journal=join(pasta,'journal'),efeitos=join(pasta,'efeitos.ndjson')
@@ -108,6 +108,16 @@ export async function homologarReinicioCriacao({ambiente,psql}) {
  const efeitosExternos=async()=>(await readFile(efeitos,'utf8')).trim().split('\n').map(JSON.parse)
  try {
   await Promise.all([mkdir(sessao),mkdir(journal)])
+  if(fixture){
+   assert.match(fixture.turma,/^[0-9a-f-]{36}$/)
+   const completo=await executar(fixture.turma,'confirmar',fixture.jid)
+   assert.equal(completo.codigo,0,completo.stderr)
+   assert.equal(estado(fixture.turma),'concluida:1')
+   assert.equal((await executar(fixture.turma,'reutilizar',fixture.jid)).codigo,0)
+   assert.deepEqual((await efeitosExternos()).map(x=>x.id),[fixture.jid])
+   console.log('OK ADM: criação simulada de grupo a partir da compra aprovada pelo CRM')
+   return
+  }
   const turma=criarTurma('+5581999900851')
   const grupo='120363000000008511@g.us'
   assert.equal((await executar(turma,'temporaria',grupo)).codigo,1)
@@ -165,7 +175,7 @@ export async function homologarParticipacaoOperacional({ambiente,psql,finalidade
  const jid=fixture?.jid??(inclusao?'120363000000008513@g.us':'120363000000008514@g.us')
  const telefone=fixture?.telefone??(inclusao?'5581999900853':'5581999900854')
  const alvo=telefone+'@s.whatsapp.net'
- const participantes=[{id:'5581999900850@s.whatsapp.net',admin:'admin'},...(!inclusao?[{id:alvo}]:[])]
+ const participantes=[{id:'5581999900850@s.whatsapp.net',admin:'admin'},...(!inclusao||fixture?.jaPresente?[{id:alvo}]:[])]
  try {
   await writeFile(efeitos,JSON.stringify({id:jid,subject:'Fixture H1',addressingMode:'pn',size:participantes.length,participants:participantes})+'\n')
   if(!fixture)psql(`INSERT INTO public.cursos(id,nome,formato) VALUES('${curso}','Curso H1','turma');
@@ -203,6 +213,13 @@ export async function homologarParticipacaoOperacional({ambiente,psql,finalidade
   }
   const estado=()=>psql(`SELECT status FROM public.operacoes_grupo_whatsapp WHERE id='${idOperacao}';`)
   const eventos=async()=>(await readFile(efeitos,'utf8')).trim().split('\n').map(JSON.parse)
+  if(fixture?.jaPresente){
+   const execucao=await executar('confirmar')
+   assert.equal(estado(),'concluida',execucao.log)
+   assert.equal(execucao.codigo,0,execucao.log)
+   assert.equal((await eventos()).length,1,'Renovação repetiu inclusão de um membro presente')
+   return
+  }
   const temporaria=await executar('temporaria')
   assert.equal(estado(),'falha',temporaria.log)
   assert.equal((await eventos()).length,1)
