@@ -2,7 +2,7 @@ name: Auditoria estatica de assinaturas etapa 15
 on:
   workflow_dispatch:
   push:
-    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1]
+    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1, fix/preflight-session-pooler]
     paths:
       - 'database/admin/etapa15/**'
       - 'database/admin/catalogo-crm-20261201/**'
@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   auditoria:
-    if: (github.ref == 'refs/heads/codex/continuidade-etapa14' || github.ref == 'refs/heads/codex/preparacao-implantacao-pos-h1')
+    if: (github.ref == 'refs/heads/codex/continuidade-etapa14' || github.ref == 'refs/heads/codex/preparacao-implantacao-pos-h1' || github.ref == 'refs/heads/fix/preflight-session-pooler')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

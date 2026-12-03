@@ -145,9 +145,12 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   await verificarConcorrenciaReivindicacoes(urlClone.href)
   await verificarRestCentral({container,banco,sql})
   const verificarRecuperacaoIntegral=async escopo=>{
-   assert.match(escopo,/^[0-9a-f-]{36}$/)
+   if(escopo!==null)assert.match(escopo,/^[0-9a-f-]{36}$/)
    await encerrar()
-   const inventario=db=>JSON.parse(sql(db,`select json_build_object(
+   const inventarioLegado=db=>JSON.parse(sql(db,`select json_build_object(
+    'participacao',(select jsonb_agg(to_jsonb(o) order by id) from public.operacoes_grupo_whatsapp o where resultado->>'fixture'='legado'),
+    'notificacoes',(select jsonb_agg(to_jsonb(n) order by id) from public.notificacoes n where chave_evento like 'fixture-legado-%'))`))
+   const inventario=db=>escopo===null?inventarioLegado(db):JSON.parse(sql(db,`select json_build_object(
      'periodos',(select count(*) from public.periodos_acesso where execucao_integracao_id='${escopo}'),
      'operacoes_indeterminadas',(select count(*) from public.operacoes_grupo_whatsapp
        where execucao_integracao_id='${escopo}' and status='indeterminada'),
@@ -156,7 +159,8 @@ export async function ensaiarComposicao({container,database,connectionString}) {
      'efeitos_mudanca',(select count(*) from integracao_privada.efeitos_mudanca_simulada where execucao_id='${escopo}'),
      'efeitos_criacao',(select count(*) from integracao_privada.efeitos_criacao_simulada where execucao_id='${escopo}'))`))
    const estado=inventario(banco)
-   for(const [campo,valor] of Object.entries(estado))assert.ok(valor>0,'Fixture sem '+campo)
+   if(escopo===null){assert.equal(estado.participacao.length,18);assert.equal(estado.notificacoes.length,9)}
+   else for(const [campo,valor] of Object.entries(estado))assert.ok(valor>0,'Fixture sem '+campo)
    const recuperado=banco+'_recuperado'
    const dumpCompleto=db=>exec(['exec',container,'pg_dump','-U','postgres','--quote-all-identifiers',db])
    const digest=dump=>createHash('sha256').update(dump.replace(/^\\(?:un)?restrict\b.*$/gm,'')).digest('hex')
@@ -178,7 +182,9 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    verificarRevogacao:cenario=>verificarRevogacaoEmFase(urlClone.href,cenario)})
   assert.equal(sql(banco,"select id from integracao_privada.execucoes where status<>'encerrada'"),escopoInterrompido)
   sql(banco,readFileSync(new URL('./filas_legadas_indeterminadas_etapa15.sql',import.meta.url),'utf8'),true)
-  console.log('OK legado: quatro indeterminadas sem titularidade preservadas apos COMMIT')
+  console.log('OK legado: RPCs exercitadas e 27 registros sinteticos preservados apos COMMIT')
+  await verificarRecuperacaoIntegral(null)
+  console.log('OK legado: 27 registros e catalogo integral preservados em restauracao isolada')
   assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {

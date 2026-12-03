@@ -50,3 +50,12 @@ test('ausencia de autorizacao, marcador, lease e estado desconhecido falham fech
  assert.equal(classificar({...fixture[10],marcador:'sintetico'}).decisao,'DRENAR_RECONCILIAR')
  assert.equal(classificar({id:'desconhecido',fila:'outra'}).decisao,'REVISAO_MANUAL')
 })
+
+test('vence a agenda sem transformar notificação interna em WhatsApp ou comprovar envio',()=>{
+ const obsoleta=fixture.find(x=>x.id==='n0')
+ const interna=fixture.find(x=>x.id==='n4')
+ assert.equal(classificar(obsoleta).decisao,'OBSOLETA_PRESERVAR')
+ assert.equal(classificar(interna).decisao,'REAVALIAR_INTERNO')
+ assert.equal(classificar({...obsoleta,marcador:'sintetico'}).decisao,'DRENAR_RECONCILIAR')
+ assert.ok([obsoleta,interna].every(x=>classificar(x).autorizaEnvio===false))
+})
