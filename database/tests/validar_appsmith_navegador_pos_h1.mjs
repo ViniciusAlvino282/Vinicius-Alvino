@@ -263,7 +263,7 @@ try {
      await abrirFormulario('Cadastrar turma')
      const turmaAdm='Turma ADM '+sufixo
      await modal.getByLabel('Nome',{exact:true}).fill(turmaAdm)
-     const seletorCurso=modal.getByLabel('Curso',{exact:true})
+     const seletorCurso=modal.locator('label').filter({hasText:/^Curso/}).locator('select')
      try {
       await seletorCurso.waitFor({timeout:12000})
       await seletorCurso.selectOption({label:nomeCurso+' editado'},{timeout:12000})
@@ -283,10 +283,10 @@ try {
      await area.getByText(turmaAdm+' editada',{exact:true}).waitFor({timeout:12000})
      await abrir('payments')
      await abrirFormulario('Registrar pagamento')
-     await modal.getByLabel('Aluno',{exact:true}).selectOption({
+     await modal.locator('label').filter({hasText:/^Aluno/}).locator('select').selectOption({
       label:alunoAdm+' editado · adm-'+sufixo.replaceAll(' ','-')+'@example.com'
      })
-     const produto=modal.getByLabel('Produto',{exact:true})
+     const produto=modal.locator('label').filter({hasText:/^Produto/}).locator('select')
      const opcao=(await produto.locator('option').allTextContents()).find(n=>n.startsWith('ADM M08 '))
      assert.ok(opcao,'Produto sintético compartilhado indisponível')
      await produto.selectOption({label:opcao})
@@ -319,7 +319,7 @@ try {
      }else assert.equal(await ativar.count(),0)
      await abrir('operations')
      await abrirFormulario('Solicitar remoção')
-     const participacao=modal.getByLabel('Aluno, turma e grupo')
+     const participacao=modal.locator('label').filter({hasText:/^Aluno, turma e grupo/}).locator('select')
      const vinculo=(await participacao.locator('option').allTextContents()).find(n=>n.startsWith('Fixture remoção '+largura+' '+perfil+' ·'))
      assert.ok(vinculo,'Participação sintética elegível indisponível')
      await participacao.selectOption({label:vinculo})
