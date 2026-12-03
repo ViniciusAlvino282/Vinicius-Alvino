@@ -4,17 +4,20 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 // Ensaio exclusivamente sintetico. Nunca imprimir dumps, chaves ou dados.
-export function verificarBackupHistorico({container,database,psql}) {
+export function verificarBackupHistorico({container,database}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  const clone=database+'_hist_'+randomBytes(4).toString('hex')
  const arquivo='/tmp/'+clone+'.dump'
  const exec=(args,input)=>{
   const r=spawnSync('docker',['exec','-i',container,...args],{input,encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024})
-  if(r.error||r.status!==0) throw Error('Falha no ensaio de backup: '+args[0])
+  if(r.error||r.status!==0) {
+   const estado=/ERROR:\s+([0-9A-Z]{5}):/.exec(r.stderr||'')?.[1] || 'indisponivel'
+   throw Error('Falha no ensaio de backup: '+args[0]+'; SQLSTATE='+estado+'; exit='+r.status)
+  }
   return r.stdout
  }
- const sql=(db,input)=>exec(['psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-f','-'],input).trim()
+ const sql=(db,input)=>exec(['psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],input).trim()
  const hash=x=>createHash('sha256').update(x).digest('hex')
  const tabelas=['public.alunos','public.notificacoes','magika_private.tentativas_notificacao','magika_private.evidencias_notificacao','magika_private.investigacoes_notificacao','magika_private.decisoes_notificacao','magika_private.auditoria_recuperacao_journal_notificacao','magika_private.chaves_recuperacao_journal_notificacao']
  const snapshot=db=>tabelas.map(t=>{
@@ -30,7 +33,9 @@ export function verificarBackupHistorico({container,database,psql}) {
   criado=true
   exec(['pg_dump','-U','postgres','-Fc','-f',arquivo,database])
   exec(['pg_restore','-U','postgres','--exit-on-error','-d',clone,arquivo])
-  for(const nome of ['custodia_journal_notificacao_etapa15.sql','consultas_indeterminadas_notificacao_etapa15.sql']){
+  // A concorrencia anterior ja persistiu investigacao, decisao e conflito.
+  // A fixture de consultas pressupoe fila vazia; nao executar sobre esse estado.
+  for(const nome of ['custodia_journal_notificacao_etapa15.sql']){
    const fixture=readFileSync(new URL(nome,import.meta.url),'utf8')
    assert.match(fixture,/ROLLBACK;\s*$/)
    sql(clone,fixture.replace(/ROLLBACK;\s*$/,'COMMIT;'))
