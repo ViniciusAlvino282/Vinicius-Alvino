@@ -10,12 +10,25 @@ assert.match(id,/^[a-f0-9]{24}$/)
 const fixture=JSON.parse(readFileSync(arquivo,'utf8'))
 assert.match(fixture.url,/^http:\/\/magika-app-h1-[a-f0-9]{10}-api$/)
 assert.match(fixture.host,/^http:\/\/127\.0\.0\.1:\d+$/)
-const editor=JSON.parse(readFileSync(join(tmpdir(),'magika-appsmith-h1-editor-fixture.json'),'utf8'))
+const editor=JSON.parse(readFileSync(process.env.MAGIKA_H1_EDITOR_FIXTURE??join(tmpdir(),'magika-appsmith-h1-editor-fixture.json'),'utf8'))
 assert.match(editor.email,/^editor-[a-f0-9]+@example\.com$/)
 const {chromium}=createRequire(import.meta.url)(playwright)
 const browser=await chromium.launch({headless:true,executablePath:chrome})
+const novoContexto=async opcoes=>{
+ const contexto=await browser.newContext({...opcoes,serviceWorkers:'block'})
+ await contexto.route('**/*',async rota=>{
+  const destino=new URL(rota.request().url())
+  if(destino.origin===base)return rota.continue()
+  if(destino.origin!==fixture.url||!destino.pathname.startsWith('/rest/v1/'))return rota.abort()
+  // O navegador no host usa a porta publicada para chegar ao mesmo gateway
+  // que o servidor Appsmith resolve pelo nome da rede Docker.
+  const resposta=await rota.fetch({url:fixture.host+destino.pathname+destino.search,maxRedirects:0})
+  return rota.fulfill({response:resposta})
+ })
+ return contexto
+}
 try {
- const contexto=await browser.newContext()
+ const contexto=await novoContexto()
  await contexto.request.get(base+'/api/v1/users/me')
  const csrf=(await contexto.cookies(base)).find(c=>c.name==='XSRF-TOKEN')?.value
  await contexto.request.post(base+'/api/v1/login',{
@@ -42,7 +55,7 @@ try {
    assert.match(conta.email,new RegExp('^'+perfil+'-[a-f0-9]+@example\\.com$'))
    assert.match(conta.password,/^[a-f0-9]{36}$/)
    const dimensoes={width:largura,height:844}
-   const sessao=await browser.newContext({storageState,viewport:dimensoes,screen:dimensoes,isMobile:mobile,hasTouch:mobile})
+   const sessao=await novoContexto({storageState,viewport:dimensoes,screen:dimensoes,isMobile:mobile,hasTouch:mobile})
    try {
     const pagina=await sessao.newPage()
     const entrar=async(senha=conta.password)=>{
@@ -68,11 +81,39 @@ try {
      await widget.locator('#sidebar [data-page="'+rota+'"]').click({timeout:5000})
     }
     await abrir('overview')
+    const tema=widget.locator('body')
+    const escuro=await tema.evaluate(el=>el.classList.contains('dark'))
+    await widget.locator('#themeBtn').click()
+    await tema.evaluate((el,anterior)=>{
+     if(el.classList.contains('dark')===anterior)throw Error('Tema visual nao alternou')
+    },escuro)
+    await widget.locator('#themeBtn').click()
+    await abrir('courses')
+    const nomeCurso='Curso visual '+largura+' '+perfil+' '+id.slice(-6)
+    await widget.locator('#courseNew').click()
+    const nome=widget.locator('#courseForm input[name="nome"]')
+    await nome.fill(nomeCurso)
+    await widget.locator('#courseSave').click()
+    await widget.getByRole('heading',{name:nomeCurso,exact:true}).waitFor({timeout:12000})
+    await widget.locator('#courseBackBreadcrumb').click()
+    await widget.locator('#courseRefresh').click()
+    await widget.getByRole('button',{name:nomeCurso,exact:true}).click({timeout:10000})
+    await widget.locator('[data-course-tab="gerais"]').click()
+    await nome.fill(nomeCurso+' editado')
+    await widget.locator('#courseSave').click()
+    await widget.getByRole('status').filter({hasText:/curso salvo/i}).waitFor({timeout:12000})
+    await widget.locator('#courseBackBreadcrumb').click()
+    await widget.locator('#courseRefresh').click()
+    await widget.getByRole('button',{name:nomeCurso+' editado',exact:true}).waitFor({timeout:10000})
+    console.log('OK Appsmith '+largura+' '+perfil+': tema, formulario de curso e releitura na tabela')
     await abrir('operations')
     const fila=widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/})
     await fila.waitFor({timeout:8000})
     const texto=await widget.locator('section').filter({has:fila}).innerText()
     for(const label of ['Tentativas esgotadas','Resultado indeterminado','Falha definitiva'])assert.ok(texto.includes(label))
+    if(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS){
+     await pagina.screenshot({path:join(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS,`central-${largura}-${perfil}.png`)})
+    }
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
     if(!mobile){
@@ -97,7 +138,7 @@ try {
     await widget.locator('#accountLogout').click({timeout:5000})
     await pagina.getByPlaceholder('seuemail@exemplo.com').waitFor({timeout:10000})
     assert.equal(await pagina.frameLocator('iframe').first().locator('[data-page="operations"]').count(),0)
-    const revogada=await browser.newContext({storageState:sessaoAntesLogout,viewport:dimensoes})
+    const revogada=await novoContexto({storageState:sessaoAntesLogout,viewport:dimensoes})
     try {
      const recuperacao=await revogada.newPage()
      await recuperacao.goto(url)

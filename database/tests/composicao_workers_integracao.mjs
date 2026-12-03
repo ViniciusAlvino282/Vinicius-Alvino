@@ -205,6 +205,7 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
           assert.equal(snapshotOperacao(execucaoId,mutacao.operacaoId),concluida)
           return mutacao
         }
+        assert.equal(consulta(`select status from public.matriculas where id='${recibo.matricula_id}';`),'ativa')
         const primeiraInclusao=await incluir({ operacaoId: opPagamento(recibo.pagamento_id) })
         const inclusaoPosterior = opPagamento(adicionarAluno().id)
         operacaoRevogacao = inclusaoPosterior
@@ -252,8 +253,17 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         const grupo = consulta(`select id from public.grupos_whatsapp where whatsapp_group_id='${r.grupoJid}';`)
         const produto = consulta(`insert into public.produtos(curso_id,turma_id,nome,tipo,duracao_dias,execucao_integracao_id)
           values ('${recibo.curso_id}','${recibo.turma_id}','Renovação worker','periodo_acesso',3,'${execucaoId}') returning id;`)
-        const aprovar = () => consulta(`insert into public.pagamentos(aluno_id,grupo_id,produto_id,valor,status,execucao_integracao_id)
-          values ('${recibo.aluno_id}','${grupo}','${produto}',1,'aprovado','${execucaoId}') returning id;`)
+        const aprovar = () => {
+          const pagamento = consulta(`insert into public.pagamentos(aluno_id,grupo_id,produto_id,valor,status,execucao_integracao_id)
+            values ('${recibo.aluno_id}','${grupo}','${produto}',1,'pendente','${execucaoId}') returning id;`)
+          assert.equal(opPagamento(pagamento),'','Pagamento pendente gerou operacao de inclusao')
+          consulta(`update public.pagamentos set status='aprovado' where id='${pagamento}';`)
+          const operacao = opPagamento(pagamento)
+          assert.match(operacao,/^[a-f0-9-]{36}$/)
+          consulta(`update public.pagamentos set status='aprovado' where id='${pagamento}';`)
+          assert.equal(opPagamento(pagamento),operacao,'Repeticao da aprovacao duplicou a operacao')
+          return pagamento
+        }
         const renovacao = aprovar()
         assert.equal(consulta(`select periodo_base_id is not null from public.operacoes_grupo_whatsapp where pagamento_id='${renovacao}';`),'t')
         await incluir({ operacaoId: opPagamento(renovacao) })
@@ -262,6 +272,15 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         await processarVencidos(execucaoId)
         const remover = consulta(`select id from public.operacoes_grupo_whatsapp where execucao_integracao_id='${execucaoId}'
           and aluno_id='${recibo.aluno_id}' and acao='remover' and status='pendente';`)
+        assert.match(remover,/^[a-f0-9-]{36}$/)
+        await processarVencidos(execucaoId)
+        assert.equal(consulta(`select count(*) from public.operacoes_grupo_whatsapp where execucao_integracao_id='${execucaoId}'
+          and aluno_id='${recibo.aluno_id}' and acao='remover' and status='pendente';`),'1')
+        const periodosAnteriores = () => JSON.parse(consulta(`select jsonb_agg(to_jsonb(p) order by p.id)
+          from public.periodos_acesso p where pagamento_id in ('${recibo.pagamento_id}','${renovacao}');`))
+        const historico = periodosAnteriores()
+        assert.equal(historico.length,2)
+        assert.ok(historico.some(periodo=>periodo.status==='vencido'))
         let pagamentoNovo
         aposMarcadorRemocao = () => { pagamentoNovo = aprovar() }
         const removida = await executarRemocaoIntegracao({...trabalho,operacaoId:remover},carregar)
@@ -275,6 +294,10 @@ export async function validarComposicaoWorkers({ consulta, administrador, titula
         assert.equal(snapshotOperacao(execucaoId,removida.operacaoId),concluida)
         await incluir({ compensacao:true })
         assert.equal(consulta(`select count(*) from public.periodos_acesso where pagamento_id='${pagamentoNovo}';`),'1')
+        assert.deepEqual(periodosAnteriores(),historico,'Compensacao alterou os periodos anteriores')
+        assert.equal(consulta(`select count(*) from public.pagamentos
+          where id in ('${recibo.pagamento_id}','${renovacao}','${pagamentoNovo}') and status='aprovado';`),'3')
+        console.log('OK pagamento pendente/aprovado, matricula, concessao, renovacao e vencimento com historico e replay')
         consulta(`insert into public.notificacoes(aluno_id,tipo,canal,status,chave_evento,mensagem,execucao_integracao_id)
           values ('${recibo.aluno_id}','mensagem_manual','whatsapp','pendente',gen_random_uuid()::text,'Fixture','${execucaoId}');`)
         const notificacoes = await executarNotificacoesIntegracao({ ambiente:executor,execucaoId,limite:50 },carregar)

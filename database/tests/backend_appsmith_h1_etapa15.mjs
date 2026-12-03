@@ -10,8 +10,6 @@ import { join } from 'node:path'
 import { setTimeout as esperar } from 'node:timers/promises'
 import { verificarExpiracaoAuth } from './expiracao_auth_appsmith_etapa15.mjs'
 
-const appsmith='magika-appsmith-h1-runtime'
-
 export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
@@ -87,6 +85,8 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   console.log('LAB recurso rede='+rede+' execucao='+sufixo)
   // CI usa somente backend descartavel; o Appsmith local continua opcional nesse ensaio.
   const somenteBackend=process.env.MAGIKA_H1_SOMENTE_BACKEND==='SIM'
+  const appsmith=process.env.MAGIKA_H1_APPSMITH_CONTAINER??'magika-appsmith-h1-runtime'
+  assert.match(appsmith,/^magika-appsmith-h1-(runtime|[a-f0-9]{10})$/)
   for(const nome of somenteBackend?[container]:[container,appsmith]){
    docker(['network','connect',rede,nome]);recursos.push(()=>docker(['network','disconnect',rede,nome]))
   }
@@ -158,6 +158,12 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    const semSessao=await salvarCurso({...edicao,nome:nomeCurso+' indevido'})
    assert.equal(semSessao.status,401)
    console.log('OK REST cursos '+perfil+': cadastro, edicao, releitura e recusa sem sessao')
+   for(const tabela of ['alunos','turmas','matriculas','pagamentos']){
+    const direto=await post(gateway+'/rest/v1/'+tabela,{},sessao.dados.access_token)
+    assert.equal(direto.status,403,'Gravacao direta exposta para '+perfil+': '+tabela)
+    assert.equal(direto.dados.code,'42501')
+   }
+   console.log('OK REST '+perfil+': gravacao direta recusada para alunos, turmas, matriculas e pagamentos')
    // Renovacao e revogacao reais no GoTrue descartavel. A revogacao do refresh
    // nao implica invalidacao imediata do access token anteriormente emitido.
    if(somenteBackend){

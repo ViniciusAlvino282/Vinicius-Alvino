@@ -32,7 +32,7 @@ if ($modosCI.Count -ne 14 -or ($modosCI | Where-Object { $_ -cnotmatch '^[a-z]+(
 }
 $modulosOperacionais = [ordered]@{
     crm = @('integracao-appsmith-runtime', 'ensaiar-pacote-crm')
-    comercial = @('ensaiar-workers-candidato', 'concorrencia-renovacao')
+    comercial = @('ensaiar-workers-candidato', 'concorrencia-renovacao', 'integracao-composicao')
     workers = @('ensaiar-workers-candidato', 'concorrencia-compensacao', 'concorrencia-correlacao', 'integracao-composicao')
 }
 if ($ListarModulosOperacionais) {
@@ -79,11 +79,14 @@ $rodada = Join-Path $logs ('catalogo-local-{0}-{1}' -f (Get-Date -Format 'yyyyMM
 $null = New-Item -ItemType Directory -Path $rodada
 $commit = git -C $repo rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao identificar o HEAD.' }
+$alteracoes = @(git -C $repo status --porcelain)
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao conferir a arvore de trabalho.' }
 Write-Host "Node $versaoNode, Docker $dockerServer, HEAD $commit"
 Write-Host "Evidencias em $rodada"
 
 $h1Anterior = $env:MAGIKA_H1_SOMENTE_BACKEND
 $resultados = @()
+$tempoTotal = [Diagnostics.Stopwatch]::StartNew()
 try {
     $env:MAGIKA_H1_SOMENTE_BACKEND = 'SIM'
     foreach ($atual in $Modo) {
@@ -121,7 +124,13 @@ try {
         }
         [pscustomobject]@{
             commit = $commit
+            arvore_limpa = $alteracoes.Count -eq 0
             modulos_operacionais = @($ModuloOperacional | Select-Object -Unique)
+            modos_selecionados = @($Modo)
+            duracao_total_s = [Math]::Round($tempoTotal.Elapsed.TotalSeconds, 2)
+            concluido = $resultados.Count -eq $Modo.Count
+            aprovados = @($resultados | Where-Object exit_code -eq 0).Count
+            reprovados = @($resultados | Where-Object exit_code -ne 0).Count
             node = $versaoNode
             docker = $dockerServer
             somente_backend = $true

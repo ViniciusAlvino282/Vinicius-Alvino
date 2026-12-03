@@ -11,7 +11,9 @@ assert.ok(repo && arquivoBackend,'Informe checkout Appsmith H1 e arquivo das con
 const git=spawnSync('git',['-C',repo,'branch','--show-current'],{encoding:'utf8',timeout:5000})
 assert.equal(git.status,0)
 assert.equal(git.stdout.trim(),'codex/homologacao-tecnica-h1')
-const porta=spawnSync('docker',['port','magika-appsmith-h1-runtime','80/tcp'],{encoding:'utf8',timeout:5000})
+const container=process.env.MAGIKA_H1_APPSMITH_CONTAINER??'magika-appsmith-h1-runtime'
+assert.match(container,/^magika-appsmith-h1-(runtime|[a-f0-9]{10})$/)
+const porta=spawnSync('docker',['port',container,'80/tcp'],{encoding:'utf8',timeout:5000})
 assert.equal(porta.status,0)
 assert.match(porta.stdout.trim(),/^127\.0\.0\.1:\d+$/)
 const appsmith='http://'+porta.stdout.trim()
@@ -27,7 +29,7 @@ for(const perfil of perfis){
 }
 
 const sufixo=randomBytes(5).toString('hex')
-const caminhoEditor=join(tmpdir(),'magika-appsmith-h1-editor-fixture.json')
+const caminhoEditor=process.env.MAGIKA_H1_EDITOR_FIXTURE??join(tmpdir(),'magika-appsmith-h1-editor-fixture.json')
 const editor=existsSync(caminhoEditor)?lerJson(caminhoEditor):{
  email:'editor-'+sufixo+'@example.com',password:randomBytes(20).toString('hex')+'A!',name:'Editor sintético H1',
  allowCollectingAnonymousData:'false',signupForNewsletter:'false'
