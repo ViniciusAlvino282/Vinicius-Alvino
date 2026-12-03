@@ -199,4 +199,12 @@ A rodada `13b6289` aprovou os sete modos operacionais, a matriz PostgreSQL integ
 
 O [ensaio visual M08](homologacao-tecnica-h1.md#resultado-visual-no-appsmith-ce-descartável) confirmou os fluxos exercitados no desktop e a navegação, sessões e cursos em 390 px. O aceite mobile segue parcial pelo menu lateral sobre o conteúdo e pela indisponibilidade do seletor de tema. Próxima ação concreta no Appsmith: reproduzir o carregamento de Sessões e segurança e confirmar o fechamento do menu ao navegar na versão autorizada, nos dois perfis. A confirmação dos contratos administrativos e dos consumidores ativos depende da janela externa.
 
+### Continuidade da trilha administrativa do M08
+
+O [candidato visual corrigido](homologacao-tecnica-h1.md#revalidação-do-candidato-de-correção) passou nos quatro cenários locais. Frontend `8367a551abb4a2f117f52f0f1c756a9512046ec3`, backend ensaiado `20ea67a21f88a944ea57cfe733260aea7a07f9bf`. A aplicação publicada segue pendente de validação externa.
+
+O [rastreamento por operação](homologacao-tecnica-h1.md#rastreamento-dos-contratos-administrativos) identificou sete ações de escrita ausentes no Appsmith versionado e os fluxos técnicos correlatos de compra, renovação e remoção. Foram confirmadas 60 recusas REST na cópia descartável, incluindo 24 após revogação de sessão. A cobertura C21–C34 aprovada para identidades, filas, vigência e recuperação continua referenciada no [contrato de transporte](contrato-transporte-notificacao.md#matriz-c21c34--complemento-de-recuperação). A evidência adicional cobre o limite de acesso administrativo aos contratos técnicos.
+
+Próxima atividade administrativa. Identificar o consumidor efetivo de compra e renovação e aprovar o contrato de cada ação manual, com perfil, entrada, revisão de duplicidade e auditoria. A validação da versão publicada e dos consumidores ativos requer janela autorizada. **NO-GO.**
+
 O [checklist M09](procedimento-implantacao-seguranca.md#registro-de-aceite-da-janela-m09) está registrado com os portões e a recuperação. A geração offline confirmou o pacote bloqueado de 53 etapas. O preflight direto depende de autorização e da referência revisada, e a aplicação depende ainda da variante específica do destino, da triagem atualizada e da prova de recuperação em clone. **NO-GO.**

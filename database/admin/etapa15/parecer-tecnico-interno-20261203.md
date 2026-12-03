@@ -34,7 +34,9 @@ Cinco testes unitários do ciclo de vida descartável passaram. No SHA `21c6f5de
 
 ## Portões restantes
 
-1. Completar os cenários operacionais e as verificações visuais previstas no [roteiro M08](homologacao-tecnica-h1.md#m08--homologação-operacional).
+**Decisão M08:** aceite visual laboratorial nos quatro cenários do [candidato de correção](homologacao-tecnica-h1.md#revalidação-do-candidato-de-correção). Homologação administrativa parcial. As sete ações manuais seguem ausentes no Appsmith versionado. O [rastreamento](homologacao-tecnica-h1.md#rastreamento-dos-contratos-administrativos) comprova as fronteiras de autorização e registra o que falta para executar cada ação.
+
+1. Identificar o consumidor efetivo e aprovar os contratos de escrita administrativa. Depois disso, implementar e validar cada operação autorizada pela sua interface e pelo endpoint correspondente.
 2. Homologar Appsmith publicado, consumidores externos, evidências de WhatsApp em janela controlada e preflight do destino, sob autorizações separadas.
 3. Tratar possível exposição de credencial no Trello com autorização apropriada.
 
