@@ -64,3 +64,11 @@ O gerador gerar-candidato-administrativo-pos-h1.mjs deriva do candidato de 44 et
 O ensaio integral, com guarda efêmera para login e banco isolados, confirmou aplicação não superusuária, rollback após falha injetada, e recusa sem alterar o alvo após troca concorrente de administrador em READ COMMITTED (42501) e REPEATABLE READ (40001). O teste executa sobre o manifesto composto.
 
 A reconciliação de notificações ainda exige uma origem de evidência que comprove envio ou não envio e o vincule à tentativa correta. A ausência de resposta e a expiração do lease continuam insuficientes. Nenhum caminho de reenvio foi liberado. Expiração efetiva e revogação visual continuam pendentes. Estado NO-GO.
+
+### Correlação de notificações no candidato de 46 etapas
+
+A etapa adicional cria histórico privado apenas de novos marcadores operacionais. A gravação da tentativa participa da transação do marcador e conserva a identidade autenticada, worker, sessão, número da tentativa e resultados reconhecidos pelo fluxo atual. Os registros anteriores, as notificações simuladas e o contador da fila não recebem backfill nem mudanças de semântica. O teste com transporte simulado confirmou persistência antes do transporte e preservação da indeterminação após reinício.
+
+O Baileys instalado 6.7.24 aceita messageId nas opções de geração, repassa o ID ao relay e retorna o envelope fullMsg. Esse retorno local não comprova entrega. O candidato não utiliza ausência de resposta ou expiração de lease para reconciliar. Journal de notificação, referência reservada de transporte, decisão administrativa conclusiva, backup/reversão dessa etapa e expiração/revogação visual seguem pendentes.
+
+Gere os artefatos com node database/admin/etapa15/gerar-candidato-correlacao-notificacao.mjs DIRETORIO. SQL SHA-256 9ba19d8ce0e50a4fd31c9f529444e2534c590edfe61c9b384fb899abd99abf1d. Etapa SHA-256 cf0310ce6ebc98ba5eda1d93a30f8d359a0e830c3e9640a00b67835873b27a25. Estado NO-GO.

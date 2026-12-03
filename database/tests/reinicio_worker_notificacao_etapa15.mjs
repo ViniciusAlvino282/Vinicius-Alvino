@@ -53,6 +53,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
    assert.equal(req.method,'POST')
    assert.equal(persistir,true,'Reinicio tentou duplicar o envio externo')
    assert.equal(estado(),'processando:2:true')
+   assert.equal(psql(`SELECT tentativa FROM magika_private.tentativas_notificacao WHERE notificacao_id='${notificacao}' AND retorno_local IS NULL`),'2')
    psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${notificacao}');`)
    // Interrompe depois da gravação do efeito e antes do retorno externo.
    filho.kill('SIGKILL')
@@ -110,6 +111,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   await fim
   if(falhaTransporte)throw falhaTransporte
   assert.equal(efeitos(),'1')
+  assert.equal(psql(`SELECT retorno_local FROM magika_private.tentativas_notificacao WHERE notificacao_id='${notificacao}'`),'indeterminado')
   console.log('OK processo operacional de notificacao: falha temporaria, reinicio apos efeito e nenhuma duplicidade')
   const antesEnvio=randomUUID()
   psql(`INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem)
