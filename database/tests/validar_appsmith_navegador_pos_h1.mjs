@@ -15,7 +15,7 @@ const editor=JSON.parse(readFileSync(process.env.MAGIKA_H1_EDITOR_FIXTURE??join(
 assert.match(editor.email,/^editor-[a-f0-9]+@example\.com$/)
 const {chromium}=createRequire(import.meta.url)(playwright)
 const browser=await chromium.launch({headless:true,executablePath:chrome})
-const falhasTema=[]
+const falhas=[]
 const prepararPreferencia=async conta=>{
  const post=(path,body,headers={})=>fetch(fixture.host+path,{
   method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
@@ -72,7 +72,7 @@ try {
    const conta=fixture.contas[perfil]
    assert.match(conta.email,new RegExp('^'+perfil+'-[a-f0-9]+@example\\.com$'))
    assert.match(conta.password,/^[a-f0-9]{36}$/)
-   if(mobile)await prepararPreferencia(conta)
+   await prepararPreferencia(conta)
    const dimensoes={width:largura,height:844}
    const sessao=await novoContexto({storageState,viewport:dimensoes,screen:dimensoes,isMobile:mobile,hasTouch:mobile})
    try {
@@ -93,43 +93,78 @@ try {
      console.log('OK Appsmith 1366 operador: erro de autenticacao sem painel protegido')
     }
     let widget=await entrar()
+    const abrirMenu=async()=>{
+     const menu=widget.locator('#mobileMenu')
+     if(await menu.getAttribute('aria-expanded')==='false')await menu.tap({timeout:5000})
+     assert.equal(await menu.getAttribute('aria-expanded'),'true')
+    }
+    const menuFechado=async()=>{
+     assert.equal(await widget.locator('#mobileMenu').getAttribute('aria-expanded'),'false')
+     await widget.locator('#sidebarBackdrop').waitFor({state:'hidden',timeout:5000})
+    }
     const abrir=async rota=>{
      const sidebar=widget.locator('#sidebar')
-     const aberto=()=>sidebar.evaluate(el=>el.classList.contains('open'))
-     if(mobile&&!(await aberto())){
-      await widget.locator('#mobileMenu').click({timeout:5000})
+     if(mobile)await abrirMenu()
+     const submenu=sidebar.locator('[data-page="settings"]')
+     if(rota.startsWith('settings-') && await submenu.getAttribute('aria-expanded')==='false'){
+      if(mobile)await submenu.tap({timeout:5000})
+      else await submenu.click({timeout:5000})
      }
-     const destino=sidebar.locator('[data-page="'+rota+'"]')
-     await destino.click({timeout:5000})
-     if(mobile&&rota==='courses'&&await aberto())await destino.click({timeout:5000})
+     const destino=sidebar.locator(mobile&&rota==='settings'?'[data-settings-index]':'[data-page="'+rota+'"]')
+     if(mobile){
+      if(rota==='settings'&&await destino.isHidden())await sidebar.locator('[data-page="settings"]').tap({timeout:5000})
+      await destino.tap({timeout:5000})
+      await menuFechado()
+     }else await destino.click({timeout:5000})
+    }
+    const captura=async nome=>{
+     if(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS){
+      await pagina.screenshot({path:join(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS,`${nome}-${largura}-${perfil}.png`)})
+     }
+    }
+    const confirmarTema=async escuro=>{
+     await widget.locator('body.dark').waitFor({state:escuro?'visible':'hidden',timeout:8000})
+     assert.equal(await widget.locator('#themeBtn').getAttribute('aria-pressed'),String(escuro))
+    }
+    const alternarTema=async()=>{
+     const botao=widget.locator('#themeBtn')
+     if(mobile)await botao.tap({timeout:8000})
+     else await botao.click({timeout:8000})
     }
     await abrir('overview')
-    const tema=widget.locator('body')
-    const escuro=await tema.evaluate(el=>el.classList.contains('dark'))
     if(mobile){
-     try {
-      await abrir('settings')
-      const menuSettings=widget.locator('#sidebar [data-page="settings"]')
-      if(await menuSettings.getAttribute('aria-expanded')==='false')await abrir('settings')
-      await abrir('settings-security')
-      const preferencias=widget.locator('#cfgPrefTema')
-      const salvarTema=widget.locator('[data-config-security="prefs"]')
-      for(const escuroEsperado of [!escuro,escuro]){
-       await preferencias.selectOption(escuroEsperado?'escuro':'claro',{timeout:8000})
-       await salvarTema.click({timeout:8000})
-       await widget.locator('body.dark').waitFor({state:escuroEsperado?'visible':'hidden',timeout:8000})
-      }
-      console.log('OK Appsmith '+largura+' '+perfil+': alternancia do tema pelas preferencias')
-     } catch(erro){
-      const falha=perfil+': '+erro.message.split('\n')[0]
-      falhasTema.push(falha)
-      console.error('FALHA Appsmith '+largura+' tema: '+falha)
+     await abrirMenu()
+     const submenu=widget.locator('#sidebar [data-page="settings"]')
+     if(await submenu.getAttribute('aria-expanded')==='true')await submenu.tap()
+     for(const expandido of ['true','false','true']){
+      await submenu.tap()
+      assert.equal(await submenu.getAttribute('aria-expanded'),expandido)
+      assert.equal(await widget.locator('#crumb').innerText(),'Visão geral')
      }
-    } else {
-     await widget.locator('#themeBtn').click({timeout:8000})
-     await widget.locator('body.dark').waitFor({state:escuro?'hidden':'visible',timeout:8000})
-     await widget.locator('#themeBtn').click({timeout:8000})
+     await captura('menu')
+     await widget.locator('#sidebarBackdrop').tap({position:{x:340,y:200},timeout:5000})
+     await menuFechado()
+     assert.equal(await widget.locator('#crumb').innerText(),'Visão geral')
+     await abrirMenu()
+     await widget.locator('#sidebarClose').tap({timeout:5000})
+     await menuFechado()
+     console.log('OK Appsmith '+largura+' '+perfil+': menu, fundo preservado, submenu e toque fora')
     }
+    await confirmarTema(false)
+    await alternarTema()
+    await confirmarTema(true)
+    await abrir('settings-security')
+    await widget.getByRole('heading',{name:'Sessões e segurança',exact:true}).waitFor({timeout:8000})
+    const preferencias=widget.locator('#cfgPrefTema')
+    await preferencias.waitFor({timeout:8000})
+    assert.equal(await preferencias.inputValue(),'escuro')
+    await captura('preferencias-escuro')
+    await preferencias.selectOption('claro',{timeout:8000})
+    await widget.locator('[data-config-security="prefs"]').click({timeout:8000})
+    await confirmarTema(false)
+    await alternarTema()
+    await confirmarTema(true)
+    console.log('OK Appsmith '+largura+' '+perfil+': alternancia do tema pelo cabecalho e pelas preferencias')
     await abrir('courses')
     const nomeCurso='Curso visual '+largura+' '+perfil+' '+id.slice(-6)
     await widget.locator('#courseNew').click()
@@ -153,9 +188,7 @@ try {
     await fila.waitFor({timeout:8000})
     const texto=await widget.locator('section').filter({has:fila}).innerText()
     for(const label of ['Tentativas esgotadas','Resultado indeterminado','Falha definitiva'])assert.ok(texto.includes(label))
-    if(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS){
-     await pagina.screenshot({path:join(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS,`central-${largura}-${perfil}.png`)})
-    }
+    await captura('central-escuro')
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
     if(!mobile){
@@ -171,6 +204,8 @@ try {
     }
     await pagina.reload()
     widget=await obterWidget(pagina)
+    await confirmarTema(true)
+    if(mobile)await menuFechado()
     await abrir('operations')
     await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
     console.log('OK Appsmith '+largura+' '+perfil+': login, Central, notificacoes e recarga')
@@ -187,11 +222,18 @@ try {
      await recuperacao.getByPlaceholder('seuemail@exemplo.com').waitFor({timeout:12000})
     } finally {await revogada.close()}
     widget=await entrar()
+    await confirmarTema(true)
     await abrir('operations')
     await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
-    console.log('OK Appsmith '+largura+' '+perfil+': logout e nova autenticacao')
+    await alternarTema()
+    await confirmarTema(false)
+    await captura('central-claro')
+    console.log('OK Appsmith '+largura+' '+perfil+': preferencia preservada apos recarga, logout e nova autenticacao')
+   } catch(erro){
+    falhas.push(largura+' '+perfil+': '+erro.message.split('\n')[0])
+    console.error(erro)
    } finally {await sessao.close()}
   }
  }
- assert.deepEqual(falhasTema,[],'Tema mobile nao validado')
+ assert.deepEqual(falhas,[],'Falhas no ensaio visual')
 } finally {await browser.close()}

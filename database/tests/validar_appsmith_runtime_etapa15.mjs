@@ -10,7 +10,8 @@ assert.ok(modo===undefined||modo==='--somente-importacao')
 assert.ok(repo && arquivoBackend,'Informe checkout Appsmith H1 e arquivo das contas sintéticas')
 const git=spawnSync('git',['-C',repo,'branch','--show-current'],{encoding:'utf8',timeout:5000})
 assert.equal(git.status,0)
-assert.equal(git.stdout.trim(),'codex/homologacao-tecnica-h1')
+assert.ok(['codex/homologacao-tecnica-h1','fix/m08-appsmith-mobile'].includes(git.stdout.trim()),
+ 'Use a branch de homologacao ou a branch de correcoes do M08')
 const container=process.env.MAGIKA_H1_APPSMITH_CONTAINER??'magika-appsmith-h1-runtime'
 assert.match(container,/^magika-appsmith-h1-(runtime|[a-f0-9]{10})$/)
 const porta=spawnSync('docker',['port',container,'80/tcp'],{encoding:'utf8',timeout:5000})
