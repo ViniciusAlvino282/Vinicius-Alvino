@@ -286,7 +286,7 @@ BEGIN
  RETURN NEXT;
 END $func$;
 
-CREATE FUNCTION public.crm_executar_operacao_administrativa(p_acao text,p_pedido uuid,p_dados jsonb)
+CREATE FUNCTION public.crm_executar_operacao_administrativa(p_acao text,p_pedido uuid,p_payload text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $func$
 DECLARE
  v_perfil text;
@@ -297,14 +297,20 @@ DECLARE
  v_existente magika_private.auditoria_operacoes_administrativas%ROWTYPE;
  v_pagamento public.pagamentos%ROWTYPE;
  v_matricula public.matriculas%ROWTYPE;
- v_justificativa text:=nullif(btrim(p_dados->>'justificativa'),'');
+ v_justificativa text;
+ p_dados jsonb;
 BEGIN
  v_perfil:=magika_private.autorizar_operacao_administrativa(p_acao IN ('aprovar_pagamento','ativar_matricula'));
- IF p_pedido IS NULL OR jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>10000
-   OR coalesce(p_acao,'') NOT IN ('cadastrar_aluno','editar_aluno','cadastrar_turma','editar_turma','registrar_pagamento',
+ IF p_pedido IS NULL OR p_payload IS NULL OR octet_length(p_payload)>10000
+    OR coalesce(p_acao,'') NOT IN ('cadastrar_aluno','editar_aluno','cadastrar_turma','editar_turma','registrar_pagamento',
      'aprovar_pagamento','ativar_matricula','solicitar_remocao') THEN
   RAISE EXCEPTION 'Pedido administrativo inválido' USING ERRCODE='22023';
  END IF;
+ p_dados:=p_payload::jsonb;
+ IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' THEN
+  RAISE EXCEPTION 'O pedido exige um objeto JSON' USING ERRCODE='22023';
+ END IF;
+ v_justificativa:=nullif(btrim(p_dados->>'justificativa'),'');
  IF (p_acao IN ('ativar_matricula','solicitar_remocao') AND coalesce(char_length(v_justificativa),0) NOT BETWEEN 10 AND 500)
     OR char_length(v_justificativa)>500 THEN
   RAISE EXCEPTION 'Informe justificativa entre 10 e 500 caracteres' USING ERRCODE='22023';
@@ -465,9 +471,9 @@ REVOKE ALL ON FUNCTION magika_private.autorizar_operacao_administrativa(boolean)
  magika_private.editar_aluno_administrativo(jsonb),magika_private.editar_turma_administrativa(jsonb),
  magika_private.registrar_pagamento_administrativo(jsonb),magika_private.validar_ativacao_administrativa(public.pagamentos),
  magika_private.solicitar_remocao_administrativa(jsonb) FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION public.crm_executar_operacao_administrativa(text,uuid,jsonb),
+REVOKE ALL ON FUNCTION public.crm_executar_operacao_administrativa(text,uuid,text),
  public.crm_listar_operacoes_administrativas(text,text) FROM PUBLIC,anon,authenticated,service_role;
-GRANT EXECUTE ON FUNCTION public.crm_executar_operacao_administrativa(text,uuid,jsonb),
+GRANT EXECUTE ON FUNCTION public.crm_executar_operacao_administrativa(text,uuid,text),
  public.crm_listar_operacoes_administrativas(text,text) TO authenticated;
 
 COMMIT;

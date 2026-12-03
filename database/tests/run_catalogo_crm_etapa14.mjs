@@ -315,7 +315,8 @@ try {
   await client.connect()
   await restaurar(client)
   await comparar(client)
-  if (process.argv[2] === '--ensaiar-administrador-restrito') {
+  if (['--ensaiar-administrador-restrito','--ensaiar-candidato-operacoes-administrativas'].includes(process.argv[2])) {
+    const administrativo=process.argv[2] === '--ensaiar-candidato-operacoes-administrativas'
     // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
     const admin='magika_admin_laboratorio'
     await client.query('CREATE ROLE '+admin+' LOGIN INHERIT NOSUPERUSER CREATEDB CREATEROLE REPLICATION BYPASSRLS')
@@ -370,8 +371,11 @@ try {
     // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
     const {bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
     const {gerarCandidatoBlocoB}=await import('../admin/etapa15/gerar-candidato-bloco-b.mjs')
-    const pacote=gerarCandidatoBlocoB()
-    assert.equal(pacote.manifesto.etapas.length,53)
+    const pacote=administrativo
+      ?(await import('../admin/etapa15/gerar-candidato-operacoes-administrativas.mjs')).gerarCandidatoOperacoesAdministrativas()
+      :gerarCandidatoBlocoB()
+    const totalEtapas=administrativo?55:53
+    assert.equal(pacote.manifesto.etapas.length,totalEtapas)
     console.log('SHA-256 candidato bloqueado: '+pacote.manifesto.sha256)
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
     assert.equal(pacote.sql.split(bloqueio).length,2)
@@ -396,6 +400,15 @@ try {
     assert.throws(()=>executar(delegada.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
     assert.deepEqual(await snapshotSeguranca(client),antesIntegral)
     executar(delegada)
+    if(administrativo){
+      const {rows:[adm]}=await client.query(`SELECT c.relrowsecurity AS rls,
+       has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE') AS acesso,
+       has_function_privilege('authenticated','public.crm_executar_operacao_administrativa(text,uuid,text)','EXECUTE') AS executar,
+       has_function_privilege('anon','public.crm_executar_operacao_administrativa(text,uuid,text)','EXECUTE') AS anonimo,
+       has_function_privilege('authenticated','magika_private.processar_pagamento_de_matricula(public.pagamentos)','EXECUTE') AS interno
+       FROM pg_class c WHERE c.oid='magika_private.auditoria_operacoes_administrativas'::regclass`)
+      assert.deepEqual(adm,{rls:true,acesso:false,executar:true,anonimo:false,interno:false})
+    }
     const {rows:[tentativas]}=await client.query(`SELECT relrowsecurity AS rls,
       has_table_privilege('authenticated',oid,'SELECT,INSERT,UPDATE,DELETE') AS acesso,
       has_table_privilege('service_role',oid,'SELECT,INSERT,UPDATE,DELETE') AS servico
@@ -431,7 +444,7 @@ try {
     const posCommit=await snapshotSeguranca(client)
     assert.throws(()=>executar(pacote.reversao),/Reversao pos-COMMIT bloqueada/)
     assert.deepEqual(await snapshotSeguranca(client),posCommit)
-    console.log('OK C4: candidato de 53 etapas bloqueia reversao pos-COMMIT e preserva permissoes')
+    console.log('OK C4: candidato de '+totalEtapas+' etapas bloqueia reversao pos-COMMIT e preserva permissoes')
     const ids=Array.from({length:3},()=>randomUUID())
     await client.query('insert into auth.users(id) select unnest($1::uuid[])',[ids])
     await client.query("insert into magika_private.usuarios_perfis(usuario_id,perfil,ativo) values($1,\'operador\',true),($2,\'administrador\',true),($3,\'operador\',true)",ids)
@@ -440,7 +453,7 @@ try {
       MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM',MAGIKA_FIXTURE_ADMIN_A:ids[0],MAGIKA_FIXTURE_ADMIN_B:ids[1],MAGIKA_FIXTURE_OPERADOR:ids[2]}})
     if(condicional.error)throw condicional.error
     assert.equal(condicional.status,0)
-    console.log('OK aplicacao integral de 53 etapas, concorrencia administrativa e rollback sem superusuario')
+    console.log('OK aplicacao integral de '+totalEtapas+' etapas, concorrencia administrativa e rollback sem superusuario')
     console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)

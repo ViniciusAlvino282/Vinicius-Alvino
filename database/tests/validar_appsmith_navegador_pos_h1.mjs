@@ -137,7 +137,9 @@ try {
      }
     }
     const contraste=async seletor=>{
-     const razao=await widget.locator(seletor).first().evaluate(el=>{
+     const amostra=await widget.waitForFunction(seletor=>{
+      const el=document.querySelector(seletor)
+      if(!el||!getComputedStyle(el).color)return false
       const rgb=cor=>cor.match(/[\d.]+/g).map(Number)
       const luminancia=cor=>rgb(cor).slice(0,3).map(canal=>{
        const valor=canal/255
@@ -147,7 +149,9 @@ try {
       while(fundo.parentElement && rgb(getComputedStyle(fundo).backgroundColor)[3]===0)fundo=fundo.parentElement
       const niveis=[luminancia(getComputedStyle(el).color),luminancia(getComputedStyle(fundo).backgroundColor)]
       return (Math.max(...niveis)+0.05)/(Math.min(...niveis)+0.05)
-     })
+     },seletor,{timeout:5000})
+     const razao=await amostra.jsonValue()
+     await amostra.dispose()
      assert.ok(razao>=4.5,seletor+' com contraste de '+razao.toFixed(2)+':1')
     }
     const alternarTema=async()=>{

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 
-export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, client }) {
+export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, client, segredoSintetico }) {
  assert.match(gateway,/^http:\/\/127\.0\.0\.1:\d+$/)
  const rpc=gateway+'/rest/v1/rpc/'
  const login=async perfil=>{
@@ -12,7 +12,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  const admin=await login('administrador'), oper=await login('operador')
  const chamada=async(t,acao,dados,pedido=randomUUID())=>{
   try {
-   return await post(rpc+'crm_executar_operacao_administrativa',{p_acao:acao,p_pedido:pedido,p_dados:dados},t?.access_token)
+   return await post(rpc+'crm_executar_operacao_administrativa',{p_acao:acao,p_pedido:pedido,p_payload:JSON.stringify(dados)},t?.access_token)
   }catch(erro){
    const {rows}=await client.query(`SELECT datname,wait_event_type,wait_event,pg_blocking_pids(pid) AS bloqueadores
     FROM pg_stat_activity WHERE state='active' AND pid<>pg_backend_pid()`)
@@ -38,7 +38,38 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  const alunoDados={nome:'  '+prefix+'  Aluno ',email:prefix.replaceAll(' ','').toUpperCase()+'@example.com',telefone:'+55 (81) 99990-0887'}
  const pedido=randomUUID(), curso=randomUUID(), produto=randomUUID()
  const acoes=['cadastrar_aluno','editar_aluno','cadastrar_turma','editar_turma','registrar_pagamento','aprovar_pagamento','ativar_matricula','solicitar_remocao']
+ const resto=[
+  ...['alunos','turmas','matriculas','pagamentos'].flatMap(nome=>[
+   ['POST',nome,{}],['PATCH',nome+'?id=eq.'+alvoInexistente(),{}]
+  ]),
+  ['POST','rpc/registrar_compra_curso',{p_aluno_id:alvoInexistente(),p_produto_id:alvoInexistente(),p_provedor:'manual',p_referencia_externa:prefix,p_status_pagamento:'pendente'}],
+  ['POST','rpc/registrar_renovacao_acesso',{p_aluno_id:alvoInexistente(),p_grupo_id:alvoInexistente(),p_produto_id:alvoInexistente(),p_provedor:'manual',p_referencia_externa:prefix}],
+  ['POST','rpc/processar_acessos_vencidos',{}],
+  ['POST','rpc/reivindicar_remocao_especifica_grupo_whatsapp',{p_worker_id:alvoInexistente(),p_operacao_id:alvoInexistente()}]
+ ]
+ function alvoInexistente(){return '00000000-0000-4000-8000-000000000001'}
+ const fronteira=async t=>{
+  for(const [method,path,dados] of resto){
+   const r=await fetch(gateway+'/rest/v1/'+path,{method,body:JSON.stringify(dados),redirect:'error',signal:AbortSignal.timeout(5000),
+    headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t.access_token}:{})}})
+   assert.equal(r.status,t?403:401,method+' '+path)
+   assert.equal((await r.json()).code,'42501')
+  }
+ }
+ await fronteira(null)
+ await fronteira(admin)
+ await fronteira(oper)
  for(const acao of acoes)await neg(null,acao)
+ assert.match(segredoSintetico,/^[a-f0-9]{64}$/)
+ const [cabecalho,corpo]=oper.access_token.split('.')
+ const claims=JSON.parse(Buffer.from(corpo,'base64url'))
+ claims.exp=Math.floor(Date.now()/1000)-120
+ const payload=cabecalho+'.'+Buffer.from(JSON.stringify(claims)).toString('base64url')
+ const expirado={access_token:payload+'.'+createHmac('sha256',segredoSintetico).update(payload).digest('base64url')}
+ for(const acao of acoes)assert.equal((await chamada(expirado,acao,{})).status,401)
+ await query('UPDATE magika_private.usuarios_perfis SET ativo=false WHERE usuario_id=$1',[oper.user.id])
+ for(const acao of acoes)await neg(oper,acao)
+ await query('UPDATE magika_private.usuarios_perfis SET ativo=true WHERE usuario_id=$1',[oper.user.id])
  for(const acao of ['aprovar_pagamento','ativar_matricula'])await neg(oper,acao)
  await neg(admin,'cadastrar_aluno',{nome:''},'22023')
  const concorrentes=await Promise.all([ok(oper,'cadastrar_aluno',alunoDados,pedido),ok(oper,'cadastrar_aluno',alunoDados,pedido)])
@@ -109,11 +140,15 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
   FROM magika_private.auditoria_operacoes_administrativas WHERE pedido=$1 OR alvo=ANY($2::uuid[])`,
   [pedido,[aluno,turma,pagamento.id,matricula]])
  assert.deepEqual(auditoria,{total:7,perfis:2})
- const revogada=await login('operador')
- const logout=await fetch(gateway+'/auth/v1/logout?scope=local',{method:'POST',
-  headers:{Authorization:'Bearer '+revogada.access_token},signal:AbortSignal.timeout(5000)})
- assert.equal(logout.status,204)
- for(const acao of acoes)await neg(revogada,acao)
+ for(const perfil of ['administrador','operador']){
+  const revogada=await login(perfil)
+  const logout=await fetch(gateway+'/auth/v1/logout?scope=local',{method:'POST',
+   headers:{Authorization:'Bearer '+revogada.access_token},signal:AbortSignal.timeout(5000)})
+  assert.equal(logout.status,204)
+  for(const acao of acoes)await neg(revogada,acao)
+  await fronteira(revogada)
+ }
+ console.log('OK ADM REST: 60 negativas preservadas, JWT expirado e perfil desativado recusados')
  console.log('OK ADM REST: perfis, sessão ausente e revogada, cadastros, edições, concorrência, pagamento, ativação e auditoria')
  let grupo,periodo,periodoRenovado,pagamentoRenovacao
  return {

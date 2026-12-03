@@ -203,7 +203,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   let operacoesAdministrativas
   if(administrativo){
    const {ensaiarOperacoesAdministrativas}=await import('./operacoes_administrativas_m08.mjs')
-   operacoesAdministrativas=await ensaiarOperacoesAdministrativas({gateway,contas,post,client})
+   operacoesAdministrativas=await ensaiarOperacoesAdministrativas({gateway,contas,post,client,segredoSintetico:segredo})
   }
   const botOperacional='cc010000-0000-4000-8000-000000000001'
   const sessaoOperacional=randomUUID()
