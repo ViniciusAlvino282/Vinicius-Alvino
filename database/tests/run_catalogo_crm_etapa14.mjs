@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { recursosPostgresDescartavel } from './recursos_postgres_descartavel.mjs'
 import { createHash,randomBytes } from 'node:crypto'
 import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import {join} from 'node:path'
@@ -298,13 +299,11 @@ async function aplicarAclCombinada(client, psql, database) {
 
 const container = 'magika-catalogo-'+randomBytes(5).toString('hex')
 const database = 'magika_concorrencia_'+randomBytes(5).toString('hex')
-let iniciado = false
+const recursos = recursosPostgresDescartavel(docker,container)
 let client
 let erroPrincipal
 try {
-  docker(['run','--detach','--rm','--name',container,'-e','POSTGRES_HOST_AUTH_METHOD=trust',
-    '-p','127.0.0.1::5432','postgres:17'])
-  iniciado = true
+  recursos.iniciar(['-p','127.0.0.1::5432'])
   for (let i=0;;i++) {
     try { docker(['exec',container,'pg_isready','-h','127.0.0.1','-U','postgres']); break }
     catch (erro) { if (i===40) throw erro; await new Promise(resolve=>setTimeout(resolve,250)) }
@@ -573,11 +572,7 @@ try {
   const falhas = []
   try { await client?.end() } catch (erro) { falhas.push(erro) }
   try {
-    if (iniciado) docker(['stop',container])
-    else {
-      const existentes = docker(['ps','-a','--filter','name=^/'+container+'$','--format','{{.Names}}'])
-      if (existentes.split('\n').includes(container)) docker(['rm','-f',container])
-    }
+    recursos.limpar()
   } catch (erro) { falhas.push(erro) }
   if (falhas.length) {
     if (erroPrincipal) console.error('Falhas adicionais na limpeza:', falhas.map(e=>e.message))
