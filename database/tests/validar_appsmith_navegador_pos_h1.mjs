@@ -132,6 +132,20 @@ try {
       assert.ok(excesso<=1,'Conteudo provoca rolagem horizontal na pagina: '+excesso+' px')
      }
     }
+    const contraste=async seletor=>{
+     const razao=await widget.locator(seletor).first().evaluate(el=>{
+      const rgb=cor=>cor.match(/[\d.]+/g).map(Number)
+      const luminancia=cor=>rgb(cor).slice(0,3).map(canal=>{
+       const valor=canal/255
+       return valor<=0.04045?valor/12.92:((valor+0.055)/1.055)**2.4
+      }).reduce((soma,valor,i)=>soma+valor*[0.2126,0.7152,0.0722][i],0)
+      let fundo=el
+      while(fundo.parentElement && rgb(getComputedStyle(fundo).backgroundColor)[3]===0)fundo=fundo.parentElement
+      const niveis=[luminancia(getComputedStyle(el).color),luminancia(getComputedStyle(fundo).backgroundColor)]
+      return (Math.max(...niveis)+0.05)/(Math.min(...niveis)+0.05)
+     })
+     assert.ok(razao>=4.5,seletor+' com contraste de '+razao.toFixed(2)+':1')
+    }
     const alternarTema=async()=>{
      const botao=widget.locator('#themeBtn')
      if(mobile)await botao.tap({timeout:8000})
@@ -167,6 +181,8 @@ try {
     const preferencias=widget.locator('#cfgPrefTema')
     await preferencias.waitFor({timeout:8000})
     await semTransbordamento()
+    await contraste('#themeBtn')
+    await contraste('#cfgPrefTema')
     assert.equal(await preferencias.inputValue(),'escuro')
     await captura('preferencias-escuro')
     await preferencias.selectOption('claro',{timeout:8000})
@@ -180,6 +196,8 @@ try {
     await widget.locator('#courseNew').click()
     const nome=widget.locator('#courseForm input[name="nome"]')
     await semTransbordamento()
+    await contraste('#courseSave')
+    await captura('curso-escuro')
     await nome.fill(nomeCurso)
     await widget.locator('#courseSave').click()
     await widget.getByRole('heading',{name:nomeCurso,exact:true}).waitFor({timeout:12000})
@@ -200,10 +218,12 @@ try {
     const texto=await widget.locator('section').filter({has:fila}).innerText()
     for(const label of ['Tentativas esgotadas','Resultado indeterminado','Falha definitiva'])assert.ok(texto.includes(label))
     await semTransbordamento()
+    await contraste('.table-scroll th')
+    await contraste('.table-scroll td')
     await captura('central-escuro')
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
-    if(!mobile){
+    {
      await abrir('settings')
      await widget.locator('#content [data-go="settings-notifications"]').click({timeout:8000})
      await widget.getByRole('heading',{name:/Notifica..es e prazos/}).waitFor({timeout:8000})

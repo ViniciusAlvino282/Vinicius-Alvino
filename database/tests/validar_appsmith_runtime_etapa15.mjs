@@ -10,7 +10,8 @@ assert.ok(modo===undefined||modo==='--somente-importacao')
 assert.ok(repo && arquivoBackend,'Informe checkout Appsmith H1 e arquivo das contas sintéticas')
 const git=spawnSync('git',['-C',repo,'branch','--show-current'],{encoding:'utf8',timeout:5000})
 assert.equal(git.status,0)
-assert.ok(['codex/homologacao-tecnica-h1','fix/m08-appsmith-mobile'].includes(git.stdout.trim()),
+const branch=git.stdout.trim()
+assert.ok(['codex/homologacao-tecnica-h1','fix/m08-appsmith-mobile'].includes(branch),
  'Use a branch de homologacao ou a branch de correcoes do M08')
 const container=process.env.MAGIKA_H1_APPSMITH_CONTAINER??'magika-appsmith-h1-runtime'
 assert.match(container,/^magika-appsmith-h1-(runtime|[a-f0-9]{10})$/)
@@ -203,9 +204,10 @@ for (const token of [adminToken,operadorToken]) {
  assert.ok(lista.some(r=>r.id===pedido.id&&r.status==='rejeitada'))
  const sessoes=await porPerfil('Q_Config_BotSessoes',token,contextoBot,200)
  assert.ok(Array.isArray(sessoes))
- const preferencias=await porPerfil('Q_Config_PrefsSalvar',token,{
-   'JSON.stringify(this.params.tema)':'escuro','JSON.stringify(this.params.fonte)':'grande'
- },200)
+ const bindingsPreferencias=branch==='codex/homologacao-tecnica-h1'
+  ?{'JSON.stringify(this.params.tema)':'escuro','JSON.stringify(this.params.fonte)':'grande'}
+  :{'this.params.tema':'escuro','this.params.fonte':'grande'}
+ const preferencias=await porPerfil('Q_Config_PrefsSalvar',token,bindingsPreferencias,200)
  assert.equal(preferencias.tema,'escuro')
  assert.equal(preferencias.tamanho_fonte,'grande')
 }
