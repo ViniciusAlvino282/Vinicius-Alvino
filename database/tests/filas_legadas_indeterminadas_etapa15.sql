@@ -24,6 +24,8 @@ DECLARE
  i integer;
 BEGIN
  INSERT INTO auth.users(id) VALUES(titular);
+ -- O clone ja possui bot operacional do ensaio anterior. Preservar a unicidade.
+ UPDATE public.bots SET habilitado_operacao=false WHERE habilitado_operacao=true;
  INSERT INTO public.bots(id,nome,telefone,ativo,habilitado_operacao)
  VALUES(bot,'Fixture legado indeterminado','+5581999900961',true,true);
  INSERT INTO public.configuracoes_bot(bot_id,limite_tentativas) VALUES(bot,3)
