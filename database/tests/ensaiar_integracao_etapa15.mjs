@@ -72,6 +72,8 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   psql(ler('database/tests/custodia_journal_notificacao_etapa15.sql'))
   const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
   await verificarConcorrenciaJournal(client, connectionString)
+  const {verificarBackupHistorico}=await import('./backup_historico_etapa15.mjs')
+  verificarBackupHistorico({container,database,psql})
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
   await prepararBackendAppsmithH1({container,database,psql,client,connectionString})
   return
