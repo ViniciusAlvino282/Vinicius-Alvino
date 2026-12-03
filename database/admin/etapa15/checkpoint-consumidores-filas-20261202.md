@@ -98,3 +98,30 @@ Candidato 48 etapas: evidencias, investigacoes e decisoes privadas. RPCs de cons
 
 ### C24/C23 — persistencia do journal (49 etapas)
 9f3d7ae: 5/5 workflows e 14/14 modos PG aprovados, incluindo investigacao. Novo incremento exige releitura HMAC local e persistencia de digest SHA256 do registro normalizado, antes do transporte e antes da confirmacao SQL. RPC confere identidade, sessao, lease, tentativa e referencia; fase unica e rejeicao de divergencia. Digest informado pelo worker nao prova autenticidade externa. Recuperacao de journal apos revogacao/lease expirado, ingestao administrativa, filtros globais e prova externa continuam pendentes. Aguardando CI; NO-GO.
+
+### Preparação local em 03/12/2026
+
+Base `adf9623`, candidato de 49 etapas, Windows PowerShell 5.1, Node 26.13.1 e Docker 29.9.3 Linux. Execução sequencial em bancos e serviços descartáveis com fixtures sintéticas. Os cinco containers e nove volumes preexistentes foram conferidos antes e depois.
+
+| Modo | Duração | Saída |
+|---|---:|---:|
+| `ensaiar-workers-candidato` | 14,11 s | 0 |
+| `integracao-appsmith-runtime` com `MAGIKA_H1_SOMENTE_BACKEND=SIM` | 34,18 s | 0 |
+
+Evidências em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-020030-9a9befc5\resultado.json` e nos logs da mesma pasta. O baseline Node continua sendo 306 aprovados, 2 ignorados e zero falhas em 14,56 s. A execução direcionada confirmou os dois condicionais ignorados:
+
+- `test/concorrenciaAdministrativaEtapa14.test.js` cobre o rebaixamento do administrador enquanto a RPC aguarda lock. O modo `ensaiar-administrador-restrito` prepara a revisão de revalidação da RPC e fornece `MAGIKA_FIXTURE_ADMIN_A`, `MAGIKA_FIXTURE_ADMIN_B` e `MAGIKA_FIXTURE_OPERADOR`.
+- `test/concorrenciaRenovacaoEtapa14.test.js` cobre renovação e início de remoção em sessões concorrentes. O modo `concorrencia-renovacao` prepara as fixtures.
+
+Ambos exigem `MAGIKA_CONCORRENCIA_DESCARTAVEL=SIM` e `MAGIKA_CONCORRENCIA_DATABASE_URL` para um banco loopback `magika_concorrencia_*`. Use os modos do executor para preparar o SQL e as fixtures.
+
+```powershell
+# Da raiz do backend, em PowerShell com acesso ao Docker Linux local
+powershell -NoProfile -ExecutionPolicy Bypass -File database/tests/run_catalogo_crm_local.ps1 -Listar
+powershell -NoProfile -ExecutionPolicy Bypass -File database/tests/run_catalogo_crm_local.ps1
+
+# Próxima rodada, quando a regressão integral estiver no escopo
+powershell -NoProfile -ExecutionPolicy Bypass -File database/tests/run_catalogo_crm_local.ps1 -Todos
+```
+
+O executor lê os 14 modos do workflow e grava duração, código de saída e identificadores de falha por modo. Para C21–C34, esta rodada acrescenta evidência local dos contratos de workers e da integração de backend com GoTrue/PostgREST. A regressão local dos 14 modos e os portões de implantação continuam pendentes. Estado **NO-GO**.
