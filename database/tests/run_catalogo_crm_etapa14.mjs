@@ -400,6 +400,25 @@ try {
       has_table_privilege('service_role',oid,'SELECT,INSERT,UPDATE,DELETE') AS servico
       FROM pg_class WHERE oid='magika_private.tentativas_notificacao'::regclass`)
     assert.deepEqual(tentativas,{rls:true,acesso:false,servico:false})
+    // Verificar ACL efetiva, inclusive grants de coluna e funcao trigger.
+    const papeis=['anon','authenticated','service_role','magika_integracao','magika_integracao_api','magika_simulador']
+    for(const papel of papeis){
+      const {rows:[acl]}=await client.query(`SELECT
+        has_table_privilege($1,'magika_private.tentativas_notificacao','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') AS tabela,
+        has_any_column_privilege($1,'magika_private.tentativas_notificacao','SELECT,INSERT,UPDATE,REFERENCES') AS coluna,
+        has_function_privilege($1,'magika_private.registrar_tentativa_notificacao()','EXECUTE') AS funcao`,[papel])
+      assert.deepEqual(acl,{tabela:false,coluna:false,funcao:false},papel)
+    }
+    const {rows:[def]}=await client.query(`SELECT
+      pg_get_userbyid(c.relowner) AS dono_tabela,pg_get_userbyid(p.proowner) AS dono_funcao,
+      p.prosecdef AS definidor,p.proconfig AS configuracao,
+      EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid='public.notificacoes'::regclass
+        AND t.tgfoid=p.oid AND NOT t.tgisinternal AND t.tgenabled='O') AS trigger_ativo
+      FROM pg_class c CROSS JOIN pg_proc p WHERE c.oid='magika_private.tentativas_notificacao'::regclass
+      AND p.oid='magika_private.registrar_tentativa_notificacao()'::regprocedure`)
+    assert.deepEqual(def,{dono_tabela:admin,dono_funcao:admin,definidor:true,configuracao:['search_path=""'],trigger_ativo:true})
+    console.log('OK historico privado: proprietarios, RLS, ACL de tabela/coluna e EXECUTE restritos')
+
     await client.query('REVOKE magika_integracao_api FROM '+admin)
     assert.equal(executar("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid='public.executar_rpc_worker_operacional(text,jsonb,uuid)'::regprocedure;"),admin)
     const {rows:[delegacao]}=await client.query(`SELECT
