@@ -205,6 +205,31 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
    assert.equal((await query("SELECT count(*)::int AS total FROM magika_private.auditoria_operacoes_administrativas WHERE acao='solicitar_remocao' AND alvo=$1",
     [fixture.idOperacao]))[0].total,1)
    console.log('OK ADM: remoção simulada após vencimento, solicitação concorrente única e auditoria preservada')
+  },
+  async prepararFixturesVisuais(){
+   const perfis=['1366 administrador','1366 operador','390 administrador','390 operador']
+   await client.query('BEGIN')
+   try{
+    // Legado sintético para que o navegador possa exercitar a confirmação ADM06.
+    await client.query('ALTER TABLE public.pagamentos DISABLE TRIGGER trg_ativar_matricula_apos_pagamento')
+    for(const [i,perfil] of perfis.entries()){
+     const [a]=await query('INSERT INTO public.alunos(nome,telefone) VALUES($1,$2) RETURNING id',
+      ['Fixture ativação '+perfil,'+55819999018'+String(i).padStart(2,'0')])
+     const [m]=await query('INSERT INTO public.matriculas(aluno_id,curso_id,turma_id,produto_id) VALUES($1,$2,$3,$4) RETURNING id',
+      [a.id,curso,turma,produto])
+     await query(`INSERT INTO public.pagamentos(aluno_id,matricula_id,produto_id,valor,status,pago_em,duracao_dias_contratada)
+      VALUES($1,$2,$3,100,'aprovado',now(),30)`,[a.id,m.id,produto])
+     const [r]=await query('INSERT INTO public.alunos(nome,telefone) VALUES($1,$2) RETURNING id',
+      ['Fixture remoção '+perfil,'+55819999019'+String(i).padStart(2,'0')])
+     const [v]=await query(`INSERT INTO public.matriculas(aluno_id,curso_id,turma_id,produto_id,status)
+      VALUES($1,$2,$3,$4,'ativa') RETURNING id`,[r.id,curso,turma,produto])
+     await query("INSERT INTO public.participacoes_grupo(aluno_id,grupo_id,status) VALUES($1,$2,'membro')",[r.id,grupo])
+     await query(`INSERT INTO public.periodos_acesso(aluno_id,matricula_id,grupo_id,inicio_em,termina_em,status)
+      VALUES($1,$2,$3,now()-interval '45 days',now()-interval '15 days','vencido')`,[r.id,v.id,grupo])
+    }
+    await client.query('ALTER TABLE public.pagamentos ENABLE TRIGGER trg_ativar_matricula_apos_pagamento')
+    await client.query('COMMIT')
+   }catch(erro){await client.query('ROLLBACK');throw erro}
   }
  }
 }

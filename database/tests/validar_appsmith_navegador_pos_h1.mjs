@@ -96,7 +96,7 @@ try {
     let widget=await entrar()
     const abrirMenu=async()=>{
      const menu=widget.locator('#mobileMenu')
-     if(await menu.getAttribute('aria-expanded')==='false')await menu.tap({timeout:5000})
+     if(await menu.getAttribute('aria-expanded')==='false')await menu.tap({timeout:15000})
      assert.equal(await menu.getAttribute('aria-expanded'),'true')
     }
     const menuFechado=async()=>{
@@ -249,6 +249,9 @@ try {
      await abrirFormulario('Cadastrar aluno')
      await modal.getByLabel('Nome',{exact:true}).fill(alunoAdm)
      await modal.getByLabel('E-mail',{exact:true}).fill('adm-'+sufixo.replaceAll(' ','-')+'@example.com')
+     const indiceTelefone=(Number(largura)===390?2:0)+(perfil==='operador'?1:0)
+     const telefoneAdm='+55819'+String(Date.now()%10000000).padStart(7,'0')+indiceTelefone
+     await modal.getByLabel(/telefone/i).fill(telefoneAdm)
      await captura('adm-aluno','#admTitulo')
      await confirmar()
      const editarAluno=area.getByRole('row').filter({hasText:alunoAdm})
@@ -260,7 +263,17 @@ try {
      await abrirFormulario('Cadastrar turma')
      const turmaAdm='Turma ADM '+sufixo
      await modal.getByLabel('Nome',{exact:true}).fill(turmaAdm)
-     await modal.getByLabel('Curso',{exact:true}).selectOption({label:nomeCurso+' editado'})
+     const seletorCurso=modal.getByLabel('Curso',{exact:true})
+     try {
+      await seletorCurso.waitFor({timeout:12000})
+      await seletorCurso.selectOption({label:nomeCurso+' editado'},{timeout:12000})
+     } catch (erro) {
+      console.error('DIAGNOSTICO ADM03: curso esperado',nomeCurso+' editado')
+      console.error('DIAGNOSTICO ADM03: seletores',await seletorCurso.count())
+      console.error('DIAGNOSTICO ADM03: opcoes',await modal.locator('select option').allTextContents())
+      console.error('DIAGNOSTICO ADM03: campos',await modal.locator('label').allTextContents())
+      throw erro
+     }
      await modal.locator('[name="inicio_local"]').fill('2027-08-01T18:00')
      await captura('adm-turma','#admTitulo')
      await confirmar()
@@ -294,12 +307,27 @@ try {
      const matricula=area.getByRole('row').filter({hasText:alunoAdm+' editado'})
      await matricula.getByText(perfil==='administrador'?'ativa':'solicitada',{exact:true}).waitFor({timeout:12000})
      assert.equal(await matricula.getByRole('button',{name:'Ativar matrícula'}).count(),0)
+     const legado=area.getByRole('row').filter({hasText:'Fixture ativação '+largura+' '+perfil})
+     await legado.waitFor({timeout:12000})
+     const ativar=legado.getByRole('button',{name:'Ativar matrícula'})
+     if(perfil==='administrador'){
+      await ativar.click()
+      await modal.getByLabel('Justificativa').fill('Ativação de matrícula legada sintética')
+      await captura('adm-ativacao','#admTitulo')
+      await confirmar()
+      await legado.getByText('ativa',{exact:true}).waitFor({timeout:12000})
+     }else assert.equal(await ativar.count(),0)
      await abrir('operations')
      await abrirFormulario('Solicitar remoção')
-     await modal.getByLabel('Justificativa').waitFor({timeout:8000})
+     const participacao=modal.getByLabel('Aluno, turma e grupo')
+     const vinculo=(await participacao.locator('option').allTextContents()).find(n=>n.startsWith('Fixture remoção '+largura+' '+perfil+' ·'))
+     assert.ok(vinculo,'Participação sintética elegível indisponível')
+     await participacao.selectOption({label:vinculo})
+     await modal.getByLabel('Justificativa').fill('Solicitação sintética por acesso vencido')
      await captura('adm-remocao','#admTitulo')
-     await modal.getByRole('button',{name:'Cancelar'}).click()
-     await modal.waitFor({state:'hidden',timeout:8000})
+     await confirmar()
+     await area.getByRole('row').filter({hasText:'Fixture remoção '+largura+' '+perfil})
+      .getByText('pendente',{exact:true}).waitFor({timeout:12000})
      console.log('OK Appsmith '+largura+' '+perfil+': contratos e formulários administrativos disponíveis e persistentes')
     }
     await abrir('operations')

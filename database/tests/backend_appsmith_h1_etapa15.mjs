@@ -292,6 +292,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
 
   if(somenteBackend)return
+  if(operacoesAdministrativas)await operacoesAdministrativas.prepararFixturesVisuais()
   await writeFile(arquivo,JSON.stringify({url:`http://${api}`,host:gateway,contas}),{mode:0o600})
   console.log('OK GoTrue e PostgREST reais: administrador e operador autenticados no backend descartável')
   console.log('APP_H1_DATASOURCE '+`http://${api}`)
