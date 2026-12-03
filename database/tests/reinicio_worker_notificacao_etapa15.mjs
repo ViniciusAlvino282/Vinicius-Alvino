@@ -55,18 +55,21 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
  const efeitos=()=>psql('SELECT count(*) FROM magika_private.fixture_envios_h1;')
  let filho
  let persistir = true
+ let respostaLocal = false
+ let esperado = notificacao
  let falhaTransporte
  const server=createServer(async (req,res)=>{
   try {
    assert.equal(req.method,'POST')
    assert.equal(persistir,true,'Reinicio tentou duplicar o envio externo')
-   assert.equal(estado(),'processando:2:true')
-   assert.equal(psql(`SELECT tentativa FROM magika_private.tentativas_notificacao WHERE notificacao_id='${notificacao}' AND retorno_local IS NULL`),'2')
-   const tentativa=JSON.parse(psql(`SELECT row_to_json(t) FROM magika_private.tentativas_notificacao t WHERE notificacao_id='${notificacao}'`))
+   assert.equal(estado(esperado),respostaLocal?'processando:1:true':'processando:2:true')
+   assert.equal(psql(`SELECT tentativa FROM magika_private.tentativas_notificacao WHERE notificacao_id='${esperado}' AND retorno_local IS NULL`),respostaLocal?'1':'2')
+   const tentativa=JSON.parse(psql(`SELECT row_to_json(t) FROM magika_private.tentativas_notificacao t WHERE notificacao_id='${esperado}'`))
    assert.match(tentativa.referencia_transporte,/^[A-F0-9]{32}$/)
    assert.equal(req.headers['x-fixture-message-id'],tentativa.referencia_transporte)
    assert.equal((await journal.ler(tentativa.id,'preparada')).messageId,tentativa.referencia_transporte)
-   psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${notificacao}');`)
+   psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${esperado}');`)
+   if(respostaLocal){res.setHeader('content-type','application/json');res.end(JSON.stringify({key:{id:tentativa.referencia_transporte}}));return}
    // Interrompe depois da gravação do efeito e antes do retorno externo.
    filho.kill('SIGKILL')
    res.destroy()
@@ -141,6 +144,18 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   if(falhaTransporte)throw falhaTransporte
   assert.equal(efeitos(),'1')
   console.log('OK notificacao: queda apos COMMIT e antes do transporte preservou indeterminacao sem reenvio')
+  esperado=randomUUID(); respostaLocal=true; persistir=true
+  psql(`INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem) VALUES('${esperado}','${aluno}','mensagem_manual','whatsapp','pendente','${esperado}','Fixture retorno local');`)
+  fim=iniciar(false)
+  await aguardarEstado('enviada:1:true',esperado)
+  filho.kill('SIGINT'); await fim
+  if(falhaTransporte)throw falhaTransporte
+  const retorno=JSON.parse(psql(`SELECT row_to_json(t) FROM magika_private.tentativas_notificacao t WHERE notificacao_id='${esperado}'`))
+  assert.equal(retorno.retorno_local,'retorno_registrado')
+  assert.equal(retorno.identificador_externo,retorno.referencia_transporte)
+  assert.equal((await journal.ler(retorno.id,'retorno_local')).messageId,retorno.referencia_transporte)
+  assert.equal(efeitos(),'2')
+  console.log('OK notificacao: retorno local correlacionado persistido antes da confirmacao SQL')
  } finally {
   if(filho && filho.exitCode===null && filho.signalCode===null) {
    const fim=once(filho,'close')

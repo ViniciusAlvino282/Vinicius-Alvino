@@ -55,7 +55,9 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
  }
  try {
   docker(['network','create',rede]);recursos.push(['network','rm',rede])
-  for(const nome of [container,appsmith]){
+  // CI usa somente backend descartavel; o Appsmith local continua opcional nesse ensaio.
+  const somenteBackend=process.env.MAGIKA_H1_SOMENTE_BACKEND==='SIM'
+  for(const nome of somenteBackend?[container]:[container,appsmith]){
    docker(['network','connect',rede,nome]);recursos.push(['network','disconnect',rede,nome])
   }
   docker(['exec',container,'createdb','-U','postgres',bancoAuth])
@@ -151,6 +153,7 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
   }
   console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
 
+  if(somenteBackend)return
   await writeFile(arquivo,JSON.stringify({url:`http://${api}`,host:gateway,contas}),{mode:0o600})
   console.log('OK GoTrue e PostgREST reais: administrador e operador autenticados no backend descartável')
   console.log('APP_H1_DATASOURCE '+`http://${api}`)

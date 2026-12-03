@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm, integracao-appsmith-runtime]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +35,9 @@ jobs:
       - name: Validar preflight integrado
         run: node database/admin/etapa15/testar-preflight-integrado.mjs
       - run: docker pull postgres:17
+      - name: Preparar dependencias do backend descartavel
+        if: matrix.modo == 'integracao-appsmith-runtime'
+        run: docker pull public.ecr.aws/supabase/gotrue:v2.198.0
       - name: Validar TLS real e transacao somente leitura
         if: matrix.modo == 'ensaiar-administrador-restrito'
         run: node database/admin/etapa15/testar-tls-servidor.mjs
@@ -43,6 +46,8 @@ jobs:
         run: node database/admin/etapa15/testar-bloqueio-implantacao.mjs
       - name: Executar homologacao e registrar resultado
         shell: bash
+        env:
+          MAGIKA_H1_SOMENTE_BACKEND: SIM
         run: |
           mkdir -p evidencias
           set +e
@@ -92,7 +97,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib
-          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','ensaiar-administrador-restrito','ensaiar-pacote-crm']
+          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','ensaiar-administrador-restrito','ensaiar-pacote-crm','integracao-appsmith-runtime']
           resultados = []
           for modo in modos:
               p = pathlib.Path('resultados') / ('homologacao-'+modo) / 'resultado.json'
