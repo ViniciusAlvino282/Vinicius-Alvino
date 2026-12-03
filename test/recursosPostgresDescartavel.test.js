@@ -20,11 +20,16 @@ function dockerFalso({falhaRun=false,falhaRemocao=false,preexistente=false}={}){
   }
   if(args[0]==='run'){
    if(falhaRun)throw Error('falha simulada')
+   assert.ok(!args.includes('--rm'),'Remocao automatica concorreria com verificacao de propriedade')
    assert.ok(args.includes('type=volume,source='+volume+',target=/var/lib/postgresql/data'))
    estado.container=true;estado.etiquetaContainer=etiqueta(args);return 'id'
   }
   if(args[0]==='inspect')return estado.etiquetaContainer
   if(args[0]==='stop'){
+   assert.equal(estado.container,true);estado.parado=true;return nome
+  }
+  if(args[0]==='rm'){
+   assert.equal(estado.parado,true,'Container deve ser parado antes da remocao')
    estado.remocoes.push(args[1]);estado.container=false;return nome
   }
   throw Error('Comando inesperado: '+args[0])
