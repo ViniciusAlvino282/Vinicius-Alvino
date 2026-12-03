@@ -4,9 +4,10 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {createRequire} from 'node:module'
 
-const [base,id,arquivo,playwright,chrome]=process.argv.slice(2)
+const [base,id,arquivo,playwright,chrome,larguraSelecionada]=process.argv.slice(2)
 assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/)
 assert.match(id,/^[a-f0-9]{24}$/)
+assert.ok(larguraSelecionada===undefined||['1366','390'].includes(larguraSelecionada))
 const fixture=JSON.parse(readFileSync(arquivo,'utf8'))
 assert.match(fixture.url,/^http:\/\/magika-app-h1-[a-f0-9]{10}-api$/)
 assert.match(fixture.host,/^http:\/\/127\.0\.0\.1:\d+$/)
@@ -65,7 +66,7 @@ try {
   }
   throw Error('Widget protegido indisponivel')
  }
- for(const largura of [1366,390]){
+ for(const largura of larguraSelecionada?[Number(larguraSelecionada)]:[1366,390]){
   const mobile=largura===390
   for(const perfil of ['administrador','operador']){
    const conta=fixture.contas[perfil]
@@ -93,10 +94,14 @@ try {
     }
     let widget=await entrar()
     const abrir=async rota=>{
-     if(mobile&&!(await widget.locator('#sidebar').evaluate(el=>el.classList.contains('open')))){
+     const sidebar=widget.locator('#sidebar')
+     const aberto=()=>sidebar.evaluate(el=>el.classList.contains('open'))
+     if(mobile&&!(await aberto())){
       await widget.locator('#mobileMenu').click({timeout:5000})
      }
-     await widget.locator('#sidebar [data-page="'+rota+'"]').click({timeout:5000})
+     const destino=sidebar.locator('[data-page="'+rota+'"]')
+     await destino.click({timeout:5000})
+     if(mobile&&rota==='courses'&&await aberto())await destino.click({timeout:5000})
     }
     await abrir('overview')
     const tema=widget.locator('body')
@@ -116,7 +121,9 @@ try {
       }
       console.log('OK Appsmith '+largura+' '+perfil+': alternancia do tema pelas preferencias')
      } catch(erro){
-      falhasTema.push(perfil+': '+erro.message.split('\n')[0])
+      const falha=perfil+': '+erro.message.split('\n')[0]
+      falhasTema.push(falha)
+      console.error('FALHA Appsmith '+largura+' tema: '+falha)
      }
     } else {
      await widget.locator('#themeBtn').click({timeout:8000})
