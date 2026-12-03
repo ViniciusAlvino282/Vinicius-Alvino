@@ -133,3 +133,9 @@ O gerador `gerar-candidato-bloco-a.mjs` acrescenta a etapa de recuperação à r
 `recuperarEvidenciasJournalNotificacao` relê as fases em ordem a partir do journal protegido com um cliente administrativo autenticado. Ausência de arquivo é retornada por fase. Falhas de integridade, acesso ao arquivo ou RPC interrompem a chamada e podem ser investigadas antes de nova execução. O HMAC vincula o conteúdo à chave histórica do journal. A evidência continua inconclusiva sobre o efeito externo.
 
 C23–C24: cinco testes Node do journal aprovados e `integracao-appsmith-runtime` aprovado em 34,29 s no Docker descartável. Próximo incremento: paginação e filtros administrativos do A2. **NO-GO**.
+
+### Bloco A2 — investigação e consulta paginada
+
+C24–C28: `crm_listar_notificacoes_indeterminadas` filtra notificações WhatsApp operacionais pela classificação da última tentativa. As classificações são legado, evidência insuficiente, conflito auditado ou journal completo. Todas seguem inconclusivas quanto a efeito externo. `crm_paginar_historico_notificacao` consulta tentativas e reservas, evidências por tentativa, investigações e decisões. Use o último UUID como cursor da coleção, com limite de 1 a 100. Administradores e operadores ativos mantêm a mesma autorização de leitura.
+
+`crm_consultar_historico_notificacao` conserva o contrato anterior e limita o JSON a 20 evidências por tentativa e 50 investigações. Para ler o restante, use a nova RPC paginada. O candidato passa a 51 etapas. O ensaio de backend descartável passou em 32,20 s, incluindo isolamento por notificação, classificação, limites e retomada por cursor. **NO-GO**.

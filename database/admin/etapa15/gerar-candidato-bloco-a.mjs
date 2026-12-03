@@ -6,7 +6,10 @@ import { pathToFileURL } from 'node:url'
 import { gerarCandidatoRegistroEvidenciasNotificacao } from './gerar-candidato-registro-evidencias-notificacao.mjs'
 
 const hash = texto => createHash('sha256').update(texto).digest('hex')
-const caminhos = ['candidata-recuperacao-journal-notificacao.sql']
+const caminhos = [
+  'candidata-recuperacao-journal-notificacao.sql',
+  'candidata-consultas-indeterminadas-notificacao.sql'
+]
 
 export function gerarCandidatoBlocoA() {
   const base = gerarCandidatoRegistroEvidenciasNotificacao()
