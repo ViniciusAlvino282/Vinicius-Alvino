@@ -126,6 +126,12 @@ try {
      await widget.locator('body.dark').waitFor({state:escuro?'visible':'hidden',timeout:8000})
      assert.equal(await widget.locator('#themeBtn').getAttribute('aria-pressed'),String(escuro))
     }
+    const semTransbordamento=async()=>{
+     if(mobile){
+      const excesso=await widget.locator('.app').evaluate(el=>el.scrollWidth-el.clientWidth)
+      assert.ok(excesso<=1,'Conteudo provoca rolagem horizontal na pagina: '+excesso+' px')
+     }
+    }
     const alternarTema=async()=>{
      const botao=widget.locator('#themeBtn')
      if(mobile)await botao.tap({timeout:8000})
@@ -148,6 +154,9 @@ try {
      await abrirMenu()
      await widget.locator('#sidebarClose').tap({timeout:5000})
      await menuFechado()
+     await abrir('settings')
+     await widget.getByRole('heading',{name:'Central de Configurações',exact:true}).waitFor({timeout:8000})
+     await abrir('overview')
      console.log('OK Appsmith '+largura+' '+perfil+': menu, fundo preservado, submenu e toque fora')
     }
     await confirmarTema(false)
@@ -157,6 +166,7 @@ try {
     await widget.getByRole('heading',{name:'Sessões e segurança',exact:true}).waitFor({timeout:8000})
     const preferencias=widget.locator('#cfgPrefTema')
     await preferencias.waitFor({timeout:8000})
+    await semTransbordamento()
     assert.equal(await preferencias.inputValue(),'escuro')
     await captura('preferencias-escuro')
     await preferencias.selectOption('claro',{timeout:8000})
@@ -169,6 +179,7 @@ try {
     const nomeCurso='Curso visual '+largura+' '+perfil+' '+id.slice(-6)
     await widget.locator('#courseNew').click()
     const nome=widget.locator('#courseForm input[name="nome"]')
+    await semTransbordamento()
     await nome.fill(nomeCurso)
     await widget.locator('#courseSave').click()
     await widget.getByRole('heading',{name:nomeCurso,exact:true}).waitFor({timeout:12000})
@@ -188,6 +199,7 @@ try {
     await fila.waitFor({timeout:8000})
     const texto=await widget.locator('section').filter({has:fila}).innerText()
     for(const label of ['Tentativas esgotadas','Resultado indeterminado','Falha definitiva'])assert.ok(texto.includes(label))
+    await semTransbordamento()
     await captura('central-escuro')
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
