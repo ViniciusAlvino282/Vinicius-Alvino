@@ -108,6 +108,26 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
    assert.equal(snapshot.status,200,'Snapshot recusou a sessão GoTrue')
    assert.equal(snapshot.dados.perfil,perfil)
    assert.ok(Array.isArray(snapshot.dados.central_operacoes.operacoes))
+   // Renovacao e revogacao reais no GoTrue descartavel. A revogacao do refresh
+   // nao implica invalidacao imediata do access token anteriormente emitido.
+   if(somenteBackend){
+    const renovar=refresh_token=>post(gateway+'/auth/v1/token?grant_type=refresh_token',{refresh_token})
+    const renovada=await renovar(sessao.dados.refresh_token)
+    assert.equal(renovada.status,200,'Refresh valido recusado')
+    assert.equal(renovada.dados.user.id,id)
+    assert.notEqual(renovada.dados.refresh_token,sessao.dados.refresh_token)
+    const recuperada=await post(gateway+'/rest/v1/rpc/crm_dashboard_snapshot',{},renovada.dados.access_token)
+    assert.equal(recuperada.status,200)
+    assert.equal(recuperada.dados.perfil,perfil)
+    const logout=await fetch(gateway+'/auth/v1/logout?scope=global',{method:'POST',
+     headers:{Authorization:'Bearer '+renovada.dados.access_token},signal:AbortSignal.timeout(5000)})
+    assert.ok(logout.ok,'Logout GoTrue recusado')
+    assert.ok((await renovar(renovada.dados.refresh_token)).status>=400,'Refresh revogado aceito')
+    const residual=await post(gateway+'/rest/v1/rpc/crm_dashboard_snapshot',{},renovada.dados.access_token)
+    assert.ok([200,401,403].includes(residual.status))
+    if(residual.status===200)assert.equal(residual.dados.perfil,perfil)
+    console.log('OK GoTrue '+perfil+': refresh rotacionado, logout e rejeicao do refresh revogado; access residual '+residual.status)
+   }
    contas[perfil]=conta
   }
   const botOperacional='cc010000-0000-4000-8000-000000000001'
