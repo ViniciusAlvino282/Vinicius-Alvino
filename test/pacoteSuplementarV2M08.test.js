@@ -22,10 +22,10 @@ async function fixture(){
  const manifesto=gerarManifestoSuplementar(contexto)
  const bytes=Buffer.from('evidencia sintetica'),artefato=createHash('sha256').update(bytes).digest('hex'),artefatos=new Map([[artefato,bytes]])
  const politica={consumidores,revisores:{a:a.publicKey,b:b.publicKey},pessoas:{a:'pessoa-a',b:'pessoa-b'},revisoresPorTipo:{suspensao:['b'],portao:['b']},executores:{},autoresTriagem:['a'],revisoresTriagem:['b']}
- const criar=(tipo,sujeito)=>{politica.executores[tipo+':'+sujeito]='a';const e={...contexto,tipo,sujeito,estado:'APROVADO',emitidaEm:iso(now-2000),expiraEm:iso(now+10000),artefato,revisor:'b'};e.assinatura=assinar(mensagemEvidencia(e),b.privateKey);return e}
+ const criar=(tipo,sujeito)=>{politica.executores[tipo+':'+sujeito]='a';const e={...contexto,tipo,sujeito,estado:'APROVADO',emitidaEm:iso(now-800),expiraEm:iso(now+10000),artefato,revisor:'b'};e.assinatura=assinar(mensagemEvidencia(e),b.privateKey);return e}
  const evidencias=[...['p1','c1','cron'].map(x=>criar('suspensao',x)),...manifesto.portoes.map(x=>criar('portao',x))]
  const registroJanelas={j1:{...contexto,estado:'ABERTA',inicio:iso(now-60000),fim:iso(now+60000)}}
- const r={versao:1,janela:'j1',destino:'fixture',snapshot:contexto.snapshot,fila:'notificacao',operacaoRef:'e'.repeat(64),decisao:'OBSOLESCENCIA_COMPROVADA',motivoCodigo:'fixture',artefato,autor:'a',revisor:'b',instante:iso(now-1500),anterior:'0'.repeat(64)}
+ const r={versao:1,janela:'j1',destino:'fixture',snapshot:contexto.snapshot,fila:'notificacao',operacaoRef:'e'.repeat(64),decisao:'OBSOLESCENCIA_COMPROVADA',motivoCodigo:'fixture',artefato,autor:'a',revisor:'b',instante:iso(now-500),anterior:'0'.repeat(64)}
  r.assinaturaAutor=assinar(mensagemTriagem(r),a.privateKey);r.assinaturaRevisor=assinar(mensagemTriagem(r),b.privateKey)
  return {contexto,coleta,manifesto,politica,evidencias,artefatos,registroJanelas,triagem:[r],checkpointTriagem:{quantidade:1,cabeca:hashRegistroTriagem(r)},now}
 }
@@ -45,6 +45,8 @@ for(const [nome,mutar,motivo] of [
  ['janela expirada',f=>f.registroJanelas.j1.fim=iso(now),'janela_nao_vigente'],
  ['coleta anterior à janela',f=>f.registroJanelas.j1.inicio=iso(now-500),'janela_nao_vigente'],
  ['evidência fora da janela',f=>f.registroJanelas.j1.fim=iso(now+5000),'evidencia_fora_janela'],
+ ['evidência anterior ao snapshot',f=>{const e=f.evidencias[0];e.emitidaEm=iso(now-2000);e.assinatura=assinar(mensagemEvidencia(e),b.privateKey)},'evidencia_fora_janela'],
+ ['triagem anterior ao snapshot',f=>{const r=f.triagem[0];r.instante=iso(now-2000);r.assinaturaAutor=assinar(mensagemTriagem(r),a.privateKey);r.assinaturaRevisor=assinar(mensagemTriagem(r),b.privateKey);f.checkpointTriagem.cabeca=hashRegistroTriagem(r)},'triagem_fora_janela'],
  ['triagem adulterada',f=>f.triagem[0].decisao='QUARENTENA','registro_triagem_invalido'],
  ['triagem truncada',f=>f.triagem=[],'checkpoint_divergente'],
  ['checkpoint ausente',f=>delete f.checkpointTriagem,'checkpoint_invalido'],
