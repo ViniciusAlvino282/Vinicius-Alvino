@@ -8,7 +8,8 @@ import { gerarCandidatoRegistroEvidenciasNotificacao } from './gerar-candidato-r
 const hash = texto => createHash('sha256').update(texto).digest('hex')
 const caminhos = [
   'candidata-recuperacao-journal-notificacao.sql',
-  'candidata-consultas-indeterminadas-notificacao.sql'
+  'candidata-consultas-indeterminadas-notificacao.sql',
+  'candidata-controles-journal-notificacao.sql'
 ]
 
 export function gerarCandidatoBlocoA() {

@@ -139,3 +139,17 @@ C23–C24: cinco testes Node do journal aprovados e `integracao-appsmith-runtime
 C24–C28: `crm_listar_notificacoes_indeterminadas` filtra notificações WhatsApp operacionais pela classificação da última tentativa. As classificações são legado, evidência insuficiente, conflito auditado ou journal completo. Todas seguem inconclusivas quanto a efeito externo. `crm_paginar_historico_notificacao` consulta tentativas e reservas, evidências por tentativa, investigações e decisões. Use o último UUID como cursor da coleção, com limite de 1 a 100. Administradores e operadores ativos mantêm a mesma autorização de leitura.
 
 `crm_consultar_historico_notificacao` conserva o contrato anterior e limita o JSON a 20 evidências por tentativa e 50 investigações. Para ler o restante, use a nova RPC paginada. O candidato passa a 51 etapas. O ensaio de backend descartável passou em 32,20 s, incluindo isolamento por notificação, classificação, limites e retomada por cursor. **NO-GO**.
+
+### Bloco A3 — concorrência e controles de confirmação
+
+O candidato de 52 etapas restringe o marcador de início ao wrapper que persiste a reserva. A confirmação operacional exige lease ativo, a reserva da tentativa e as fases `preparada` e `retorno_local` correlacionadas. A guarda SQL também cobre alterações diretas de status na fila operacional WhatsApp. As assinaturas das RPCs e o escopo isolado de integração foram preservados.
+
+| Área da matriz C21–C34 | Evidência desta rodada |
+|---|---|
+| Reserva, correlação, recuperação e quarentena | Uma reserva concedida sob disputa. HMAC do Node validado no PostgreSQL. Repetição idempotente, conflito auditado, recuperação após expiração e revogação, fila ainda indeterminada. |
+| Consultas, evidências e investigação | Paginação por UUID, limites JSON, isolamento entre notificações e autorização CRM. Solicitação e decisão inconclusiva idempotentes sob contenção. |
+| Limites e concorrência operacional | Lease expirado recusado, limite de tentativas respeitado e reinserção/remoção concorrentes exercitadas pelas fixtures existentes. |
+
+No Windows / Node 26, os modos `integracao-appsmith-runtime` (33,24 s), `ensaiar-administrador-restrito` (7,06 s), `concorrencia-compensacao` (6,05 s) e `ensaiar-workers-candidato` (12,12 s) passaram. A aplicação integral e o rollback injetado das 52 etapas passaram sob administrador restrito no clone. O Node encerrou com 307 aprovados, 2 ignorados e zero falhas em 14,36 s. Logs SQL em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-022431-efec1c49`; logs Node com prefixo `catalogo-bloco-a-node-20261203-022500`.
+
+A próxima rodada deve validar o provisionamento e o acesso às chaves históricas com papéis equivalentes aos do destino, em clone descartável. A evidência local continua inconclusiva quanto a envio ou entrega externa. **NO-GO**.
