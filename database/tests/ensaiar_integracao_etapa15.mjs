@@ -73,7 +73,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
   await verificarConcorrenciaJournal(client, connectionString)
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
-  await prepararBackendAppsmithH1({container,database,psql})
+  await prepararBackendAppsmithH1({container,database,psql,client,connectionString})
   return
  }
  if(modo==='integracao-composicao'){

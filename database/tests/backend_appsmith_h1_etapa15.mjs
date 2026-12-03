@@ -8,10 +8,11 @@ import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as esperar } from 'node:timers/promises'
+import { verificarExpiracaoAuth } from './expiracao_auth_appsmith_etapa15.mjs'
 
 const appsmith='magika-appsmith-h1-runtime'
 
-export async function prepararBackendAppsmithH1({container,database,psql}) {
+export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  const sufixo=randomBytes(5).toString('hex')
@@ -65,13 +66,15 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
   psql(`CREATE ROLE ${loginRest} LOGIN NOINHERIT PASSWORD '${senhaRest}';
     GRANT anon,authenticated TO ${loginRest} WITH SET TRUE, INHERIT FALSE, ADMIN FALSE;`)
   psql(await readFile(new URL('./fixtures_appsmith_runtime_etapa15.sql',import.meta.url),'utf8'))
-  subir(auth,'public.ecr.aws/supabase/gotrue:v2.198.0',9999,{
+  const imagemAuth='public.ecr.aws/supabase/gotrue:v2.198.0'
+  const envAuth={
    GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_NAMESPACE:'auth',GOTRUE_DB_DATABASE_URL:`postgres://postgres@${container}:5432/${bancoAuth}?sslmode=disable&search_path=auth%2Cpublic`,
    GOTRUE_API_HOST:'0.0.0.0',GOTRUE_API_PORT:'9999',API_EXTERNAL_URL:`http://${auth}:9999`,
    GOTRUE_SITE_URL:'http://127.0.0.1',GOTRUE_JWT_SECRET:segredo,GOTRUE_JWT_EXP:'3600',
    GOTRUE_JWT_ADMIN_ROLES:'service_role',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_AUD:'authenticated',
    GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',GOTRUE_DISABLE_SIGNUP:'false'
-  })
+  }
+  subir(auth,imagemAuth,9999,envAuth)
   await aguardarHttp(porta(auth,9999)+'/health',auth)
   subir(rest,'postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf',3000,{
    PGRST_DB_URI:`postgres://${loginRest}:${senhaRest}@${container}:5432/${database}`,
@@ -84,7 +87,7 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
   subir(api,'nginx:1.28-alpine',80,{},['--mount',`type=bind,source=${config},target=/etc/nginx/conf.d/default.conf,readonly`])
   const gateway=porta(api,80)
   await aguardarHttp(gateway+'/auth/v1/health',api)
-  const contas={}
+  const contas={}, cenariosAuth=[]
   for(const perfil of ['administrador','operador']){
    const conta={email:`${perfil}-${sufixo}@example.com`,password:randomBytes(18).toString('hex')}
    const signup=await post(gateway+'/auth/v1/signup',conta)
@@ -111,6 +114,8 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
    // Renovacao e revogacao reais no GoTrue descartavel. A revogacao do refresh
    // nao implica invalidacao imediata do access token anteriormente emitido.
    if(somenteBackend){
+    cenariosAuth.push({perfil,conta,id,rpc:'crm_dashboard_snapshot',args:{},
+     validar:dados=>assert.equal(dados.perfil,perfil)})
     const renovar=refresh_token=>post(gateway+'/auth/v1/token?grant_type=refresh_token',{refresh_token})
     const renovada=await renovar(sessao.dados.refresh_token)
     assert.equal(renovada.status,200,'Refresh valido recusado')
@@ -167,9 +172,34 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
     if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
     if(finalidade==='criacao')await homologarReinicioCriacao({ambiente,psql})
     if(['inclusao','remocao'].includes(finalidade))await homologarParticipacaoOperacional({ambiente,psql,finalidade})
-    psql(`UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id='${worker}';`)
+    if(somenteBackend){
+     const workerCurto=randomUUID()
+     psql(`INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
+      VALUES('${workerCurto}','${sessaoOperacional}','${usuario}','${finalidade}',now()+interval '1 hour');`)
+     cenariosAuth.push({conta,id:usuario,worker:workerCurto,rpc:'verificar_worker_operacional',
+      args:{p_worker_id:workerCurto,p_bot_id:botOperacional,p_sessao_id:sessaoOperacional,p_finalidade:finalidade},
+      validar:dados=>assert.equal(dados,true)})
+    }
+    psql(`UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=coalesce(revogado_em,now()) WHERE worker_id='${worker}';`)
     assert.equal((await dedicado.rpc(nome,args)).error?.code,'42501')
    } finally { await encerrarClienteWorkerOperacional(cliente) }
+  }
+  if(somenteBackend){
+   const authCurto=base+'-auth-curto'
+   subir(authCurto,imagemAuth,9999,{...envAuth,API_EXTERNAL_URL:`http://${authCurto}:9999`,GOTRUE_JWT_EXP:'12'})
+   const origemAuth=porta(authCurto,9999)
+   await aguardarHttp(origemAuth+'/health',authCurto)
+   await verificarExpiracaoAuth({origemAuth,gateway,cenarios:cenariosAuth,post,controle:client,connectionString,
+    interromperAuth:async executar=>{
+     docker(['pause',authCurto])
+     try { await executar() } finally { docker(['unpause',authCurto]) }
+    },
+    sessaoGoTrueExiste:sid=>{
+     assert.match(sid,/^[0-9a-f-]{36}$/)
+     return docker(['exec',container,'psql','-U','postgres','-d',bancoAuth,'-XAtq','-v','ON_ERROR_STOP=1','-c',
+      `SELECT EXISTS(SELECT 1 FROM auth.sessions WHERE id='${sid}');`])==='t'
+    }
+   })
   }
   console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
 
