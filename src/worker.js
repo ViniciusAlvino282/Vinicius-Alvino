@@ -1,5 +1,5 @@
 
-import { randomUUID } from 'node:crypto'
+import { randomUUID, createHash } from 'node:crypto'
 import { criarJournalNotificacao } from './journalNotificacao.js'
 import { autenticarWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { mascarar, entre, dormir } from './util.js'
@@ -201,6 +201,18 @@ async function iniciarEnvio(n) {
   return data
 }
 
+async function persistirEvidenciaJournal(n, registro) {
+  const verificado = await journal.ler(registro.tentativaId, registro.fase)
+  if (!verificado || JSON.stringify(verificado) !== JSON.stringify(registro)) throw new Error('Journal divergente')
+  const id = await executarRpc('registrar_evidencia_journal_notificacao', {
+    p_tentativa_id:verificado.tentativaId,p_worker_id:workerId,p_lease_token:n.lease_token,
+    p_message_id:verificado.messageId,p_fase:verificado.fase,
+    p_digest:createHash('sha256').update(JSON.stringify(verificado)).digest('hex'),
+    p_observado_em:verificado.observadoEm
+  })
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw new Error('Evidencia nao persistida')
+}
+
 async function marcarEnviada(n, idExterno) {
   const data = await executarRpc('marcar_notificacao_enviada', {
     p_notificacao_id: n.notificacao_id,
@@ -265,6 +277,7 @@ async function processarNotificacao(n) {
     if (reserva.notificacaoId !== n.notificacao_id || reserva.workerId !== workerId ||
         reserva.sessaoId !== env.WORKER_SESSAO_ID) throw new Error('Reserva divergente')
     preparacao = await journal.gravar({...reserva, fase:'preparada', observadoEm:new Date().toISOString()})
+    await persistirEvidenciaJournal(n, preparacao)
   } catch {
     await registrarIndeterminada(n, 'Preparacao do journal indisponivel; transporte nao iniciado por este processo.')
     return
@@ -304,20 +317,21 @@ async function processarNotificacao(n) {
   }
 
   try {
-    await journal.gravar({...reserva, fase:'retorno_local', observadoEm:new Date().toISOString()})
+    const retorno = await journal.gravar({...reserva, fase:'retorno_local', observadoEm:new Date().toISOString()})
+    await persistirEvidenciaJournal(n, retorno)
     const marcada = await marcarEnviada(n, idExterno)
 
     if (!marcada) {
       await registrarIndeterminada(
         n,
-        'WhatsApp aceitou a mensagem, mas o banco nao confirmou a transicao para enviada.'
+        'Retorno local correlacionado, mas o banco nao confirmou a transicao para enviada.'
       )
       return
     }
   } catch {
     await registrarIndeterminada(
       n,
-      'Mensagem aceita pelo WhatsApp, mas houve erro ao atualizar o banco.'
+      'Retorno local registrado, mas houve erro ao persistir evidencias ou atualizar o banco.'
     )
     return
   }

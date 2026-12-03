@@ -68,6 +68,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
    assert.match(tentativa.referencia_transporte,/^[A-F0-9]{32}$/)
    assert.equal(req.headers['x-fixture-message-id'],tentativa.referencia_transporte)
    assert.equal((await journal.ler(tentativa.id,'preparada')).messageId,tentativa.referencia_transporte)
+   assert.equal(psql(`SELECT count(*) FROM magika_private.evidencias_notificacao WHERE tentativa_id='${tentativa.id}' AND fase='preparada'`),'1')
    psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${esperado}');`)
    if(respostaLocal){res.setHeader('content-type','application/json');res.end(JSON.stringify({key:{id:tentativa.referencia_transporte}}));return}
    // Interrompe depois da gravação do efeito e antes do retorno externo.
@@ -154,6 +155,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   assert.equal(retorno.retorno_local,'retorno_registrado')
   assert.equal(retorno.identificador_externo,retorno.referencia_transporte)
   assert.equal((await journal.ler(retorno.id,'retorno_local')).messageId,retorno.referencia_transporte)
+  assert.equal(psql(`SELECT count(*) FROM magika_private.evidencias_notificacao WHERE tentativa_id='${retorno.id}' AND classificacao='nao_conclusiva'`),'2')
   assert.equal(efeitos(),'2')
   console.log('OK notificacao: retorno local correlacionado persistido antes da confirmacao SQL')
  } finally {

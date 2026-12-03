@@ -61,6 +61,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   aplicar('database/admin/etapa15/candidata-tentativas-notificacao-pos-h1.sql')
   aplicar('database/admin/etapa15/candidata-reserva-notificacao-pos-h1.sql')
   aplicar('database/admin/etapa15/candidata-evidencias-notificacao-pos-h1.sql')
+  aplicar('database/admin/etapa15/candidata-registro-evidencias-notificacao-pos-h1.sql')
   psql(ler('database/tests/evidencias_notificacao_etapa15.sql'))
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
   await prepararBackendAppsmithH1({container,database,psql})

@@ -95,3 +95,6 @@ CI 4379385: 13 modos PostgreSQL e consolidacao aprovados; Node 298 aprovados, 1 
 
 ### C24–C26 — incremento interno (aguardando CI)
 Candidato 48 etapas: evidencias, investigacoes e decisoes privadas. RPCs de consulta, solicitacao e decisao inconclusiva. Nenhuma transicao conclusiva ou reenvio habilitado. Registro de evidencias pelo worker/journal e filtros globais ainda pendentes. Nao interpretar digest informado como prova externa. Teste SQL transacional com administrador, operador e identidade sem perfil; rollback da fixture. NO-GO.
+
+### C24/C23 — persistencia do journal (49 etapas)
+9f3d7ae: 5/5 workflows e 14/14 modos PG aprovados, incluindo investigacao. Novo incremento exige releitura HMAC local e persistencia de digest SHA256 do registro normalizado, antes do transporte e antes da confirmacao SQL. RPC confere identidade, sessao, lease, tentativa e referencia; fase unica e rejeicao de divergencia. Digest informado pelo worker nao prova autenticidade externa. Recuperacao de journal apos revogacao/lease expirado, ingestao administrativa, filtros globais e prova externa continuam pendentes. Aguardando CI; NO-GO.
