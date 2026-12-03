@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash,randomBytes } from 'node:crypto'
@@ -369,8 +370,8 @@ try {
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
     // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
     const {bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
-    const {gerarCandidatoPosH1}=await import('../admin/etapa15/gerar-candidato-pos-h1.mjs')
-    const pacote=gerarCandidatoPosH1()
+    const {gerarCandidatoAdministrativo}=await import('../admin/etapa15/gerar-candidato-administrativo-pos-h1.mjs')
+    const pacote=gerarCandidatoAdministrativo()
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
     assert.equal(pacote.sql.split(bloqueio).length,2)
     const guard="DO $$ BEGIN IF current_database() <> '"+database+"' OR current_user <> '"+admin+
@@ -402,7 +403,15 @@ try {
       has_schema_privilege('magika_integracao_api','integracao_privada','CREATE') AS privado`,[admin])
     assert.deepEqual(delegacao,{membro:false,publico:false,privado:false})
     assert.equal(executar("SELECT has_function_privilege('authenticated','magika_private.motivo_obsolescencia_notificacao(public.notificacoes)','EXECUTE');"),'f')
-    console.log('OK aplicacao integral pos-H1 de 44 etapas e rollback por administrador sem superusuario')
+    const ids=Array.from({length:3},()=>randomUUID())
+    await client.query('insert into auth.users(id) select unnest($1::uuid[])',[ids])
+    await client.query("insert into magika_private.usuarios_perfis(usuario_id,perfil,ativo) values($1,\'operador\',true),($2,\'administrador\',true),($3,\'operador\',true)",ids)
+    const condicional=spawnSync(process.execPath,['--test','test/concorrenciaAdministrativaEtapa14.test.js'],{
+      stdio:'inherit',timeout:35000,env:{...process.env,MAGIKA_CONCORRENCIA_DATABASE_URL:connectionString,
+      MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM',MAGIKA_FIXTURE_ADMIN_A:ids[0],MAGIKA_FIXTURE_ADMIN_B:ids[1],MAGIKA_FIXTURE_OPERADOR:ids[2]}})
+    if(condicional.error)throw condicional.error
+    assert.equal(condicional.status,0)
+    console.log('OK aplicacao integral de 45 etapas, concorrencia administrativa e rollback sem superusuario')
     console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)

@@ -56,3 +56,11 @@ As três referências de implantação permanecem idênticas. Os portões reais 
 Em Chromium real, os dois perfis passaram na matriz de 1366 px e 390 px para login, navegação na Central e notificações, recarga com sessão válida, logout confirmado e nova autenticação. Em celular, os cliques passaram pelo controle real do menu lateral. A restauração do estado de navegador salvo antes do logout voltou ao formulário de login, sem confirmação independente da rejeição do refresh token pelo GoTrue. O avanço do relógio da página não reproduziu a expiração no executor Appsmith, portanto expiração e revogação conclusiva continuam fora da evidência visual. Os cenários visuais de bots, prazos administrativos e erro ainda precisam de verificações específicas.
 
 A CI passou nos cinco workflows de 60ffdfc e 9d2ce41. PostgreSQL 47018751117 aprovou os 13 modos e a consolidação. PostgreSQL do checkpoint visual 47019008997 também passou.
+
+### Candidato administrativo de 45 etapas
+
+O gerador gerar-candidato-administrativo-pos-h1.mjs deriva do candidato de 44 etapas e mantém sua referência e seu bloqueio. A etapa final incorpora a revisão administrativa no mesmo COMMIT. SHA-256 do pacote 79d926d77cb90f44bfb2710920743825a7055e6602692f278850053c554c1254. SHA-256 da etapa 5e71eb5f7334540ee9f32e7d436c91d31cec863bace36552e91da2cdd0010cde.
+
+O ensaio integral, com guarda efêmera para login e banco isolados, confirmou aplicação não superusuária, rollback após falha injetada, e recusa sem alterar o alvo após troca concorrente de administrador em READ COMMITTED (42501) e REPEATABLE READ (40001). O teste executa sobre o manifesto composto.
+
+A reconciliação de notificações ainda exige uma origem de evidência que comprove envio ou não envio e o vincule à tentativa correta. A ausência de resposta e a expiração do lease continuam insuficientes. Nenhum caminho de reenvio foi liberado. Expiração efetiva e revogação visual continuam pendentes. Estado NO-GO.
