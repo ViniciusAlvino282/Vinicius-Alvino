@@ -1,0 +1,19 @@
+name: M08 - portoes suplementares isolados
+on:
+  push:
+    branches: [feature/homologacao-operacional-m08]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/portoesPreflightIndependentesM08.test.js test/drenagemSuplementarM08.test.js
