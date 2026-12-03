@@ -38,3 +38,17 @@ Para a janela real, continuam obrigatórios o preflight direto com identidade e 
 O executor do Appsmith local confirmou login, Central, restrições de administrador e operador, solicitação e recusa de reinício sintético, edição de bot e as 24 ações de configuração contra o backend incremental. GoTrue e PostgREST verificaram as quatro identidades dedicadas e recusaram chamadas após revogação; os quatro processos retomaram após falhas com transporte simulado. Recuperação visual de sessão e regressão em notebook e celular seguem pendentes.
 
 No commit cb1777aa34597f3601f490bab1a4d03859c1f254, a regressão Node aprovou 298 testes, com dois condicionais ignorados e zero falhas. As cinco execuções da CI passaram: referência operacional 47014849424, assinaturas 47014849743, Windows 47014849590, criação 47014849767 e PostgreSQL 47014849342.
+
+## Fechamento técnico pós-H1
+
+A composição em quatro conexões PostgreSQL descartáveis verificou a renovação anterior à reserva, o lease emitido durante a renovação não confirmada, a tentativa concorrente que não ganhou outro lease e as duas ordens do lock aluno/grupo. O ensaio usa gravações sintéticas do período de renovação e observa bloqueadores com pg_blocking_pids. A RPC de início recusa lease incorreto e revalida a vigência depois que a renovação confirma. Quando o marcador confirma primeiro, a expiração do lease preserva o resultado indeterminado.
+
+A reversão seletiva é gerada por node database/admin/etapa15/reverter-protecao-notificacoes-pos-h1.mjs. SHA-256 d471d3cda2123e923b06b053d8b71fe36c8aff8f46bf18ab8e50aee94184d192. A guarda aceita somente o clone descartável. O ensaio comparou definições, proprietários, ACL, dependências, RLS e todas as linhas de notificações após COMMIT. A reversão conserva cancelamentos e registros posteriores à aplicação. A retirada da proteção exige manter o notificador suspenso até avaliação específica. A janela entre o marcador e o transporte permanece.
+
+O simulador interrompeu o processo antes do transporte e após o efeito persistido com perda de resposta. Ambos os casos permaneceram indeterminados após reinício, sem repetição do envio. O journal sintético distingue os cenários. O fluxo de notificações ainda carece de uma transição dedicada de reconciliação conclusiva para registros indeterminados.
+
+A execução Node padrão aprovou 298 de 300 testes, sem falhas. Os dois condicionais ignorados nessa execução passaram separadamente com fixtures descartáveis. O teste administrativo exige a revisão versionada crm_atualizar_usuario_acesso_revalidacao.sql, aplicada apenas no clone. A definição H1 de referência, quando submetida ao condicional sem essa revisão, retornou 23505 em vez da recusa esperada 42501. A correção administrativa continua separada do pacote de 44 etapas.
+
+O ensaio visual reutiliza o Appsmith local e o Chromium instalado. Gere as contas pelo modo --integracao-appsmith-runtime, importe a cópia com validar_appsmith_runtime_etapa15.mjs e --somente-importacao, e execute validar_appsmith_navegador_pos_h1.mjs com origem loopback, ID da cópia, arquivo sintético, caminho do módulo Playwright e binário Chromium. As referências Git do frontend permanecem nos commits registrados acima.
+
+As três referências de implantação permanecem idênticas. Os portões reais da janela continuam pendentes. Estado NO-GO.

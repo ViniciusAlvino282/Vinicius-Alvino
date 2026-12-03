@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url'
 import { Client } from 'pg'
 import { validarComposicaoWorkers } from './composicao_workers_integracao.mjs'
 import { verificarConcorrenciaReivindicacoes, verificarRevogacaoEmFase, verificarConcorrenciaInicioCriacao } from './concorrencia_reivindicacoes_compostas_etapa15.mjs'
+import { verificarCorridaNotificacoes } from './concorrencia_notificacoes_pos_h1.mjs'
+import { gerarReversaoProtecaoNotificacoes } from '../admin/etapa15/reverter-protecao-notificacoes-pos-h1.mjs'
 import { verificarRestCentral } from './rest_central_operacoes_etapa15.mjs'
 
 export async function ensaiarComposicao({container,database,connectionString}) {
@@ -185,9 +187,31 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   console.log('OK legado: RPCs exercitadas e 27 registros sinteticos preservados apos COMMIT')
   await verificarRecuperacaoIntegral(null)
   console.log('OK legado: 27 registros e catalogo integral preservados em restauracao isolada')
+  const catalogoNotificacoes=()=>sql(banco,`
+   select jsonb_build_object(
+    'funcoes',(select jsonb_agg(to_jsonb(p)||jsonb_build_object('definicao',pg_get_functiondef(p.oid)) order by p.oid)
+      from pg_proc p where p.oid in ('public.iniciar_envio_notificacao(uuid,uuid,uuid)'::regprocedure,
+       'public.reivindicar_notificacoes(integer,uuid,integer)'::regprocedure,
+       'integracao_privada.reivindicar_notificacoes(integer,uuid,integer,uuid,uuid)'::regprocedure,
+       'magika_private.limite_worker_vinculado(uuid,text)'::regprocedure)),
+    'dependencias',(select jsonb_agg(to_jsonb(d) order by d.classid,d.objid,d.objsubid,d.refclassid,d.refobjid,d.refobjsubid,d.deptype)
+      from pg_depend d where d.objid in ('public.iniciar_envio_notificacao(uuid,uuid,uuid)'::regprocedure,
+      'integracao_privada.reivindicar_notificacoes(integer,uuid,integer,uuid,uuid)'::regprocedure) and d.classid='pg_proc'::regclass),
+    'rls',(select to_jsonb(c) from pg_class c where c.oid='public.notificacoes'::regclass),
+    'politicas',(select jsonb_agg(to_jsonb(p) order by p.oid) from pg_policy p where p.polrelid='public.notificacoes'::regclass))`)
+  const catalogoH1=catalogoNotificacoes()
   sql(banco,readFileSync(new URL('../admin/etapa15/candidata-protecao-notificacoes-pos-h1.sql',import.meta.url),'utf8'),true)
   sql(banco,readFileSync(new URL('./protecao_notificacoes_pos_h1.sql',import.meta.url),'utf8'),true)
   console.log('OK protecao pos-H1: aviso obsoleto, mensagem manual, renovacao apos reserva e repeticao')
+  await verificarCorridaNotificacoes(urlClone.href)
+  console.log('OK concorrencia pos-H1: renovacao, leases, lock observado e resultado indeterminado')
+  const registros=()=>sql(banco,"select jsonb_agg(to_jsonb(n) order by id) from public.notificacoes n")
+  const aposCommit=registros()
+  sql(banco,gerarReversaoProtecaoNotificacoes(),true)
+  assert.equal(catalogoNotificacoes(),catalogoH1)
+  assert.equal(registros(),aposCommit)
+  assert.equal(sql(banco,"select to_regprocedure('magika_private.motivo_obsolescencia_notificacao(public.notificacoes)') is null"),'t')
+  console.log('OK reversao seletiva: catalogo H1 e notificacoes apos COMMIT preservados')
   assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {

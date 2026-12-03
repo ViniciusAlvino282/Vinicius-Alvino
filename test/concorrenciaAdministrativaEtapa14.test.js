@@ -23,6 +23,7 @@ test('RPC administrativa recusa administrador rebaixado enquanto aguarda lock', 
     assert.ok(rows.some(r=>r.usuario_id===adminB && r.perfil==='administrador' && r.ativo))
     assert.ok(rows.some(r=>r.usuario_id===alvo && r.perfil==='operador' && r.ativo))
     await a.query('begin isolation level read committed')
+    await a.query('select pg_advisory_xact_lock(991027011)')
     await a.query("UPDATE magika_private.usuarios_perfis SET perfil='operador' WHERE usuario_id=$1",[adminB])
     await a.query("UPDATE magika_private.usuarios_perfis SET perfil='administrador' WHERE usuario_id=$1",[adminA])
     await b.query('begin isolation level read committed')

@@ -5,7 +5,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-const [repo,arquivoBackend]=process.argv.slice(2)
+const [repo,arquivoBackend,modo]=process.argv.slice(2)
+assert.ok(modo===undefined||modo==='--somente-importacao')
 assert.ok(repo && arquivoBackend,'Informe checkout Appsmith H1 e arquivo das contas sintéticas')
 const git=spawnSync('git',['-C',repo,'branch','--show-current'],{encoding:'utf8',timeout:5000})
 assert.equal(git.status,0)
@@ -109,6 +110,10 @@ const id=(await importado.json()).data.application.id
 assert.match(id,/^[a-f0-9]{24}$/)
 const publicado=await pedir('/api/v1/applications/publish/'+id,{method:'POST'})
 assert.equal(publicado.status,200,'Falha ao publicar a cópia descartável no runtime local')
+if(modo==='--somente-importacao'){
+ console.log(id)
+ process.exit(0)
+}
 
 const r=await pedir('/api/v1/actions?applicationId='+id)
 assert.equal(r.status,200)

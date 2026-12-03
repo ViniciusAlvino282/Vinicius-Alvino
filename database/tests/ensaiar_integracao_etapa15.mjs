@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { migrations,sqlAtomico } from './ensaiar_candidato_workers_etapa15.mjs'
@@ -23,6 +24,19 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   psql(ler('database/tests/autorizacao_integracao_catalogo_etapa15.sql'))
   psql(ler('database/tests/rpc_administrativas_negativas_etapa15.sql'))
   psql(ler('database/tests/validar_sessoes_revogadas_etapa15.sql'))
+  // Revisao independente ja versionada. A referencia H1 permanece intacta.
+  psql(ler('database/revisoes/crm_atualizar_usuario_acesso_revalidacao.sql'))
+  const ids=Array.from({length:3},()=>randomUUID())
+  await client.query('insert into auth.users(id) select unnest($1::uuid[])',[ids])
+  await client.query(`insert into magika_private.usuarios_perfis(usuario_id,perfil,ativo)
+   values($1,'operador',true),($2,'administrador',true),($3,'operador',true)`,ids)
+  const condicional=spawnSync(process.execPath,['--test','test/concorrenciaAdministrativaEtapa14.test.js'],{
+   stdio:'inherit',timeout:35000,
+   env:{...process.env,MAGIKA_CONCORRENCIA_DATABASE_URL:connectionString,MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM',
+    MAGIKA_FIXTURE_ADMIN_A:ids[0],MAGIKA_FIXTURE_ADMIN_B:ids[1],MAGIKA_FIXTURE_OPERADOR:ids[2]}
+  })
+  if(condicional.error)throw condicional.error
+  assert.equal(condicional.status,0,'Regressao condicional administrativa falhou')
   return
  }
  if(modo==='integracao-revogacao'){

@@ -16,6 +16,7 @@ const moduloFixture = 'data:text/javascript,'+encodeURIComponent(`
      return [{exists:true,jid:numero+'@s.whatsapp.net'}]
     },
     async sendMessage() {
+     if(process.env.FIXTURE_PARAR_ANTES_ENVIO==='SIM') await new Promise(()=>{})
      const {origin,hostname} = new URL(process.env.FIXTURE_TRANSPORTE_URL)
      if(hostname!=='127.0.0.1') throw new Error('Somente loopback')
      const r=await fetch(origin,{method:'POST'})
@@ -41,8 +42,8 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
    INSERT INTO public.alunos(id,nome,telefone) VALUES('${aluno}','Aluno H1 envio','+5581999900169');
    INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem)
      VALUES('${notificacao}','${aluno}','mensagem_manual','whatsapp','pendente','${notificacao}','Fixture H1');`)
- const estado=()=>psql(`SELECT status||':'||tentativas||':'||(envio_iniciado_em IS NOT NULL)::text
-   FROM public.notificacoes WHERE id='${notificacao}';`)
+ const estado=(id=notificacao)=>psql(`SELECT status||':'||tentativas||':'||(envio_iniciado_em IS NOT NULL)::text
+   FROM public.notificacoes WHERE id='${id}';`)
  const efeitos=()=>psql('SELECT count(*) FROM magika_private.fixture_envios_h1;')
  let filho
  let persistir = true
@@ -63,12 +64,13 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
  })
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
- const iniciar=temporaria=>{
+ const iniciar=(temporaria,pararAntesEnvio=false)=>{
   filho=spawn(process.execPath,['--import',isolador,worker],{
    stdio:['ignore','pipe','pipe'],
    env:{SystemRoot:process.env.SystemRoot,...ambiente,WORKER_MODE:'PRODUCAO',
     WORKER_CONFIRMA_PRODUCAO:'SIM',WORKER_LIMIT:'1',WORKER_INTERVALO_SEG:'5',
     FIXTURE_RESOLUCAO_FALHA:temporaria?'SIM':'NAO',
+    FIXTURE_PARAR_ANTES_ENVIO:pararAntesEnvio?'SIM':'NAO',
     FIXTURE_TRANSPORTE_URL:'http://127.0.0.1:'+server.address().port}
   })
   filho.stdout.resume()
@@ -77,13 +79,13 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   const timeout=setTimeout(()=>processo.kill('SIGKILL'),10000)
   return once(processo,'close').finally(()=>clearTimeout(timeout))
  }
- const aguardarEstado=async esperado=>{
+ const aguardarEstado=async (esperado,id)=>{
   for(let i=0;i<50;i++){
-   if(estado()===esperado)return
+   if(estado(id)===esperado)return
    if(falhaTransporte)throw falhaTransporte
    await esperar(100)
   }
-  assert.equal(estado(),esperado)
+  assert.equal(estado(id),esperado)
  }
  try {
   let fim=iniciar(true)
@@ -109,6 +111,21 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   if(falhaTransporte)throw falhaTransporte
   assert.equal(efeitos(),'1')
   console.log('OK processo operacional de notificacao: falha temporaria, reinicio apos efeito e nenhuma duplicidade')
+  const antesEnvio=randomUUID()
+  psql(`INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem)
+    VALUES('${antesEnvio}','${aluno}','mensagem_manual','whatsapp','pendente','${antesEnvio}','Fixture H1 antes do transporte');`)
+  fim=iniciar(false,true)
+  await aguardarEstado('processando:1:true',antesEnvio)
+  filho.kill('SIGKILL')
+  await fim
+  psql(`UPDATE public.notificacoes SET lease_expires_at=now()-interval '1 second' WHERE id='${antesEnvio}';`)
+  fim=iniciar(false)
+  await aguardarEstado('resultado_indeterminado:1:true',antesEnvio)
+  filho.kill('SIGINT')
+  await fim
+  if(falhaTransporte)throw falhaTransporte
+  assert.equal(efeitos(),'1')
+  console.log('OK notificacao: queda apos COMMIT e antes do transporte preservou indeterminacao sem reenvio')
  } finally {
   if(filho && filho.exitCode===null && filho.signalCode===null) {
    const fim=once(filho,'close')

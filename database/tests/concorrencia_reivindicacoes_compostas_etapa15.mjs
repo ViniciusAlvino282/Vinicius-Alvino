@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as esperar } from 'node:timers/promises'
 import { Client } from 'pg'
 
-function conectarAoClone(connectionString) {
+export function conectarAoClone(connectionString) {
  const url=new URL(connectionString)
  assert.equal(url.hostname,'127.0.0.1')
  assert.match(url.pathname,/^\/magika_adaptador_[a-f0-9]{8}$/)
@@ -11,12 +11,12 @@ function conectarAoClone(connectionString) {
  return ()=>new Client({connectionString,connectionTimeoutMillis:3000,statement_timeout:6000})
 }
 
-async function definirPapel(client,papel,usuario) {
+export async function definirPapel(client,papel,usuario) {
  await client.query('begin; set local role '+papel)
  await client.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:usuario,role:papel})])
 }
 
-async function aguardarBloqueio(controle,bloqueador,bloqueado) {
+export async function aguardarBloqueio(controle,bloqueador,bloqueado) {
  for(let tentativa=0;tentativa<40;tentativa++) {
   const {rows:[r]}=await controle.query('select $1::int=any(pg_blocking_pids($2)) as bloqueada',[bloqueador,bloqueado])
   if(r.bloqueada)return
