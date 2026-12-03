@@ -14,6 +14,23 @@ const editor=JSON.parse(readFileSync(process.env.MAGIKA_H1_EDITOR_FIXTURE??join(
 assert.match(editor.email,/^editor-[a-f0-9]+@example\.com$/)
 const {chromium}=createRequire(import.meta.url)(playwright)
 const browser=await chromium.launch({headless:true,executablePath:chrome})
+const falhasTema=[]
+const prepararPreferencia=async conta=>{
+ const post=(path,body,headers={})=>fetch(fixture.host+path,{
+  method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
+  headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)
+ })
+ const login=await post('/auth/v1/token?grant_type=password',conta)
+ assert.equal(login.status,200,'Autenticacao da fixture de preferencias')
+ const {access_token}=await login.json()
+ const headers={Authorization:'Bearer '+access_token}
+ const rpc='/rest/v1/rpc/crm_'
+ const gravar=await post(rpc+'salvar_preferencias_pessoais',{p_tema:'claro',p_tamanho_fonte:'normal'},headers)
+ assert.equal(gravar.status,200,'Preparacao das preferencias sinteticas')
+ const consultar=await post(rpc+'consultar_preferencias_pessoais',{},headers)
+ assert.equal(consultar.status,200)
+ assert.equal((await consultar.json()).tema,'claro')
+}
 const novoContexto=async opcoes=>{
  const contexto=await browser.newContext({...opcoes,serviceWorkers:'block'})
  await contexto.route('**/*',async rota=>{
@@ -54,6 +71,7 @@ try {
    const conta=fixture.contas[perfil]
    assert.match(conta.email,new RegExp('^'+perfil+'-[a-f0-9]+@example\\.com$'))
    assert.match(conta.password,/^[a-f0-9]{36}$/)
+   if(mobile)await prepararPreferencia(conta)
    const dimensoes={width:largura,height:844}
    const sessao=await novoContexto({storageState,viewport:dimensoes,screen:dimensoes,isMobile:mobile,hasTouch:mobile})
    try {
@@ -84,14 +102,21 @@ try {
     const tema=widget.locator('body')
     const escuro=await tema.evaluate(el=>el.classList.contains('dark'))
     if(mobile){
-     await abrir('settings')
-     await abrir('settings-security')
-     const preferencias=widget.locator('#cfgPrefTema')
-     const salvarTema=widget.locator('[data-config-security="prefs"]')
-     for(const escuroEsperado of [!escuro,escuro]){
-      await preferencias.selectOption(escuroEsperado?'escuro':'claro',{timeout:8000})
-      await salvarTema.click({timeout:8000})
-      await widget.locator('body.dark').waitFor({state:escuroEsperado?'visible':'hidden',timeout:8000})
+     try {
+      await abrir('settings')
+      const menuSettings=widget.locator('#sidebar [data-page="settings"]')
+      if(await menuSettings.getAttribute('aria-expanded')==='false')await abrir('settings')
+      await abrir('settings-security')
+      const preferencias=widget.locator('#cfgPrefTema')
+      const salvarTema=widget.locator('[data-config-security="prefs"]')
+      for(const escuroEsperado of [!escuro,escuro]){
+       await preferencias.selectOption(escuroEsperado?'escuro':'claro',{timeout:8000})
+       await salvarTema.click({timeout:8000})
+       await widget.locator('body.dark').waitFor({state:escuroEsperado?'visible':'hidden',timeout:8000})
+      }
+      console.log('OK Appsmith '+largura+' '+perfil+': alternancia do tema pelas preferencias')
+     } catch(erro){
+      falhasTema.push(perfil+': '+erro.message.split('\n')[0])
      }
     } else {
      await widget.locator('#themeBtn').click({timeout:8000})
@@ -115,7 +140,7 @@ try {
     await widget.locator('#courseBackBreadcrumb').click()
     await widget.locator('#courseRefresh').click()
     await widget.getByRole('button',{name:nomeCurso+' editado',exact:true}).waitFor({timeout:10000})
-    console.log('OK Appsmith '+largura+' '+perfil+': tema, formulario de curso e releitura na tabela')
+    console.log('OK Appsmith '+largura+' '+perfil+': formulario de curso e releitura na tabela')
     await abrir('operations')
     const fila=widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/})
     await fila.waitFor({timeout:8000})
@@ -161,4 +186,5 @@ try {
    } finally {await sessao.close()}
   }
  }
+ assert.deepEqual(falhasTema,[],'Tema mobile nao validado')
 } finally {await browser.close()}
