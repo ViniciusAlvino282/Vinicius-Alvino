@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomBytes, createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { recursosPostgresDescartavel } from './recursos_postgres_descartavel.mjs'
 
 // Somente clusters descartaveis. Sem portas publicadas, sem senhas exportadas.
 // O dump sintetico trafega em memoria binaria, nunca por stdout dos logs.
@@ -36,10 +37,9 @@ export function verificarRestauracaoIndependente({container,database,arquivo,sna
  // Conceder primeiro memberships que permitem delegacao; repetir ate resolver dependencias.
  const grant=m=>'GRANT '+nome(m.papel)+' TO '+nome(m.membro)+' WITH ADMIN '+m.admin_option+', INHERIT '+m.inherit_option+', SET '+m.set_option+' GRANTED BY '+nome(m.origem)+';'
  const origemRoles=hash(JSON.stringify(roles)),origemMembros=hash(JSON.stringify(membros))
- let iniciado=false
+ const recursos=recursosPostgresDescartavel(docker,destino)
  try {
-  docker(['run','--detach','--rm','--network','none','--name',destino,'-e','POSTGRES_HOST_AUTH_METHOD=trust','postgres:17'])
-  iniciado=true
+  recursos.iniciar(['--network','none'])
   for(let i=0;;i++){
    try{docker(['exec',destino,'pg_isready','-h','127.0.0.1','-U','postgres']);break}
    catch(e){if(i===60)throw e;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,250)}
@@ -74,6 +74,6 @@ export function verificarRestauracaoIndependente({container,database,arquivo,sna
   assert.ok(apos.every((v,i)=>v===antes[i]),'Teste funcional alterou historico restaurado')
   reconciliar(input=>sql(destino,database,input))
  } finally {
-  if(iniciado)docker(['rm','-f',destino])
+  recursos.limpar()
  }
 }
