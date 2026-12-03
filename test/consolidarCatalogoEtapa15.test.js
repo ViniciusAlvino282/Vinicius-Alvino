@@ -34,11 +34,45 @@ function preparar(t) {
   }
 }
 
-test('aprova os 14 modos da primeira tentativa', async t => {
+const modosObrigatorios = [
+  'preflight-workers-base',
+  'ensaiar-acl-base',
+  'ensaiar-workers-candidato',
+  'concorrencia-renovacao',
+  'concorrencia-compensacao',
+  'concorrencia-correlacao',
+  'ensaiar-reversao-candidata',
+  'integracao-identidade',
+  'integracao-revogacao',
+  'integracao-contratos',
+  'integracao-composicao',
+  'ensaiar-administrador-restrito',
+  'ensaiar-pacote-crm',
+  'integracao-appsmith-runtime',
+  'ensaiar-candidato-operacoes-administrativas',
+  'integracao-operacoes-administrativas'
+]
+
+test('exige os 16 modos obrigatorios, sem omissao ou duplicidade', () => {
+  assert.equal(new Set(modosCatalogo).size, modosCatalogo.length)
+  assert.deepEqual([...modosCatalogo].sort(), [...modosObrigatorios].sort())
+})
+
+test('aprova todos os modos obrigatorios da primeira tentativa', async t => {
   const resultado = await preparar(t).executar()
   assert.equal(resultado.aprovado, true)
-  assert.equal(resultado.resultados.length, 14)
+  assert.deepEqual(resultado.resultados.map(r => r.modo).sort(), [...modosObrigatorios].sort())
+  assert.ok(resultado.resultados.every(r => r.commit === sha && r.tentativa === 1 && r.exit_code === 0 && r.conclusao_job === 'success'))
 })
+
+for (const modo of ['ensaiar-candidato-operacoes-administrativas', 'integracao-operacoes-administrativas']) {
+  test(`recusa ausencia de evidencia administrativa: ${modo}`, async t => {
+    const { executar } = preparar(t)
+    const resultado = await executar([consolidar, job(modo)])
+    assert.equal(resultado.aprovado, false)
+    assert.equal(resultado.resultados.find(r => r.modo === modo).exit_code, null)
+  })
+}
 
 test('usa o job mais recente na reexecucao seletiva e preserva os modos que nao rodaram', async t => {
   const { gravar, executar } = preparar(t)
