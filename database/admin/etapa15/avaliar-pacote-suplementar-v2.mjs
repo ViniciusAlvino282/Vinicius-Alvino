@@ -58,7 +58,7 @@ export function avaliarPacoteSuplementar(args={}){
   const base=avaliarPortoes({...args,now})
   const bloqueios=[...base.bloqueios]
   if(!c||!p||!Number.isSafeInteger(now))return {autorizado:false,resultado:'BLOQUEADO',bloqueios:['contexto_invalido']}
-  const w=registroJanelas?.[c.janela]
+  const w=Object.hasOwn(registroJanelas??{},c.janela)?registroJanelas[c.janela]:null
   const inicio=Date.parse(w?.inicio),fim=Date.parse(w?.fim),snap=Date.parse(coleta?.instante)
   if(!w||w.estado!=='ABERTA'||w.destino!==c.destino||w.backend!==c.backend||w.frontend!==c.frontend||w.candidato!==c.candidato||!Number.isFinite(inicio)||!Number.isFinite(fim)||inicio>now||fim<=now||!Number.isFinite(snap)||snap<inicio||snap>=fim)bloqueios.push('janela_nao_vigente')
   const fingerprints=new Set(),pessoas=new Set()
@@ -71,10 +71,11 @@ export function avaliarPacoteSuplementar(args={}){
   for(const e of lista){
    const t=Date.parse(e.emitidaEm),exp=Date.parse(e.expiraEm)
    if(!artifactOk(artefatos,e.artefato))bloqueios.push('artefato_invalido')
-   if(!Number.isFinite(t)||t<inicio||!Number.isFinite(exp)||exp>fim)bloqueios.push('evidencia_fora_janela')
+   if(!Number.isFinite(t)||t<inicio||t<snap||!Number.isFinite(exp)||exp>fim)bloqueios.push('evidencia_fora_janela')
    const executor=p.executores?.[e.tipo+':'+e.sujeito]
    if(!independent(p,executor,e.revisor))bloqueios.push('segregacao_revisor')
   }
+  if(Array.isArray(triagem)&&triagem.some(r=>Date.parse(r?.instante)<snap||Date.parse(r?.instante)<inicio||Date.parse(r?.instante)>=fim))bloqueios.push('triagem_fora_janela')
   const t=validarTriagem({registros:triagem,contexto:c,politica:p,artefatos,checkpoint:checkpointTriagem,now})
   bloqueios.push(...t.erros)
   // Triagem is evidence, never a mechanism to zero collector counts.
