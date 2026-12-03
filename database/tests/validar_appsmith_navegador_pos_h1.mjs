@@ -117,8 +117,9 @@ try {
       await menuFechado()
      }else await destino.click({timeout:5000})
     }
-    const captura=async nome=>{
+    const captura=async(nome,alvo)=>{
      if(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS){
+      if(alvo)await widget.locator(alvo).first().scrollIntoViewIfNeeded({timeout:5000})
       await pagina.screenshot({path:join(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS,`${nome}-${largura}-${perfil}.png`)})
      }
     }
@@ -176,6 +177,13 @@ try {
     await confirmarTema(false)
     await alternarTema()
     await confirmarTema(true)
+    if(mobile)await abrirMenu()
+    await contraste('#sidebar [data-page="students"]')
+    if(mobile){
+     await captura('menu-escuro','#sidebarClose')
+     await widget.locator('#sidebarClose').tap({timeout:5000})
+     await menuFechado()
+    }
     await abrir('settings-security')
     await widget.getByRole('heading',{name:'Sessões e segurança',exact:true}).waitFor({timeout:8000})
     const preferencias=widget.locator('#cfgPrefTema')
@@ -184,7 +192,8 @@ try {
     await contraste('#themeBtn')
     await contraste('#cfgPrefTema')
     assert.equal(await preferencias.inputValue(),'escuro')
-    await captura('preferencias-escuro')
+    if(!mobile)await widget.locator('#sidebar [data-settings-index]').waitFor({state:'hidden',timeout:5000})
+    await captura('preferencias-escuro','#cfgPrefTema')
     await preferencias.selectOption('claro',{timeout:8000})
     await widget.locator('[data-config-security="prefs"]').click({timeout:8000})
     await confirmarTema(false)
@@ -197,7 +206,7 @@ try {
     const nome=widget.locator('#courseForm input[name="nome"]')
     await semTransbordamento()
     await contraste('#courseSave')
-    await captura('curso-escuro')
+    await captura('curso-escuro','#courseForm input[name="nome"]')
     await nome.fill(nomeCurso)
     await widget.locator('#courseSave').click()
     await widget.getByRole('heading',{name:nomeCurso,exact:true}).waitFor({timeout:12000})
@@ -220,20 +229,18 @@ try {
     await semTransbordamento()
     await contraste('.table-scroll th')
     await contraste('.table-scroll td')
-    await captura('central-escuro')
+    await captura('central-escuro','#content h1')
     await abrir('notifications')
     await widget.getByRole('heading',{name:/Notifica..es/}).first().waitFor({timeout:8000})
-    {
-     await abrir('settings')
-     await widget.locator('#content [data-go="settings-notifications"]').click({timeout:8000})
-     await widget.getByRole('heading',{name:/Notifica..es e prazos/}).waitFor({timeout:8000})
-     await abrir('settings')
-     await widget.locator('#content [data-go="settings-bots"]').click({timeout:8000})
-     await widget.getByRole('heading',{name:'Bots WhatsApp',exact:true}).waitFor({timeout:8000})
-     const cadastro=widget.getByRole('button',{name:'Cadastrar bot inativo',exact:true})
-     await cadastro.waitFor({state:perfil==='administrador'?'visible':'hidden',timeout:8000})
-     console.log('OK Appsmith '+largura+' '+perfil+': prazos, bots e restricao de cadastro')
-    }
+    await abrir('settings')
+    await widget.locator('#content [data-go="settings-notifications"]').click({timeout:8000})
+    await widget.getByRole('heading',{name:/Notifica..es e prazos/}).waitFor({timeout:8000})
+    await abrir('settings')
+    await widget.locator('#content [data-go="settings-bots"]').click({timeout:8000})
+    await widget.getByRole('heading',{name:'Bots WhatsApp',exact:true}).waitFor({timeout:8000})
+    const cadastro=widget.getByRole('button',{name:'Cadastrar bot inativo',exact:true})
+    await cadastro.waitFor({state:perfil==='administrador'?'visible':'hidden',timeout:8000})
+    console.log('OK Appsmith '+largura+' '+perfil+': prazos, bots e restricao de cadastro')
     await pagina.reload()
     widget=await obterWidget(pagina)
     await confirmarTema(true)
