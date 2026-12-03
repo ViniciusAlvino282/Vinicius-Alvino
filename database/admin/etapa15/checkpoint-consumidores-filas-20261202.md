@@ -92,3 +92,6 @@ Reserva SQL exclusiva na transacao do marcador; retorno nulo em repeticao. UUID 
 
 ### C22/C23 — cobertura operacional adicional
 CI 4379385: 13 modos PostgreSQL e consolidacao aprovados; Node 298 aprovados, 1 falha, 5 ignorados. Correcao 2df1322: fixture CLI recebeu configuracao obrigatoria do journal e quatro negativas; Node 303 aprovados, zero falhas, 5 condicionais ignorados (47027159099); Windows e assinaturas aprovados. O workflow PostgreSQL anterior nao exercitava integracao-appsmith-runtime. Acrescentado modo backend descartavel sem Appsmith externo, incluindo GoTrue/PostgREST, transporte isolado e retorno local correlacionado. Aguardando CI. Nao comprova navegador nem efeito real WhatsApp. NO-GO.
+
+### C24–C26 — incremento interno (aguardando CI)
+Candidato 48 etapas: evidencias, investigacoes e decisoes privadas. RPCs de consulta, solicitacao e decisao inconclusiva. Nenhuma transicao conclusiva ou reenvio habilitado. Registro de evidencias pelo worker/journal e filtros globais ainda pendentes. Nao interpretar digest informado como prova externa. Teste SQL transacional com administrador, operador e identidade sem perfil; rollback da fixture. NO-GO.

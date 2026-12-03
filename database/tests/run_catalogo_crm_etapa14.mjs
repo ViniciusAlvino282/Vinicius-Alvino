@@ -370,9 +370,9 @@ try {
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
     // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
     const {bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
-    const {gerarCandidatoReservaNotificacao}=await import('../admin/etapa15/gerar-candidato-reserva-notificacao.mjs')
-    const pacote=gerarCandidatoReservaNotificacao()
-    assert.equal(pacote.manifesto.etapas.length,47)
+    const {gerarCandidatoEvidenciasNotificacao}=await import('../admin/etapa15/gerar-candidato-evidencias-notificacao.mjs')
+    const pacote=gerarCandidatoEvidenciasNotificacao()
+    assert.equal(pacote.manifesto.etapas.length,48)
     console.log('SHA-256 candidato bloqueado: '+pacote.manifesto.sha256)
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
     assert.equal(pacote.sql.split(bloqueio).length,2)
@@ -437,7 +437,7 @@ try {
       MAGIKA_CONCORRENCIA_DESCARTAVEL:'SIM',MAGIKA_FIXTURE_ADMIN_A:ids[0],MAGIKA_FIXTURE_ADMIN_B:ids[1],MAGIKA_FIXTURE_OPERADOR:ids[2]}})
     if(condicional.error)throw condicional.error
     assert.equal(condicional.status,0)
-    console.log('OK aplicacao integral de 47 etapas, concorrencia administrativa e rollback sem superusuario')
+    console.log('OK aplicacao integral de 48 etapas, concorrencia administrativa e rollback sem superusuario')
     console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
