@@ -34,7 +34,8 @@ export function verificarBackupHistorico({container,database}) {
   // A origem nao recebe fixtures persistentes. Clonar antes de popular.
   exec(['createdb','-U','postgres','-T','template0',clone])
   criado=true
-  exec(['pg_dump','-U','postgres','-Fc','-f',arquivo,database])
+  exec(['sh','-c','umask 077; exec pg_dump "$@"','sh','-U','postgres','-Fc','-f',arquivo,database])
+  assert.equal(exec(['stat','-c','%a',arquivo]).trim(),'600','Dump com permissoes inadequadas')
   exec(['pg_restore','-U','postgres','--exit-on-error','-d',clone,arquivo])
   // A concorrencia anterior ja persistiu investigacao, decisao e conflito.
   // A fixture de consultas pressupoe fila vazia; nao executar sobre esse estado.
@@ -51,7 +52,8 @@ export function verificarBackupHistorico({container,database}) {
   assert.deepEqual(snapshot(clone),antes,'Bloqueio alterou historicos, reservas ou chaves')
   assert.equal(dumpSchema(clone),schemaAntes,'Bloqueio alterou contratos ou permissoes')
   console.log('OK C4: reversao pos-COMMIT bloqueada com historicos e catalogo preservados')
-  exec(['pg_dump','-U','postgres','-Fc','-f',arquivo,clone])
+  exec(['sh','-c','umask 077; exec pg_dump "$@"','sh','-U','postgres','-Fc','-f',arquivo,clone])
+  assert.equal(exec(['stat','-c','%a',arquivo]).trim(),'600','Dump com permissoes inadequadas')
   const retorno=recuperacao.simularEfeito()
   const restaurado=clone+'_r'
   let criadoR=false
@@ -70,6 +72,10 @@ export function verificarBackupHistorico({container,database}) {
   }
  } finally {
   try { if(criado) exec(['dropdb','-U','postgres','--force',clone]) }
-  finally { exec(['rm','-f',arquivo]) }
+  finally {
+   exec(['rm','-f',arquivo])
+   exec(['test','!','-e',arquivo])
+   console.log('OK descarte LAB dump sintetico; permissoes 600 verificadas quando criado')
+  }
  }
 }
