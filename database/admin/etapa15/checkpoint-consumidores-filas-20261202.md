@@ -173,3 +173,12 @@ O backend descartável passou com a cobertura B1 e B2 em 84,72 s. Evidências em
 Baileys 6.7.24 foi conferido no lockfile e em `node_modules`. O adaptador fixa `getMessage` sem conteúdo para impedir que recibos `retry` obtenham uma mensagem para retransmitir. Os testes simulados exercitaram timeout, desconexão após a chamada, retorno divergente, reconexão e eventos de status e recibo tardios ou duplicados. As tentativas incertas permaneceram em quarentena e o processo reconectado executou somente uma nova tentativa elegível. A rodada Node direcionada aprovou 11 testes, com zero falhas.
 
 A matriz de evidências de C21–C34 e o procedimento para a próxima janela estão no [contrato de transporte](contrato-transporte-notificacao.md). Próxima ação concreta: observar, em janela externa controlada, a correlação do sinal de servidor, entrega e leitura com evidência independente no destinatário. O ensaio externo segue pendente. **NO-GO**.
+
+### Blocos C2–C5 — restauração e reversão
+
+- C2. A CI `47117750442` perdeu `integracao-composicao` por `EIDLETIMEOUT` no registro npm, antes do ensaio SQL. A reprodução local aprovou o modo e o backend. A restauração independente comparou papéis, memberships, catálogo e oito tabelas, além de validar duas vigências restauradas, RLS e negativas com sessões próprias.
+- C3. O clone restaurado continha a reserva anterior ao efeito externo simulado. O journal recuperou as duas fases com a referência original. O replay foi idempotente, a decisão ficou inconclusiva e a retomada reivindicou somente itens elegíveis. Se o backup anteceder a reserva ou faltar correlação, mantenha os consumidores suspensos e bloqueie a substituição automática até tratamento da divergência.
+- C4. A falha injetada reverteu as 53 etapas em transação. Após COMMIT, o artefato de reversão devolveu `55000`, preservando históricos, reservas, evidências, investigações, decisões, chaves, contratos e permissões. Os ensaios de reversões específicas preexistentes passaram.
+- C5. Os 53 hashes de entrada e os artefatos gerados foram conferidos. SHA-256 do SQL de aplicação bloqueado `46794e1cfbd3d5fe7db3b186b40b548a7797bc55adffdcdf0621ab75d1ed51d1`. Evidências locais em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-105951-e1539773` e `C:\Projetos\Magika-CRM\logs\catalogo-c5-20261203-112300`.
+
+Próxima ação de homologação neste checkpoint. Executar a rodada integral D no candidato consolidado e registrar o parecer interno com o SHA e a CI correspondentes. A janela externa segue pendente. **NO-GO**.

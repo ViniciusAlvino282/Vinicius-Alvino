@@ -14,6 +14,14 @@ O lockfile e o pacote instalado registram Baileys 6.7.24. Em `lib/Socket/message
 
 O adaptador descarta eventos de conexão do socket substituído. Eventos de status e recibos ficam fora da máquina de estados da fila. O callback `getMessage` não devolve conteúdo ao caminho de retransmissão da biblioteca quando ela recebe `retry`. O worker preserva a quarentena, inclusive depois de recuperar o journal.
 
+## Matriz C21–C34 — complemento de recuperação
+
+| Área | Evidência no candidato de 53 etapas | Limite |
+|---|---|---|
+| Reserva, correlação, recuperação e quarentena | C2 restaurou papéis, catálogo e dados em cluster independente. C3 recuperou o journal do efeito simulado com a mesma tentativa, sessão e referência. A retomada rejeitou o item incerto e reivindicou item elegível. | Backup anterior à reserva ou correlação indisponível exige manter consumidores suspensos e bloquear a substituição automática. |
+| Consultas, evidências e investigação | C2 validou uso de duas vigências, permissões negativas e replay. C3 registrou ambas as fases, preservou a quarentena e registrou decisão inconclusiva. C4 preservou o histórico. | A prova de transporte externo segue pendente. |
+| Limites e concorrência operacional | C4 verificou rollback transacional e bloqueio pós-COMMIT com dados, contratos e permissões preservados. C5 conferiu os hashes do candidato bloqueado. | Reversão destrutiva e implantação permanecem bloqueadas. |
+
 ## Ensaio externo controlado para uma janela futura
 
 1. Separe duas contas de teste consentidas e um destinatário direto. Para o caso de grupo, use somente participantes de teste. Use uma sessão exclusiva, conteúdo sintético e um banco descartável, sem vínculo com o CRM publicado.
