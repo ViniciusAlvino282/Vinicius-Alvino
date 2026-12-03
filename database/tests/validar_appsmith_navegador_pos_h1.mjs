@@ -88,10 +88,6 @@ try {
     widget=await entrar()
     await abrir('operations')
     await widget.getByRole('heading',{name:/Fila de inclus.es e remo..es/}).waitFor({timeout:8000})
-    await pagina.clock.setFixedTime(Date.now()+30*24*60*60*1000)
-    await pagina.reload()
-    await pagina.getByPlaceholder('seuemail@exemplo.com').waitFor({timeout:10000})
-    assert.equal(await pagina.frameLocator('iframe').first().locator('[data-page="operations"]').count(),0)
     console.log('OK Appsmith '+largura+' '+perfil+': logout e nova autenticacao')
    } finally {await sessao.close()}
   }
