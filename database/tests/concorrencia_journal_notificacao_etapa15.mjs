@@ -41,7 +41,7 @@ export async function verificarConcorrenciaJournal(controle, connectionString) {
     await controle.query("insert into public.sessoes_bot(id,bot_id,estado,conectado_em) values($1,$2,'conectado',now())", [sessao, bot])
     await controle.query(`insert into magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
       values($1,$2,$3,'notificacao',now()+interval '1 hour')`, [worker, sessao, usu])
-    await controle.query('insert into magika_private.chaves_recuperacao_journal_notificacao values ($1,$2)', [worker, chave])
+    await controle.query("select magika_custodia.provisionar_chave_journal($1,$2,now()-interval '1 day')", [worker, chave])
     await controle.query("insert into public.alunos(id,nome,telefone) values($1,'Fixture concorrente journal','+5581999900965')", [aluno])
     await controle.query(`insert into public.notificacoes(id,aluno_id,tipo,canal,chave_evento,mensagem,agendada_para,tentativas)
       values($1,$3,'mensagem_manual','whatsapp',$1::uuid::text,'Fixture',now()-interval '3 days',0),

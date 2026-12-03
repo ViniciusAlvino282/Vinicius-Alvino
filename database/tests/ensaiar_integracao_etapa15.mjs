@@ -68,6 +68,8 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   aplicar('database/admin/etapa15/candidata-consultas-indeterminadas-notificacao.sql')
   psql(ler('database/tests/consultas_indeterminadas_notificacao_etapa15.sql'))
   aplicar('database/admin/etapa15/candidata-controles-journal-notificacao.sql')
+  aplicar('database/admin/etapa15/candidata-custodia-journal-notificacao.sql')
+  psql(ler('database/tests/custodia_journal_notificacao_etapa15.sql'))
   const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
   await verificarConcorrenciaJournal(client, connectionString)
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')

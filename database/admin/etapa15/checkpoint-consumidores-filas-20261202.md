@@ -153,3 +153,9 @@ O candidato de 52 etapas restringe o marcador de início ao wrapper que persiste
 No Windows / Node 26, os modos `integracao-appsmith-runtime` (33,24 s), `ensaiar-administrador-restrito` (7,06 s), `concorrencia-compensacao` (6,05 s) e `ensaiar-workers-candidato` (12,12 s) passaram. A aplicação integral e o rollback injetado das 52 etapas passaram sob administrador restrito no clone. O Node encerrou com 307 aprovados, 2 ignorados e zero falhas em 14,36 s. Logs SQL em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-022431-efec1c49`; logs Node com prefixo `catalogo-bloco-a-node-20261203-022500`.
 
 A próxima rodada deve validar o provisionamento e o acesso às chaves históricas com papéis equivalentes aos do destino, em clone descartável. A evidência local continua inconclusiva quanto a envio ou entrega externa. **NO-GO**.
+
+### Bloco B0 — custódia e rotação das chaves históricas
+
+C23–C24: o candidato de 53 etapas mantém a recuperação do journal e seleciona a chave pela data imutável do marcador SQL. A rotação programada encerra a vigência anterior e conserva a chave para o histórico. Uma chave de outra vigência ou de outro escopo não autoriza ingestão. A tabela privada com RLS pertence ao responsável pelo DDL e o papel sem login `magika_custodio_journal` dispõe somente de uma função SQL de provisionamento. O administrador CRM e os papéis da API ficam sem leitura, escrita e delegação de custódia.
+
+O ensaio descartável cobriu ownership, privilégios de função, tabela e coluna, rotação, rejeição da chave errada e recuperação em ambas as vigências. O candidato falha se já houver chaves sem vigência inventariada. O provisionamento usa parâmetros binários e a evidência autenticada continua inconclusiva sobre efeito externo. A integração e o ensaio do administrador restrito passaram em 33,22 s e 7,05 s. Próxima atividade: expiração e revogação com tokens do GoTrue descartável. **NO-GO**.
