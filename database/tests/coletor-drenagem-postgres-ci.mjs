@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coletarDrenagem } from '../database/admin/etapa15/coletar-drenagem-suplementar.mjs'
+import { coletarDrenagem } from '../admin/etapa15/coletar-drenagem-suplementar.mjs'
 // Only the disposable CI service. No URL or credentials from project secrets.
 test('PostgreSQL 17: contagens reais e bloqueio preservativo',async()=>{
  assert.equal(process.env.MAGIKA_CI_DRENAGEM,'SIM')
