@@ -25,6 +25,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Validar gerador offline de SQL
         run: node database/admin/etapa15/testar-gerador-implantacao.mjs
+      - name: Validar manifesto administrativo e teste isolado de consolidacao
+        if: matrix.modo == 'ensaiar-candidato-operacoes-administrativas'
+        run: |
+          mkdir -p evidencias
+          node --test test/consolidarCatalogoEtapa15.test.js
+          node database/tests/validar_candidato_administrativo_final.mjs | tee evidencias/manifesto-administrativo.log
       - name: Validar configuracao declarada de destino
         run: node database/admin/etapa15/testar-destino-implantacao.mjs
       - name: Validar identidade e ciclo de conexao
@@ -79,6 +85,7 @@ jobs:
             evidencias/reversao.json
             evidencias/autorizacao-appsmith.json
             evidencias/execucao.log
+            evidencias/manifesto-administrativo.log
           if-no-files-found: warn
           retention-days: 14
   consolidar:
