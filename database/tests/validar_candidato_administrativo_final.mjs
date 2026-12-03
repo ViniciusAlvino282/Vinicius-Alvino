@@ -27,7 +27,7 @@ assert.equal(sql.match(/^BEGIN;$/gm).length, 1)
 assert.equal(sql.match(/^COMMIT;$/gm).length, 1)
 assert.equal(reversao, base.reversao)
 for (const etapa of manifesto.etapas) {
-  assert.match(etapa.path, /^database\/(admin|migrations)\//)
+  assert.match(etapa.path, /^database\/(admin|migrations|revisoes)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.sql$/)
   const fonte = readFileSync(new URL('../../' + etapa.path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   assert.equal(hash(fonte), etapa.sha256, etapa.path)
 }
