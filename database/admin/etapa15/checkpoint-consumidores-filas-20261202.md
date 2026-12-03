@@ -72,3 +72,17 @@ A etapa adicional cria histórico privado apenas de novos marcadores operacionai
 O Baileys instalado 6.7.24 aceita messageId nas opções de geração, repassa o ID ao relay e retorna o envelope fullMsg. Esse retorno local não comprova entrega. O candidato não utiliza ausência de resposta ou expiração de lease para reconciliar. Journal de notificação, referência reservada de transporte, decisão administrativa conclusiva, backup/reversão dessa etapa e expiração/revogação visual seguem pendentes.
 
 Gere os artefatos com node database/admin/etapa15/gerar-candidato-correlacao-notificacao.mjs DIRETORIO. SQL SHA-256 9ba19d8ce0e50a4fd31c9f529444e2534c590edfe61c9b384fb899abd99abf1d. Etapa SHA-256 cf0310ce6ebc98ba5eda1d93a30f8d359a0e830c3e9640a00b67835873b27a25. Estado NO-GO.
+
+## Política aprovada de reconciliação de notificações (C01/C05–C07)
+
+Administrador e operador podem consultar casos indeterminados e solicitar investigação. Somente administrador registra evidência técnica administrativa, aprova decisão conclusiva e autoriza eventual nova tentativa. Worker registra apenas evidência da própria tentativa, com identidade e finalidade válidas; consulta limitada ao escopo operacional. Nenhum perfil pode apagar histórico ou reenviar automaticamente caso indeterminado. A autorização não substitui prova técnica.
+
+Contratos propostos (não expostos nesta rodada): preparação de referência persistida vinculada à tentativa; registro de evidência imutável; consulta e solicitação de investigação; decisão administrativa auditável; autorização específica de nova tentativa condicionada à prova de não envio, elegibilidade e limites. Reutilizar contratos existentes quando compatíveis. Nenhuma transição de reenvio será liberada sem homologação integral.
+
+Estados: marcador persistido -> transporte potencialmente iniciado -> retorno local ou resultado indeterminado. Investigação não altera o estado da fila. Resultado inconclusivo ou contraditório mantém quarentena. Envio comprovado exige origem verificável e correlação inequívoca; não confundir aceitação externa com entrega. Não envio comprovado não autoriza envio imediato. Registros legados sem correlação não recebem backfill. Ausência de journal, timeout, lease expirado e envelope local não provam efeito externo nem sua ausência.
+
+O journal independente registra somente preparação e retorno local, com HMAC, publicação exclusiva, fsync e escopo separado por ambiente/execução. Não é autoridade de confirmação externa. A referência deve ser persistida no PostgreSQL antes do transporte na futura integração. Não contém mensagem, telefone, credenciais ou lease. A chave é dedicada e não deve ser compartilhada com o journal de criação. A pasta deve ser administrativamente protegida. Sincronização de diretório no Windows permanece limitada pelo sistema operacional. Não alterar o worker até integrar e homologar a correlação SQL. Não há RPC nova de reconciliação nem liberação de reenvio neste incremento.
+
+Retenção proposta: preservar identificadores históricos sem cascata; avaliar referências RESTRICT conforme política de exclusão de dados e ciclo de vida. A validação operacional existente mantém locks de bot, sessão, configuração e vínculo até COMMIT; novos contratos devem respeitar essa ordem e revalidar decisões administrativas. Isso não torna a chamada externa atômica com SQL.
+
+Estado NO-GO.
