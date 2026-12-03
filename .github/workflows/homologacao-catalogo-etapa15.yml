@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm, integracao-appsmith-runtime]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm, integracao-appsmith-runtime, ensaiar-candidato-operacoes-administrativas, integracao-operacoes-administrativas]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,7 +37,7 @@ jobs:
         run: node database/admin/etapa15/testar-preflight-integrado.mjs
       - run: docker pull postgres:17
       - name: Preparar dependencias do backend descartavel
-        if: matrix.modo == 'integracao-appsmith-runtime'
+        if: matrix.modo == 'integracao-appsmith-runtime' || matrix.modo == 'integracao-operacoes-administrativas'
         run: docker pull public.ecr.aws/supabase/gotrue:v2.198.0
       - name: Validar TLS real e transacao somente leitura
         if: matrix.modo == 'ensaiar-administrador-restrito'
