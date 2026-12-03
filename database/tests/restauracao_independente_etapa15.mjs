@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes, createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 // Somente clusters descartaveis. Sem portas publicadas, sem senhas exportadas.
 // O dump sintetico trafega em memoria binaria, nunca por stdout dos logs.
@@ -67,6 +68,10 @@ export function verificarRestauracaoIndependente({container,database,arquivo,sna
   const schema=hash(docker(['exec',destino,'pg_dump','-U','postgres','--schema-only','--quote-all-identifiers',database]).replace(/^\\(?:un)?restrict\b.*$/gm,''))
   assert.ok(schema===dumpSchema(database),'Catalogo divergente em cluster independente')
   console.log('OK C2: cluster independente, papeis, memberships, oito tabelas e catalogo restaurados')
+  sql(destino,database,readFileSync(new URL('./custodia_restaurada_etapa15.sql',import.meta.url),'utf8'))
+  console.log('OK C2: replay com duas vigencias restauradas e negativas de autorizacao')
+  const apos=tabelas.map(t=>sql(destino,database,"SELECT count(*)::text || chr(58) || encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x))::text,'[]'),'UTF8')),'hex') FROM "+t+" x;"))
+  assert.ok(apos.every((v,i)=>v===antes[i]),'Teste funcional alterou historico restaurado')
  } finally {
   if(iniciado)docker(['rm','-f',destino])
  }
