@@ -95,6 +95,7 @@ for (const [arquivo, modo, alvo, limite, finalidade, rpc] of [
       ...(alvo&&{[alvo]:idAlvo}), ...(limite&&{[limite]:'SIM'}),
       WORKER_CONFIRMA_PRODUCAO:'SIM',WA_DEDICADO_CONFIRMADO:'SIM',
       WA_AUTH_DIR:sessao,WA_CRIACAO_JOURNAL_DIR:journal,WA_CRIACAO_JOURNAL_HMAC:randomBytes(32).toString('hex'),
+      WA_NOTIFICACAO_JOURNAL_DIR:journal,WA_NOTIFICACAO_JOURNAL_HMAC:randomBytes(32).toString('hex'),
       SUPABASE_URL:'http://127.0.0.1:'+server.address().port,SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
       WORKER_AUTH_EMAIL:'fixture@example.invalid',WORKER_AUTH_PASSWORD:randomUUID(),
       WORKER_OPERACIONAL_ID:worker,WORKER_BOT_ID:bot,WORKER_SESSAO_ID:idSessao}
@@ -106,10 +107,47 @@ for (const [arquivo, modo, alvo, limite, finalidade, rpc] of [
       const [codigo]=await once(filho,'close')
       if(erroServidor) throw erroServidor
       if(finalidade!=='notificacao') assert.equal(codigo,0,log)
-      assert.deepEqual(chamadas,['auth','vinculo',...(finalidade==='criacao'?['turma']:[]),rpc])
+      assert.deepEqual(chamadas,['auth','vinculo',...(finalidade==='criacao'?['turma']:[]),rpc], 'Inicializacao incompleta: '+log.replaceAll(token,'[token]').replaceAll(env.WORKER_AUTH_PASSWORD,'[senha]').replaceAll(env.WA_NOTIFICACAO_JOURNAL_HMAC,'[hmac]').replaceAll(env.WA_CRIACAO_JOURNAL_HMAC,'[hmac]'))
       assert.ok(!log.includes(token) && !log.includes(env.WORKER_AUTH_PASSWORD))
     } finally {
       clearTimeout(timeout)
+      server.closeAllConnections()
+      await new Promise(resolve=>server.close(resolve))
+      await rm(pasta,{recursive:true,force:true})
+    }
+  })
+}
+
+for(const caso of ['ausente','chave_invalida','sobreposto','diretorio_inexistente']) {
+  test('worker notificacao recusa journal '+caso+' antes da autenticacao', {timeout:10000}, async () => {
+    const pasta=await mkdtemp(join(tmpdir(),'magika-journal-cli-'))
+    const sessao=join(pasta,'wa'), journal=join(pasta,'journal')
+    await mkdir(sessao); await mkdir(journal)
+    let chamadas=0
+    const server=createServer((req,res)=>{ chamadas++; res.writeHead(500).end('{}') })
+    server.listen(0,'127.0.0.1')
+    await once(server,'listening')
+    const chave=randomBytes(32).toString('hex')
+    const senha=randomUUID()
+    const env={SystemRoot:process.env.SystemRoot,WORKER_MODE:'PRODUCAO',WORKER_CONFIRMA_PRODUCAO:'SIM',
+      WA_AUTH_DIR:sessao,WA_NOTIFICACAO_JOURNAL_DIR:caso==='sobreposto'?sessao:caso==='diretorio_inexistente'?join(pasta,'ausente'):journal,
+      WA_NOTIFICACAO_JOURNAL_HMAC:caso==='chave_invalida'?'invalida':chave,
+      SUPABASE_URL:'http://127.0.0.1:'+server.address().port,SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
+      WORKER_AUTH_EMAIL:'fixture@example.invalid',WORKER_AUTH_PASSWORD:senha,
+      WORKER_OPERACIONAL_ID:randomUUID(),WORKER_BOT_ID:randomUUID(),WORKER_SESSAO_ID:randomUUID()}
+    if(caso==='ausente') delete env.WA_NOTIFICACAO_JOURNAL_DIR
+    const filho=spawn(process.execPath,['--import',isolador,fileURLToPath(new URL('../src/worker.js',import.meta.url))],{env})
+    let log=''
+    for(const canal of [filho.stdout,filho.stderr]) canal.on('data',b=>{log+=b})
+    const timer=setTimeout(()=>filho.kill('SIGKILL'),5000)
+    try {
+      const [codigo]=await once(filho,'close')
+      assert.equal(codigo,1)
+      assert.equal(chamadas,0)
+      assert.match(log,/Erro fatal no worker/)
+      assert.ok(!log.includes(chave)&&!log.includes(senha))
+    } finally {
+      clearTimeout(timer)
       server.closeAllConnections()
       await new Promise(resolve=>server.close(resolve))
       await rm(pasta,{recursive:true,force:true})
