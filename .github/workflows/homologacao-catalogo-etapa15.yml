@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir -p evidencias
           node --test test/consolidarCatalogoEtapa15.test.js
+          set -o pipefail
           node database/tests/validar_candidato_administrativo_final.mjs | tee evidencias/manifesto-administrativo.log
       - name: Validar configuracao declarada de destino
         run: node database/admin/etapa15/testar-destino-implantacao.mjs
