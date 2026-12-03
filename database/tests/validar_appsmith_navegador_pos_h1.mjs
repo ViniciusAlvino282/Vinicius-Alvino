@@ -119,7 +119,9 @@ try {
     }
     const captura=async(nome,alvo)=>{
      if(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS){
-      if(alvo)await widget.locator(alvo).first().scrollIntoViewIfNeeded({timeout:5000})
+      if(alvo)await widget.locator('body').evaluate((body,seletor)=>{
+       body.querySelector(seletor)?.scrollIntoView({block:'center',inline:'nearest'})
+      },alvo)
       await pagina.screenshot({path:join(process.env.MAGIKA_H1_EVIDENCIAS_VISUAIS,`${nome}-${largura}-${perfil}.png`)})
      }
     }
@@ -186,6 +188,7 @@ try {
     }
     await abrir('settings-security')
     await widget.getByRole('heading',{name:'Sessões e segurança',exact:true}).waitFor({timeout:8000})
+    await widget.getByText('Preferências e autorizações consultadas.',{exact:false}).waitFor({timeout:8000})
     const preferencias=widget.locator('#cfgPrefTema')
     await preferencias.waitFor({timeout:8000})
     await semTransbordamento()
