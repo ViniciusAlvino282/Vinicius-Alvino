@@ -86,3 +86,6 @@ O journal independente registra somente preparação e retorno local, com HMAC, 
 Retenção proposta: preservar identificadores históricos sem cascata; avaliar referências RESTRICT conforme política de exclusão de dados e ciclo de vida. A validação operacional existente mantém locks de bot, sessão, configuração e vínculo até COMMIT; novos contratos devem respeitar essa ordem e revalidar decisões administrativas. Isso não torna a chamada externa atômica com SQL.
 
 Estado NO-GO.
+
+### C22/C23 — candidato incremental 47 etapas (aguardando CI)
+Reserva SQL exclusiva na transacao do marcador; retorno nulo em repeticao. UUID da tentativa convertido em referencia hexadecimal, passada como messageId ao Baileys. O worker atualizado exige journal preparado antes do transporte e retorno correlacionado antes da confirmacao SQL. Falhas apos marcador preservam quarentena. O registro local nao comprova efeito externo. As assinaturas legadas permanecem; drenagem e substituicao dos workers antigos sao portoes obrigatorios. Configurar chave e diretorio dedicados. Gerador: node database/admin/etapa15/gerar-candidato-reserva-notificacao.mjs DIRETORIO_NOVO. A referencia anterior permanece imutavel. Homologacao do novo incremento depende da CI e de ensaios adicionais. NO-GO.

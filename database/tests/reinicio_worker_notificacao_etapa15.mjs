@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { randomUUID, randomBytes } from 'node:crypto'
+import { mkdtemp, mkdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { criarJournalNotificacao } from '../../src/journalNotificacao.js'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { setTimeout as esperar } from 'node:timers/promises'
@@ -15,11 +19,11 @@ const moduloFixture = 'data:text/javascript,'+encodeURIComponent(`
      if(process.env.FIXTURE_RESOLUCAO_FALHA==='SIM') throw new Error('Consulta temporariamente indisponivel')
      return [{exists:true,jid:numero+'@s.whatsapp.net'}]
     },
-    async sendMessage() {
+    async sendMessage(jid, conteudo, opcoes) {
      if(process.env.FIXTURE_PARAR_ANTES_ENVIO==='SIM') await new Promise(()=>{})
      const {origin,hostname} = new URL(process.env.FIXTURE_TRANSPORTE_URL)
      if(hostname!=='127.0.0.1') throw new Error('Somente loopback')
-     const r=await fetch(origin,{method:'POST'})
+     const r=await fetch(origin,{method:'POST',headers:{'x-fixture-message-id':opcoes.messageId}})
      return await r.json()
     }
    }
@@ -37,6 +41,10 @@ const isolador = 'data:text/javascript,'+encodeURIComponent(`
 
 export async function homologarReinicioNotificacao({ ambiente, psql }) {
  assert.equal(new URL(ambiente.SUPABASE_URL).hostname,'127.0.0.1')
+ const pasta=await mkdtemp(join(tmpdir(),'magika-notificacao-integrada-'))
+ const diretorio=join(pasta,'journal'),diretorioAuth=join(pasta,'auth'),chave=randomBytes(32).toString('hex')
+ await mkdir(diretorio);await mkdir(diretorioAuth)
+ const journal=await criarJournalNotificacao({diretorio,diretorioAuth,chave,ambiente:'PRODUCAO'})
  const aluno=randomUUID(), notificacao=randomUUID()
  psql(`CREATE TABLE magika_private.fixture_envios_h1 (id uuid PRIMARY KEY, notificacao_id uuid NOT NULL);
    INSERT INTO public.alunos(id,nome,telefone) VALUES('${aluno}','Aluno H1 envio','+5581999900169');
@@ -48,12 +56,16 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
  let filho
  let persistir = true
  let falhaTransporte
- const server=createServer((req,res)=>{
+ const server=createServer(async (req,res)=>{
   try {
    assert.equal(req.method,'POST')
    assert.equal(persistir,true,'Reinicio tentou duplicar o envio externo')
    assert.equal(estado(),'processando:2:true')
    assert.equal(psql(`SELECT tentativa FROM magika_private.tentativas_notificacao WHERE notificacao_id='${notificacao}' AND retorno_local IS NULL`),'2')
+   const tentativa=JSON.parse(psql(`SELECT row_to_json(t) FROM magika_private.tentativas_notificacao t WHERE notificacao_id='${notificacao}'`))
+   assert.match(tentativa.referencia_transporte,/^[A-F0-9]{32}$/)
+   assert.equal(req.headers['x-fixture-message-id'],tentativa.referencia_transporte)
+   assert.equal((await journal.ler(tentativa.id,'preparada')).messageId,tentativa.referencia_transporte)
    psql(`INSERT INTO magika_private.fixture_envios_h1 VALUES('${randomUUID()}','${notificacao}');`)
    // Interrompe depois da gravação do efeito e antes do retorno externo.
    filho.kill('SIGKILL')
@@ -70,6 +82,7 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
    stdio:['ignore','pipe','pipe'],
    env:{SystemRoot:process.env.SystemRoot,...ambiente,WORKER_MODE:'PRODUCAO',
     WORKER_CONFIRMA_PRODUCAO:'SIM',WORKER_LIMIT:'1',WORKER_INTERVALO_SEG:'5',
+    WA_AUTH_DIR:diretorioAuth,WA_NOTIFICACAO_JOURNAL_DIR:diretorio,WA_NOTIFICACAO_JOURNAL_HMAC:chave,
     FIXTURE_RESOLUCAO_FALHA:temporaria?'SIM':'NAO',
     FIXTURE_PARAR_ANTES_ENVIO:pararAntesEnvio?'SIM':'NAO',
     FIXTURE_TRANSPORTE_URL:'http://127.0.0.1:'+server.address().port}
@@ -136,5 +149,6 @@ export async function homologarReinicioNotificacao({ ambiente, psql }) {
   }
   server.closeAllConnections()
   await new Promise(resolve=>server.close(resolve))
+  await rm(pasta,{recursive:true,force:true})
  }
 }

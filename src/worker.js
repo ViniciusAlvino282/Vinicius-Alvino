@@ -1,5 +1,6 @@
 
 import { randomUUID } from 'node:crypto'
+import { criarJournalNotificacao } from './journalNotificacao.js'
 import { autenticarWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { mascarar, entre, dormir } from './util.js'
 import { pathToFileURL } from 'node:url'
@@ -56,6 +57,7 @@ if (entradaDireta) {
 
 let supabase = null
 let wa = null
+let journal = null
 
 let encerrando = false
 let acordar = null
@@ -190,13 +192,13 @@ async function resolverDestinatario(n) {
 }
 
 async function iniciarEnvio(n) {
-  const data = await executarRpc('iniciar_envio_notificacao', {
+  const data = await executarRpc('reservar_envio_notificacao', {
     p_notificacao_id: n.notificacao_id,
     p_worker_id: workerId,
     p_lease_token: n.lease_token
   })
 
-  return data === true
+  return data
 }
 
 async function marcarEnviada(n, idExterno) {
@@ -256,6 +258,22 @@ async function processarNotificacao(n) {
     return
   }
 
+  // A reserva retornada pertence exclusivamente ao marcador que acabou de confirmar.
+  const reserva = iniciado
+  let preparacao
+  try {
+    if (reserva.notificacaoId !== n.notificacao_id || reserva.workerId !== workerId ||
+        reserva.sessaoId !== env.WORKER_SESSAO_ID) throw new Error('Reserva divergente')
+    preparacao = await journal.gravar({...reserva, fase:'preparada', observadoEm:new Date().toISOString()})
+  } catch {
+    await registrarIndeterminada(n, 'Preparacao do journal indisponivel; transporte nao iniciado por este processo.')
+    return
+  }
+  if (encerrando) {
+    await registrarIndeterminada(n, 'Encerramento apos marcador; manter quarentena.')
+    return
+  }
+
   // Contabiliza conservadoramente a tentativa externa.
   enviadosHoje++
 
@@ -264,7 +282,7 @@ async function processarNotificacao(n) {
   try {
     resultado = await wa.socket().sendMessage(jid, {
       text: n.mensagem
-    })
+    }, { messageId: preparacao.messageId })
   } catch {
     // A chamada externa foi iniciada.
     // Nao sabemos com certeza se o WhatsApp aceitou a mensagem.
@@ -277,15 +295,16 @@ async function processarNotificacao(n) {
 
   const idExterno = resultado?.key?.id
 
-  if (!idExterno) {
+  if (idExterno !== preparacao.messageId) {
     await registrarIndeterminada(
       n,
-      'WhatsApp retornou sem identificador externo de mensagem.'
+      'Retorno local sem identificador correspondente a reserva.'
     )
     return
   }
 
   try {
+    await journal.gravar({...reserva, fase:'retorno_local', observadoEm:new Date().toISOString()})
     const marcada = await marcarEnviada(n, idExterno)
 
     if (!marcada) {
@@ -377,6 +396,8 @@ async function main() {
   if (env.WORKER_CONFIRMA_PRODUCAO !== 'SIM') {
     sair('PRODUCAO bloqueada: defina WORKER_CONFIRMA_PRODUCAO=SIM.')
   }
+  journal = await criarJournalNotificacao({diretorio:env.WA_NOTIFICACAO_JOURNAL_DIR,
+    diretorioAuth:env.WA_AUTH_DIR, ambiente:'PRODUCAO', chave:env.WA_NOTIFICACAO_JOURNAL_HMAC})
   supabase = await autenticarWorkerOperacional(env, 'notificacao')
   if (encerrando) {
     await encerrarClienteWorkerOperacional(supabase)
