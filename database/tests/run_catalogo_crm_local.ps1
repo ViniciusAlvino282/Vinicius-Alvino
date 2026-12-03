@@ -7,7 +7,15 @@ param(
     [switch] $Todos,
 
     [Parameter(Mandatory, ParameterSetName = 'Listar')]
+    [Parameter(ParameterSetName = 'Operacional')]
     [switch] $Listar,
+
+    [Parameter(Mandatory, ParameterSetName = 'Operacional')]
+    [ValidateSet('crm', 'comercial', 'workers')]
+    [string[]] $ModuloOperacional,
+
+    [Parameter(Mandatory, ParameterSetName = 'ListarOperacional')]
+    [switch] $ListarModulosOperacionais,
 
     [string] $DiretorioLogs = 'C:\Projetos\Magika-CRM\logs',
     [string] $Node = 'node'
@@ -22,14 +30,29 @@ if ($modosCI.Count -ne 14 -or ($modosCI | Where-Object { $_ -cnotmatch '^[a-z]+(
     @($modosCI | Select-Object -Unique).Count -ne 14) {
     throw 'Matriz de 14 modos invalida no workflow.'
 }
-if ($Listar) {
-    $modosCI
+$modulosOperacionais = [ordered]@{
+    crm = @('integracao-appsmith-runtime', 'ensaiar-pacote-crm')
+    comercial = @('ensaiar-workers-candidato', 'concorrencia-renovacao')
+    workers = @('ensaiar-workers-candidato', 'concorrencia-compensacao', 'concorrencia-correlacao', 'integracao-composicao')
+}
+if ($ListarModulosOperacionais) {
+    foreach ($nome in $modulosOperacionais.Keys) {
+        Write-Output ('{0}: {1}' -f $nome, ($modulosOperacionais[$nome] -join ', '))
+    }
     return
 }
+if ($ModuloOperacional) {
+    $Modo = @($ModuloOperacional | ForEach-Object { $modulosOperacionais[$_] } | Select-Object -Unique)
+}
 if ($Todos) { $Modo = $modosCI }
+if ($Listar -and !$ModuloOperacional) { $Modo = $modosCI }
 if (!$Modo.Count -or @($Modo | Where-Object { $_ -cnotin $modosCI }).Count -or
     @($Modo | Select-Object -Unique).Count -ne $Modo.Count) {
     throw 'Informe modos distintos da matriz. Use -Listar para consulta.'
+}
+if ($Listar) {
+    $Modo
+    return
 }
 
 $nodeExe = (Get-Command $Node -CommandType Application).Source
@@ -98,6 +121,7 @@ try {
         }
         [pscustomobject]@{
             commit = $commit
+            modulos_operacionais = @($ModuloOperacional | Select-Object -Unique)
             node = $versaoNode
             docker = $dockerServer
             somente_backend = $true

@@ -59,6 +59,28 @@ A referência inicial da branch `codex/continuidade-etapa14` é `68875740e899379
 
 A homologação usa PostgreSQL e WhatsApp simulados. O preflight remoto efetivo, a versão visual final do Appsmith, os consumidores externos, o pareamento, o WhatsApp real e a autorização explícita de implantação permanecem pendentes. Os candidatos seguem em `database/admin/etapa15` com guard de laboratório.
 
+## M08 — Homologação operacional
+
+Use o [executor local](../../tests/run_catalogo_crm_local.ps1) com `-ListarModulosOperacionais`, `-ModuloOperacional crm,comercial,workers` ou `-Modo <cenário>`. Passe `-Listar` junto a `-ModuloOperacional` para conferir a seleção, inclusive a remoção de modos repetidos. O executor roda sequencialmente em Docker local, apenas no backend, e grava SHA, módulos, duração, saída e falhas em `resultado.json` na pasta de logs externa. Reaproveite os resultados já aprovados quando o SHA e os insumos forem compatíveis.
+
+A seleção conjunta dos três módulos retornou sete modos distintos. O teste novo de cursos passou em 104,87 s com `integracao-appsmith-runtime` na árvore de trabalho baseada em `2c0bdd4`. O log registra cadastro, edição, releitura e recusa sem sessão para administrador e operador, além da limpeza da rede e dos arquivos sintéticos. Evidências em `C:/Projetos/Magika-CRM/logs/catalogo-local-20261203-135936-c5a910c8`.
+
+| Módulo | Evidência automatizada e critério de aceite | Lacuna |
+|---|---|---|
+| CRM administrativo | `integracao-appsmith-runtime` testa autenticação e dashboard, refresh, logout, validade e revogação em GoTrue/PostgREST, e operações de curso com ambos os perfis. `ensaiar-pacote-crm` cobre as ações inventariadas, permissões, configuração de bots e notificações, auditoria e isolamento. Aceite com releitura dos dados esperados, recusa para identidades sem permissão e ausência de projeções sensíveis. | A cópia inventariada tem ação de curso. Cadastro e edição de alunos e turmas, registro de pagamentos e ativação de matrículas ainda precisam de evidência da interface e do contrato administrativo aplicável. |
+| Comercial | `ensaiar-workers-candidato` e `concorrencia-renovacao` cobrem concessão, renovação com sobreposição, vencimento, reinserção, recusa por vigência, disputa e idempotência. `escopo_pagamentos_integracao.sql`, usado pela regressão local, exercita pagamento aprovado, ativação e concessão com fixtures por escopo. Aceite com uma única operação elegível por tentativa, vigência correta e histórico preservado no replay. | A fixture de pagamento comprova transições do banco. Falta rastrear da ação administrativa ao worker o fluxo completo de aluno, turma, pagamento e matrícula na referência final, incluindo remoção solicitada e automática com histórico. |
+| Workers | `integracao-composicao`, `ensaiar-workers-candidato`, `concorrencia-correlacao` e `concorrencia-compensacao` cobrem criação, inclusão, remoção, notificações, reservas, tentativas, recuperação, quarentena e efeitos indeterminados. A integração Appsmith Runtime valida os quatro vínculos dedicados e a recusa após revogação. Aceite com transporte simulado, escopo preservado, item incerto em quarentena e retomada apenas de item elegível. | O efeito externo e a versão dos consumidores efetivamente ativos requerem validações separadas. |
+
+### Roteiro visual e externo
+
+| Ambiente | Execução e condição de aceite | Autorização |
+|---|---|---|
+| Cópia Appsmith local, computador e celular | Reuse o passo de importação acima e `validar_appsmith_navegador_pos_h1.mjs`. Em ambos os perfis, confirme login, dashboard, Central, notificações, prazos, mensagens de erro, logout e recarga. Use os dois tamanhos do ensaio de navegador. Para ações de cadastro ou edição disponíveis, confirme feedback, persistência por releitura e ausência de transbordamento que impeça agir. | Contas e registros sintéticos no laboratório. |
+| Appsmith publicado | Identifique a versão publicada e confronte as ações de cada perfil com a matriz. Confira em computador e celular. Para mutações, use um ambiente autorizado com registros próprios de teste. Registre quais ações e contratos de aluno, turma, pagamento e matrícula existem. | Acesso e escopo específicos para publicação e dados de teste. |
+| Consumidores externos | Identifique produtor, identidade, fila, escopo, contrato e mecanismo de drenagem. Reconcile operações pendentes com o inventário aprovado e registre evidência de encerramento dos ciclos antes de uma troca. | Acesso aos consumidores efetivamente utilizados. |
+| WhatsApp real | Siga a [janela controlada de transporte](contrato-transporte-notificacao.md#ensaio-externo-controlado-para-uma-janela-futura). Correlacione tentativa, destinatário consentido e observação independente. Pare diante de divergência, duplicidade ou efeito inconclusivo. | Janela explícita, contas consentidas e sessão exclusiva. |
+| Destino e segurança | Use o [procedimento vigente pós-H1](procedimento-implantacao-seguranca.md#procedimento-vigente-pós-h1). Confirme o preflight read-only, identidade TLS e referência revisada. Registre pendências de credenciais por canal restrito. | Autorizações próprias para preflight e tratamento de credenciais. |
+
 ## Evidências da retomada
 
 - Os quatro workflows do backend em `12294a2aca15f11222206dd2d8a6cb0baa94f5ac` passaram. A execução PostgreSQL inclui os 13 modos e a consolidação. [CI PostgreSQL](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/46893756509)

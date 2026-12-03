@@ -112,6 +112,17 @@ O inventário do Appsmith analisou 106 ações importáveis, 32 nomes distintos 
 
 Portões que restam para implantação: referência suplementar revisada e preflight remoto autorizado, inventário efetivo de consumidores, confirmação do Appsmith publicado, homologação da variante não superusuária de produção, provisionamento seguro de identidades, janela e backup aprovados, e autorização explícita para aplicar e retomar. Nenhum destes portões é concedido pelo manifesto.
 
+### Registro de aceite da janela M09
+
+Use estas verificações com o procedimento pós-H1 acima e o [roteiro M08](homologacao-tecnica-h1.md#m08--homologação-operacional). Para cada verificação, registre responsável, horário, SHA, referência à evidência e resultado. A referência técnica interna é `2c0bdd4` e o candidato de 53 etapas continua bloqueado.
+
+| Momento | Evidência exigida para avançar | Ação diante de falha |
+|---|---|---|
+| Preparação | Aceite operacional M08, versão do Appsmith, consumidores efetivos, destino e executor conferidos. Referência e variante de produção revisadas, autorização de janela registrada. | Manter NO-GO e resolver divergências antes da janela. |
+| Antes da transação | Produtores suspensos, consumidores drenados, leases e indeterminadas registrados. Backup íntegro e restauração validada em clone, com referência das escritas e dos efeitos conhecidos. | Manter suspensões necessárias, preservar dados e interromper a troca. |
+| Antes do COMMIT | Identidade TLS e preflight coerentes com o destino. Verificações transacionais de versão, catálogo, ACL, RLS, contratos, invariantes e filas aprovadas. | Executar ROLLBACK diante de divergência, lock inesperado, mudança de destino ou timeout. |
+| Depois do COMMIT | Conferir contratos, permissões, históricos, sessões, filas e indeterminadas. Revalidar o CRM e retomar identidades dedicadas uma a uma, com evidência por ciclo. | Suspender novos efeitos, preservar escritas e journals e comparar em clone. O bloqueio pós-COMMIT permanece ativo. Avaliar recuperação específica com decisão própria. |
+
 ### Reprodução local
 
 - Pacote bloqueado: node database/admin/etapa15/gerar-pacote-operacional.mjs DIRETORIO_VAZIO --composicao-h1

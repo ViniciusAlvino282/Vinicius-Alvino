@@ -187,4 +187,8 @@ Próxima ação de homologação neste checkpoint. Executar a rodada integral D 
 
 A referência funcional `01936e3321a6da0614c4d46ed45853077f20c782` passou na CI (5/5) e na rodada local (14/14, Node 308 aprovados e dois condicionais confirmados separadamente, zero falhas). C4 aceita a recusa preservativa pós-COMMIT (55000), sem alegar reversão integral ou compensação abrangente. O parecer está em [parecer-tecnico-interno-20261203.md](parecer-tecnico-interno-20261203.md).
 
-O volume residual anônimo não teve origem comprovada e fica preservado. Foram introduzidos controles preventivos de limpeza de volumes, containers, redes e dumps sintéticos, mais testes unitários. Próxima ação: homologar somente a alteração de infraestrutura de testes e confirmar a CI da referência final. Não repetir a rodada anterior para recuperar evidências já disponíveis. **NO-GO.**
+### Referência vigente de M07
+
+C2 concluído com cinco testes unitários, dois modos locais aprovados e inventário Docker sem novos resíduos. O volume anônimo antigo permanece como exceção preservada. D concluído em `2c0bdd4`: PostgreSQL 14/14 e consolidador aprovados, 11 testes locais com evidências sintéticas e workflow Windows aprovado na segunda tentativa do run `47156209794`. Referência operacional, estática e criação de grupos aprovadas no mesmo SHA. Evidências no [parecer interno](parecer-tecnico-interno-20261203.md). **NO-GO.**
+
+M08 avançou com seleção por módulos e o ensaio REST de cadastro e edição de cursos para ambos os perfis. A próxima validação precisa confrontar a cópia visual do Appsmith com o inventário e identificar os contratos de aluno, turma, pagamento e matrícula. O [roteiro operacional](homologacao-tecnica-h1.md#m08--homologação-operacional) registra o que ainda exige evidência.

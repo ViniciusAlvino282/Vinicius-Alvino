@@ -1,6 +1,6 @@
 # Parecer técnico interno — Magika CRM — 03/12/2026
 
-**Situação:** homologação funcional laboratorial aprovada no checkpoint de referência, fechamento técnico condicionado à validação da limpeza rastreável. **Implantação NO-GO.**
+**Decisão M07:** homologação técnica interna concluída na referência `2c0bdd40b2a342f3dc81540d08a6b0a08b910cf0`. C2 e D aprovados no escopo laboratorial. **Implantação NO-GO.**
 
 ## Referência funcional
 
@@ -14,20 +14,28 @@
 
 ## C4 — decisão formal
 
-O artefato de reversão pós-COMMIT do candidato de 53 etapas recusa a operação com SQLSTATE 55000. Este bloqueio é a alternativa segura à reversão destrutiva, **não uma reversão pós-COMMIT efetiva nem uma compensação abrangente**. O rollback transacional por falha injetada foi aprovado. O ensaio de administrador restrito comparou o snapshot de segurança antes e depois da recusa; o clone histórico comparou oito tabelas e o catálogo estrutural, preservando contratos, permissões e registros. Reversões específicas anteriormente homologadas continuam limitadas aos seus respectivos escopos. Não remover o bloqueio, nem restaurar automaticamente um backup anterior à reserva ou sem correlação, nem reativar consumidores na incerteza. Uma compensação de produção exige análise e autorização próprias.
+O artefato de reversão pós-COMMIT do candidato de 53 etapas recusa a operação com SQLSTATE 55000. O controle homologado preserva o estado; seu aceite se limita ao bloqueio preservativo. O rollback transacional por falha injetada foi aprovado. O ensaio de administrador restrito comparou o snapshot de segurança antes e depois da recusa. O clone histórico comparou oito tabelas e o catálogo estrutural, preservando contratos, permissões e registros. Reversões específicas anteriormente homologadas continuam limitadas aos seus respectivos escopos. Mantenha o bloqueio e suspenda os consumidores diante de resultado incerto ou backup anterior à reserva ou sem correlação. Uma compensação de produção exige análise e autorização próprias.
 
 ## C2 — ocorrência residual e correção preventiva
 
-Inspeção local reportada: cinco containers preexistentes e seis redes conhecidas preservados; nenhum container de ensaio remanescente. Volume anônimo 6ca88d833fd9…e220b09bf4, 46 MB, PGDATA e postmaster.pid presentes, criado 03/12/2026 às 11:32:49 BRT, sem vínculo atual. Eventos Docker não retornaram a origem. **Preservar o volume; não excluir, não executar prune e não presumir origem ou conteúdo comercial.** Esta exceção permanece registrada no Trello, card GQjkzIgp.
+Cinco testes unitários do ciclo de vida descartável passaram. No SHA `21c6f5deb22e38cee412d6f15687ebb1d0adc2d0`, passaram `concorrencia-correlacao` (9,07 s) e `integracao-appsmith-runtime` (106,91 s). Foram preservados cinco containers, doze volumes e seis redes preexistentes. Os logs confirmam a remoção dos serviços, da rede do ensaio, dos volumes nomeados e do dump sintético. O inventário de redes confirmou zero redes dos ensaios. Evidências em `C:/Projetos/Magika-CRM/logs/catalogo-local-20261203-134648-a9ac7016`, incluindo `resultado.json` e `redes-atual.txt`.
 
-A correção preventiva posterior ao checkpoint funcional utiliza volume PGDATA nomeado por execução, etiquetas, confirmação de propriedade antes da remoção, verificação de ausência, falha explícita de limpeza, permissão 600 para dumps sintéticos e verificação da remoção. Serviços/rede do backend recebem identificação e verificação de limpeza. Cinco testes unitários do novo auxiliar foram incluídos. Não há garantia de apagamento físico seguro; não utilizar material criptográfico real. A correção ainda precisa de homologação direcionada e CI da referência final.
+**Exceção separada.** O volume PostgreSQL anônimo preexistente de 46 MB continua preservado, com origem inconclusiva. A aceitação da limpeza dos novos ensaios cobre a remoção lógica dos recursos identificados. A exceção segue em aberto e fora dos ensaios.
+
+## D — matriz de evidências
+
+| Referência | Evidência |
+|---|---|
+| `09d1cd8` | PostgreSQL 14/14 e consolidador aprovados no run [47146177907](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/47146177907). Referência operacional, estática e Windows aprovados. Criação de grupos reprovada naquela execução. |
+| `21c6f5d` | O único arquivo alterado em relação a `09d1cd8` foi `test/recursosPostgresDescartavel.test.js`. PostgreSQL e referência operacional não dispararam; seus insumos são idênticos. Criação de grupos, estática e Windows aprovados neste SHA. |
+| `2c0bdd4` | PostgreSQL 14/14 e consolidador aprovados no run [47156210143](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/47156210143). Referência operacional, estática e criação de grupos aprovadas. Mudanças funcionais restritas à consolidação de evidências. |
+| Consolidador | 11 testes locais, zero falhas. A API identifica a tentativa mais recente de cada job. Os testes cobrem reexecução seletiva, artefato recente ausente ou inválido diante de sucesso anterior, SHA, modo, tentativa, código de saída e conclusão da matriz e dos jobs. |
+| Windows em `2c0bdd4` | [Run 47156209794, tentativa 2](https://github.com/ViniciusAlvino282/Vinicius-Alvino/actions/runs/47156209794/attempts/2) aprovado. Na tentativa 1, dois testes expiraram ao chamar `powershell.exe` com `spawnSync`. A reexecução preservou os limites e controles existentes. |
 
 ## Portões restantes
 
-1. Validar localmente a limpeza rastreável, seus testes negativos e o descarte dos novos artefatos; confirmar CI da nova referência.
-2. Manter a ocorrência do volume antigo como exceção não resolvida, separada da validação da nova execução. Não afirmar que foi descartado.
-3. Consolidar parecer final e Trello, sem repetir a regressão anterior apenas para recuperar logs já existentes; se a CI final revelar regressão, tratar o caso.
-4. Homologar Appsmith publicado, consumidores externos, evidências de WhatsApp em janela controlada e preflight do destino, sob autorização separada.
-5. Tratar possível exposição de credencial no Trello com autorização apropriada.
+1. Completar os cenários operacionais e as verificações visuais previstas no [roteiro M08](homologacao-tecnica-h1.md#m08--homologação-operacional).
+2. Homologar Appsmith publicado, consumidores externos, evidências de WhatsApp em janela controlada e preflight do destino, sob autorizações separadas.
+3. Tratar possível exposição de credencial no Trello com autorização apropriada.
 
 Sem autorização para Supabase remoto, Appsmith publicado, WhatsApp real, merge ou implantação. **NO-GO.**

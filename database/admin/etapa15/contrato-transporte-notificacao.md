@@ -21,6 +21,7 @@ O adaptador descarta eventos de conexão do socket substituído. Eventos de stat
 | Reserva, correlação, recuperação e quarentena | C2 restaurou papéis, catálogo e dados em cluster independente. C3 recuperou o journal do efeito simulado com a mesma tentativa, sessão e referência. A retomada rejeitou o item incerto e reivindicou item elegível. | Backup anterior à reserva ou correlação indisponível exige manter consumidores suspensos e bloquear a substituição automática. |
 | Consultas, evidências e investigação | C2 validou uso de duas vigências, permissões negativas e replay. C3 registrou ambas as fases, preservou a quarentena e registrou decisão inconclusiva. C4 preservou o histórico. | A prova de transporte externo segue pendente. |
 | Limites e concorrência operacional | C4 verificou rollback transacional e bloqueio pós-COMMIT com dados, contratos e permissões preservados. C5 conferiu os hashes do candidato bloqueado. | Reversão destrutiva e implantação permanecem bloqueadas. |
+| Rastreabilidade do laboratório | C2 confirmou limpeza do PostgreSQL e do backend sintético, incluindo volumes identificados, rede e dump. D verificou a seleção de evidência por job e tentativa em 11 testes locais e na CI PostgreSQL. O workflow Windows foi aprovado na segunda tentativa. [Parecer interno](parecer-tecnico-interno-20261203.md) | O volume histórico de 46 MB permanece preservado. |
 
 ## Ensaio externo controlado para uma janela futura
 

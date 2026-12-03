@@ -140,6 +140,24 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    assert.equal(snapshot.status,200,'Snapshot recusou a sessão GoTrue')
    assert.equal(snapshot.dados.perfil,perfil)
    assert.ok(Array.isArray(snapshot.dados.central_operacoes.operacoes))
+   const rpcCursos=gateway+'/rest/v1/rpc/'
+   const nomeCurso=`Curso sintético ${perfil} ${sufixo}`
+   const salvarCurso=(dados,token)=>post(rpcCursos+'crm_curso_salvar_form_mvp',
+    {p_payload:JSON.stringify(dados)},token)
+   const curso={nome:nomeCurso,formato:'turma'}
+   const criado=await salvarCurso(curso,sessao.dados.access_token)
+   assert.equal(criado.status,200,'Cadastro de curso via REST recusado para '+perfil)
+   assert.match(criado.dados,/^[0-9a-f-]{36}$/)
+   const edicao={...curso,id:criado.dados,nome:nomeCurso+' editado'}
+   const atualizado=await salvarCurso(edicao,sessao.dados.access_token)
+   assert.equal(atualizado.status,200,'Edição de curso via REST recusada para '+perfil)
+   assert.equal(atualizado.dados,criado.dados)
+   const lista=await post(rpcCursos+'crm_cursos_listar_mvp',{},sessao.dados.access_token)
+   assert.equal(lista.status,200)
+   assert.deepEqual(lista.dados.filter(item=>item.id===criado.dados).map(item=>item.nome),[edicao.nome])
+   const semSessao=await salvarCurso({...edicao,nome:nomeCurso+' indevido'})
+   assert.equal(semSessao.status,401)
+   console.log('OK REST cursos '+perfil+': cadastro, edicao, releitura e recusa sem sessao')
    // Renovacao e revogacao reais no GoTrue descartavel. A revogacao do refresh
    // nao implica invalidacao imediata do access token anteriormente emitido.
    if(somenteBackend){
