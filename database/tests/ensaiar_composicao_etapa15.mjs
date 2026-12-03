@@ -177,6 +177,8 @@ export async function ensaiarComposicao({container,database,connectionString}) {
    verificarInicioCriacao:cenario=>verificarConcorrenciaInicioCriacao(urlClone.href,cenario),
    verificarRevogacao:cenario=>verificarRevogacaoEmFase(urlClone.href,cenario)})
   assert.equal(sql(banco,"select id from integracao_privada.execucoes where status<>'encerrada'"),escopoInterrompido)
+  sql(banco,readFileSync(new URL('./filas_legadas_indeterminadas_etapa15.sql',import.meta.url),'utf8'),true)
+  console.log('OK legado: quatro indeterminadas sem titularidade preservadas apos COMMIT')
   assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {
