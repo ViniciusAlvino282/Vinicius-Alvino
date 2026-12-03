@@ -41,7 +41,7 @@ export function avaliarPortoes({contexto:c,coleta,manifesto,evidencias,politica,
  const drenagem=avaliarDrenagem({...coleta?.evidencia,produtoresSuspensos:produtores,consumidoresSuspensos:consumidores,cronSuspenso:cron})
  bloqueios.push(...drenagem.bloqueios.map(x=>'drenagem:'+x))
  for(const gate of gates)if(!ver('portao',gate))bloqueios.push('portao:'+gate)
- if(!manifesto||manifesto.backend!==c.backend||manifesto.frontend!==c.frontend||manifesto.candidato!==c.candidato||manifesto.autorizado!==false||manifesto.versao!==1)bloqueios.push('manifesto_invalido')
+ if(!manifesto||digest(manifesto)!==digest(gerarManifestoSuplementar(c)))bloqueios.push('manifesto_invalido')
  return {autorizado:false,resultado:bloqueios.length?'BLOQUEADO':'AGUARDANDO_AUTORIZACAO_INDEPENDENTE',bloqueios}
 }
 export function gerarManifestoSuplementar(c){
