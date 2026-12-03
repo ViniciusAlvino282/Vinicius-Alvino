@@ -59,7 +59,7 @@ jobs:
             node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }} > evidencias/execucao.log 2>&1
           fi
           resultado=$?
-          printf '{"modo":"%s","exit_code":%s,"commit":"%s"}\n' '${{ matrix.modo }}' "$resultado" "$GITHUB_SHA" > evidencias/resultado.json
+          printf '{"modo":"%s","exit_code":%s,"commit":"%s","tentativa":%s}\n' '${{ matrix.modo }}' "$resultado" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" > evidencias/resultado.json
           echo "Modo: ${{ matrix.modo }}; exit code: $resultado" >> "$GITHUB_STEP_SUMMARY"
           if [ "$resultado" -ne 0 ]; then
             # Apenas identificadores de erro, sem SQL, parametros ou credenciais.
@@ -72,7 +72,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: homologacao-${{ matrix.modo }}
+          name: homologacao-${{ matrix.modo }}-tentativa-${{ github.run_attempt }}
           path: |
             evidencias/resultado.json
             evidencias/reversao.json
@@ -89,20 +89,30 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: homologacao-*
+          pattern: homologacao-*-tentativa-*
           path: resultados
       - name: Consolidar
         if: always()
         shell: bash
+        env:
+          MATRIZ_RESULTADO: ${{ needs.catalogo.result }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib
           modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','ensaiar-administrador-restrito','ensaiar-pacote-crm','integracao-appsmith-runtime']
           resultados = []
           for modo in modos:
-              p = pathlib.Path('resultados') / ('homologacao-'+modo) / 'resultado.json'
+              # Selecionar somente a tentativa mais recente de cada modo; jamais
+              # reutilizar sucesso anterior se a nova evidencia estiver ausente ou invalida.
+              base = pathlib.Path('resultados')
+              prefixo = 'homologacao-'+modo+'-tentativa-'
+              candidatos = [(int(x.name[len(prefixo):]),x) for x in base.glob(prefixo+'*')
+                            if x.is_dir() and x.name[len(prefixo):].isdigit()]
+              tentativa, pasta = max(candidatos, default=(0,base/'sem-evidencia'))
+              p = pasta / 'resultado.json'
               try:
                   r = json.loads(p.read_text())
+                  assert r['tentativa'] == tentativa
                   assert r['modo'] == modo and r['commit'] == os.environ['GITHUB_SHA']
                   assert type(r['exit_code']) is int
                   resultados.append(r)
@@ -114,13 +124,13 @@ jobs:
               for r in resultados:
                   estado = 'Sem evidencia' if r['exit_code'] is None else ('OK' if r['exit_code']==0 else 'Falha')
                   f.write('| '+r['modo']+' | '+estado+' |\n')
-          if any(r['exit_code'] != 0 for r in resultados):
+          if os.environ['MATRIZ_RESULTADO'] != 'success' or any(r['exit_code'] != 0 for r in resultados):
               raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: homologacao-consolidada
+          name: homologacao-consolidada-tentativa-${{ github.run_attempt }}
           path: consolidado.json
           if-no-files-found: warn
           retention-days: 14
