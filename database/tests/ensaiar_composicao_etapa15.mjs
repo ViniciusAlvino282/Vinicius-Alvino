@@ -185,6 +185,9 @@ export async function ensaiarComposicao({container,database,connectionString}) {
   console.log('OK legado: RPCs exercitadas e 27 registros sinteticos preservados apos COMMIT')
   await verificarRecuperacaoIntegral(null)
   console.log('OK legado: 27 registros e catalogo integral preservados em restauracao isolada')
+  sql(banco,readFileSync(new URL('../admin/etapa15/candidata-protecao-notificacoes-pos-h1.sql',import.meta.url),'utf8'),true)
+  sql(banco,readFileSync(new URL('./protecao_notificacoes_pos_h1.sql',import.meta.url),'utf8'),true)
+  console.log('OK protecao pos-H1: aviso obsoleto, mensagem manual, renovacao apos reserva e repeticao')
   assert.deepEqual(bloqueios(database),original)
  } finally {
   try {await encerrar()} finally {

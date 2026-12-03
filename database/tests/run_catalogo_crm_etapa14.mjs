@@ -368,8 +368,9 @@ try {
     compararReversaoSeguranca(antes,await snapshotSeguranca(client))
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
     // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
-    const {gerarPacote,bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
-    const pacote=gerarPacote({incluirComposicaoH1:true})
+    const {bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
+    const {gerarCandidatoPosH1}=await import('../admin/etapa15/gerar-candidato-pos-h1.mjs')
+    const pacote=gerarCandidatoPosH1()
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
     assert.equal(pacote.sql.split(bloqueio).length,2)
     const guard="DO $$ BEGIN IF current_database() <> '"+database+"' OR current_user <> '"+admin+
@@ -381,6 +382,7 @@ try {
     await client.query('GRANT CREATE ON DATABASE '+nome(database)+' TO '+admin)
     const integral=pacote.sql.replace(bloqueio,()=>guard)
       .replaceAll("session_user <> 'postgres'","session_user <> '"+admin+"'")
+      .replaceAll("current_user <> 'postgres'","current_user <> '"+admin+"'")
     const primeiraTransferencia='alter function integracao_privada.custom_access_token_hook(jsonb) owner to magika_integracao_api;'
     const ultimaTransferencia='alter function integracao_privada.identidade_crm() owner to magika_integracao_api;'
     assert.equal(integral.split(primeiraTransferencia).length,2)
@@ -399,7 +401,8 @@ try {
       has_schema_privilege('magika_integracao_api','public','CREATE') AS publico,
       has_schema_privilege('magika_integracao_api','integracao_privada','CREATE') AS privado`,[admin])
     assert.deepEqual(delegacao,{membro:false,publico:false,privado:false})
-    console.log('OK aplicacao integral H1 de 43 etapas e rollback por administrador sem superusuario')
+    assert.equal(executar("SELECT has_function_privilege('authenticated','magika_private.motivo_obsolescencia_notificacao(public.notificacoes)','EXECUTE');"),'f')
+    console.log('OK aplicacao integral pos-H1 de 44 etapas e rollback por administrador sem superusuario')
     console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)

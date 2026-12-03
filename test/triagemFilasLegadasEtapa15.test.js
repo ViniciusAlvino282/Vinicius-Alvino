@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import {classificar,triarFilas} from '../database/admin/etapa15/triagem-filas-pos-h1.mjs'
 
 const fixture = Object.freeze([
  ...Array.from({length:5},(_,i)=>({id:'c'+i,fila:'participacao',status:'concluida',tentativas:1,acao:i<2?'adicionar':'remover'})),
@@ -11,21 +12,6 @@ const fixture = Object.freeze([
  ...Array.from({length:9},(_,i)=>({id:'n'+i,fila:'notificacao',status:'pendente',tentativas:0,canal:i===4?'interno':'whatsapp',tipo:i===0?'acesso_proximo_vencimento':i<4?'acesso_vencido':'remocao_pendente',agendaVencida:true,periodo:i<5?'vencido':'ausente'}))
 ].map(x=>Object.freeze({...x,lease:null,marcador:null})))
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
-// Proposta de triagem conservadora; somente classifica, nunca altera fila nem autoriza chamada.
-function classificar(x){
- let decisao='REVISAO_MANUAL'
- if(x.lease || x.marcador) decisao='DRENAR_RECONCILIAR'
- else if(x.fila==='participacao'){
-  if(['concluida','falha'].includes(x.status)) decisao='PRESERVAR_SEM_REPROCESSAR'
-  else if(x.status==='indeterminada') decisao='QUARENTENA_RECONCILIACAO'
-  else if(x.status==='pendente') decisao=x.grupoAutorizado===true?'REVALIDAR_ELEGIBILIDADE':'BLOQUEAR_GRUPO'
- } else if(x.fila==='notificacao' && x.status==='pendente'){
-  if(x.canal==='interno') decisao='REAVALIAR_INTERNO'
-  else if(x.canal==='whatsapp' && x.tipo==='acesso_proximo_vencimento' && x.periodo==='vencido') decisao='OBSOLETA_PRESERVAR'
-  else if(x.canal==='whatsapp') decisao='REAVALIAR_NOTIFICACAO'
- }
- return {id:x.id,decisao,autorizaEnvio:false,autorizaMutacao:false}
-}
 test('fixture reproduz totais agregados do checkpoint sem dados pessoais',()=>{
  assert.equal(fixture.length,27)
  assert.equal(new Set(fixture.map(x=>x.id)).size,27)
@@ -58,4 +44,14 @@ test('vence a agenda sem transformar notificação interna em WhatsApp ou compro
  assert.equal(classificar(interna).decisao,'REAVALIAR_INTERNO')
  assert.equal(classificar({...obsoleta,marcador:'sintetico'}).decisao,'DRENAR_RECONCILIAR')
  assert.ok([obsoleta,interna].every(x=>classificar(x).autorizaEnvio===false))
+})
+
+test('triagem offline detecta deriva e conserva a identidade com ordem diferente',()=>{
+ const original=triarFilas(fixture)
+ assert.equal(original.status,'BLOQUEADO')
+ assert.equal(original.decisoes.length,27)
+ assert.equal(triarFilas([...fixture].reverse(),original.sha256).divergencia,false)
+ assert.equal(triarFilas(fixture.slice(1),original.sha256).divergencia,true)
+ assert.throws(()=>triarFilas([fixture[0],fixture[0]]),/duplicado/)
+ assert.throws(()=>triarFilas([{...fixture[0],mensagem:'sintetica'}]),/projecao/)
 })
