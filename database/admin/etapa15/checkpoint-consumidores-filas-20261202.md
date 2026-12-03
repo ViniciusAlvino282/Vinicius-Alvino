@@ -182,3 +182,9 @@ A matriz de evidências de C21–C34 e o procedimento para a próxima janela est
 - C5. Os 53 hashes de entrada e os artefatos gerados foram conferidos. SHA-256 do SQL de aplicação bloqueado `46794e1cfbd3d5fe7db3b186b40b548a7797bc55adffdcdf0621ab75d1ed51d1`. Evidências locais em `C:\Projetos\Magika-CRM\logs\catalogo-local-20261203-105951-e1539773` e `C:\Projetos\Magika-CRM\logs\catalogo-c5-20261203-112300`.
 
 Próxima ação de homologação neste checkpoint. Executar a rodada integral D no candidato consolidado e registrar o parecer interno com o SHA e a CI correspondentes. A janela externa segue pendente. **NO-GO**.
+
+### Fechamento condicionado — C2, C4 e D (03/12/2026)
+
+A referência funcional `01936e3321a6da0614c4d46ed45853077f20c782` passou na CI (5/5) e na rodada local (14/14, Node 308 aprovados e dois condicionais confirmados separadamente, zero falhas). C4 aceita a recusa preservativa pós-COMMIT (55000), sem alegar reversão integral ou compensação abrangente. O parecer está em [parecer-tecnico-interno-20261203.md](parecer-tecnico-interno-20261203.md).
+
+O volume residual anônimo não teve origem comprovada e fica preservado. Foram introduzidos controles preventivos de limpeza de volumes, containers, redes e dumps sintéticos, mais testes unitários. Próxima ação: homologar somente a alteração de infraestrutura de testes e confirmar a CI da referência final. Não repetir a rodada anterior para recuperar evidências já disponíveis. **NO-GO.**
