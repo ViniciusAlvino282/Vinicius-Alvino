@@ -2,7 +2,7 @@
 BEGIN;
 DO $teste$
 DECLARE
- t record; a uuid; s uuid; operador uuid:=gen_random_uuid();
+ t record; a uuid; s uuid; operador uuid:=gen_random_uuid(); sessao_operador uuid:=gen_random_uuid();
  conteudo text; assinatura text; assinatura_errada text; esquema text;
  papel text; r jsonb; n integer:=0; vigencias integer:=0;
 BEGIN
@@ -18,9 +18,12 @@ BEGIN
   END IF;
  END LOOP;
  ASSERT has_function_privilege('magika_custodio_journal','magika_custodia.provisionar_chave_journal(uuid,bytea,timestamptz)','EXECUTE');
+ ASSERT (SELECT relrowsecurity AND relowner='postgres'::regrole FROM pg_class
+  WHERE oid='magika_private.chaves_recuperacao_journal_notificacao'::regclass);
  SELECT p.usuario_id,ss.id INTO STRICT a,s FROM magika_private.usuarios_perfis p JOIN auth.sessions ss ON ss.user_id=p.usuario_id
  WHERE p.perfil='administrador' AND p.ativo AND (ss.not_after IS NULL OR ss.not_after>clock_timestamp()) ORDER BY ss.id LIMIT 1;
  INSERT INTO auth.users(id) VALUES(operador);
+ INSERT INTO auth.sessions(id,user_id,created_at,updated_at,aal) VALUES(sessao_operador,operador,now(),now(),'aal1');
  INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo) VALUES(operador,'operador',true);
  -- Selecionar exclusivamente tentativas persistidas pela fixture de rotacao antes do backup.
  FOR t IN SELECT x.*,c.chave,c.vigente_ate FROM magika_private.tentativas_notificacao x
@@ -46,7 +49,7 @@ BEGIN
   BEGIN PERFORM magika_custodia.provisionar_chave_journal(t.worker_id,t.chave,clock_timestamp());
    RAISE EXCEPTION 'Administrador CRM provisionou chave'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   RESET ROLE;
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',operador,'role','authenticated','session_id',s)::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',operador,'role','authenticated','session_id',sessao_operador)::text,true);
   SET LOCAL ROLE authenticated;
   BEGIN PERFORM public.crm_recuperar_evidencia_journal_notificacao(t.id,conteudo,assinatura);
    RAISE EXCEPTION 'Operador recuperou evidencia'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;

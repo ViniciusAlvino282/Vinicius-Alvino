@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 
 // Somente clusters descartaveis. Sem portas publicadas, sem senhas exportadas.
 // O dump sintetico trafega em memoria binaria, nunca por stdout dos logs.
-export function verificarRestauracaoIndependente({container,database,arquivo,snapshot,dumpSchema}) {
+export function verificarRestauracaoIndependente({container,database,arquivo,snapshot,dumpSchema,reconciliar}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}_hist_[a-f0-9]{8}$/)
  assert.equal(arquivo,'/tmp/'+database+'.dump')
@@ -21,8 +21,8 @@ export function verificarRestauracaoIndependente({container,database,arquivo,sna
  const sql=(c,db,input)=>docker(['exec','-i',c,'psql','-XAtq','-U','postgres','-d',db,'-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose','-f','-'],input).trim()
  const hash=x=>createHash('sha256').update(x).digest('hex')
  // Exportar somente nomes e atributos nao secretos dos papeis sinteticos.
- const consultaRoles="SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY rolname),'[]') FROM (SELECT rolname,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil,rolconfig FROM pg_roles WHERE rolname NOT LIKE 'pg_%' AND rolname<>'postgres') r;"
- const consultaMembros="SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY papel,membro,origem),'[]') FROM (SELECT pg_get_userbyid(roleid) papel,pg_get_userbyid(member) membro,pg_get_userbyid(grantor) origem,admin_option,inherit_option,set_option FROM pg_auth_members WHERE pg_get_userbyid(roleid) NOT LIKE 'pg_%' OR pg_get_userbyid(member) NOT LIKE 'pg_%') r;"
+ const consultaRoles="SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY rolname),'[]') FROM (SELECT rolname,rolsuper,rolinherit,rolcreaterole,rolcreatedb,rolcanlogin,rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil,rolconfig FROM pg_roles WHERE left(rolname,3)<>'pg_' AND rolname<>'postgres') r;"
+ const consultaMembros="SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY papel,membro,origem),'[]') FROM (SELECT pg_get_userbyid(roleid) papel,pg_get_userbyid(member) membro,pg_get_userbyid(grantor) origem,admin_option,inherit_option,set_option FROM pg_auth_members WHERE left(pg_get_userbyid(roleid),3)<>'pg_' OR left(pg_get_userbyid(member),3)<>'pg_') r;"
  const roles=JSON.parse(sql(container,database,consultaRoles))
  const membros=JSON.parse(sql(container,database,consultaMembros))
  const nome=n=>{assert.match(n,/^(?:postgres|anon|authenticated|service_role|supabase_[a-z0-9_]+|authenticator|magika_[a-z0-9_]+|pg_[a-z0-9_]+)$/);return '"'+n+'"'}
@@ -72,6 +72,7 @@ export function verificarRestauracaoIndependente({container,database,arquivo,sna
   console.log('OK C2: replay com duas vigencias restauradas e negativas de autorizacao')
   const apos=tabelas.map(t=>sql(destino,database,"SELECT count(*)::text || chr(58) || encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x))::text,'[]'),'UTF8')),'hex') FROM "+t+" x;"))
   assert.ok(apos.every((v,i)=>v===antes[i]),'Teste funcional alterou historico restaurado')
+  reconciliar(input=>sql(destino,database,input))
  } finally {
   if(iniciado)docker(['rm','-f',destino])
  }

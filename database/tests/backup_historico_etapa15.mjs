@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { verificarRestauracaoIndependente } from './restauracao_independente_etapa15.mjs'
+import { prepararRecuperacaoCoordenada } from './recuperacao_coordenada_etapa15.mjs'
+import { gerarCandidatoBlocoB } from '../admin/etapa15/gerar-candidato-bloco-b.mjs'
 
 // Ensaio exclusivamente sintetico. Nunca imprimir dumps, chaves ou dados.
 export function verificarBackupHistorico({container,database}) {
@@ -41,10 +43,16 @@ export function verificarBackupHistorico({container,database}) {
    assert.match(fixture,/ROLLBACK;\s*$/)
    sql(clone,fixture.replace(/ROLLBACK;\s*$/,'COMMIT;'))
   }
+  const recuperacao=prepararRecuperacaoCoordenada(input=>sql(clone,input))
   const antes=snapshot(clone)
   for(const valor of antes) assert.ok(Number(valor.split(':')[0])>0,'Fixture sem registros persistidos')
   const schemaAntes=dumpSchema(clone)
+  assert.throws(()=>sql(clone,gerarCandidatoBlocoB().reversao),/SQLSTATE=55000/)
+  assert.deepEqual(snapshot(clone),antes,'Bloqueio alterou historicos, reservas ou chaves')
+  assert.equal(dumpSchema(clone),schemaAntes,'Bloqueio alterou contratos ou permissoes')
+  console.log('OK C4: reversao pos-COMMIT bloqueada com historicos e catalogo preservados')
   exec(['pg_dump','-U','postgres','-Fc','-f',arquivo,clone])
+  const retorno=recuperacao.simularEfeito()
   const restaurado=clone+'_r'
   let criadoR=false
   try {
@@ -55,7 +63,8 @@ export function verificarBackupHistorico({container,database}) {
    assert.ok(dumpSchema(restaurado)===schemaAntes,'Catalogo restaurado divergente')
    assert.ok(snapshot(clone).every((v,i)=>v===antes[i]),'Origem alterada pelo backup')
    console.log('OK backup pos-COMMIT: oito tabelas e catalogo preservados no mesmo cluster')
-   verificarRestauracaoIndependente({container,database:clone,arquivo,snapshot,dumpSchema})
+   verificarRestauracaoIndependente({container,database:clone,arquivo,snapshot,dumpSchema,
+    reconciliar:sqlRestaurado=>recuperacao.reconciliar(sqlRestaurado,retorno)})
   } finally {
    if(criadoR) exec(['dropdb','-U','postgres','--force',restaurado])
   }
