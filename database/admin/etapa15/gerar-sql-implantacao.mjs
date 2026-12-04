@@ -28,4 +28,5 @@ for(const modo of ['aplicar','reverter']){
  assert.match(sql,/COMMIT;\s*$/)
  writeFileSync(resolve(out,modo+'.sql'),'-- REVISAO OFFLINE: BLOQUEADO PARA EXECUCAO. NAO REMOVER O GUARD.\n'+sql,{flag:'wx'})
 }
-console.log('Dois candidatos bloqueados gerados para revisao; nenhuma conexao efetuada.')
+console.log('[SUCESSO] Magika CRM | Revisão local | Administração do banco | 2 candidatos SQL gerados sem conexão ao banco.')
+console.log('[BLOQUEADO] Liberação para produção: NO-GO.')

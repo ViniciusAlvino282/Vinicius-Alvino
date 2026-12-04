@@ -5,6 +5,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { createBaileysGroupAdapter } from '../src/baileysGrupos.js'
 import { transicionarMutacao } from '../src/mutacaoWhatsApp.js'
+import { idsLoteParticipantes } from '../src/loteParticipantesWhatsApp.js'
 import * as diagnostico from '../src/diagnosticoInclusaoBaileys.js'
 
 const grupo = '120363000000001111@g.us'
@@ -101,13 +102,13 @@ function fixture({ erroClaim, idRetornado = uuidAlvo, falhaConexao, leaseExpirad
   return { adapter, chamadas, finais, confirmacoes, logs, ordem, executar: () => processarOperacao(op), cicloUnico }
 }
 
-for (const [modo, id] of [['lid', lid], ['pn', pn]]) {
-  test('envia apenas o identificador exigido pelo modo ' + modo, async () => {
+for (const modo of ['lid', 'pn']) {
+  test('envia o PN comprovado para adicionar em grupo no modo ' + modo, async () => {
     const { adapter, chamadas } = fixture({ modo })
     let iniciou = false
     await adapter.adicionarParticipante(grupo, pn, { onMutationStart: () => { iniciou = true } })
     assert.equal(iniciou, true)
-    assert.deepEqual(chamadas, [{ jid: grupo, ids: [id], acao: 'add' }])
+    assert.deepEqual(chamadas, [{ jid: grupo, ids: [pn], acao: 'add' }])
   })
 }
 
@@ -203,6 +204,7 @@ function lerConfiguracao(env) {
     process: { env, exit: () => { throw Error('execucao_bloqueada') } },
     randomUUID: () => 'worker-teste',
     isAbsolute,
+    idsLoteParticipantes,
     console: { error(mensagem) { throw Error(mensagem) } }
   })
 }

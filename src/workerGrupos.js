@@ -1,9 +1,10 @@
+import { executarLotesParticipantes, idsLoteParticipantes } from './loteParticipantesWhatsApp.js'
 import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 
 import { randomUUID } from 'node:crypto'
 import { simularMutacaoGrupo } from './simulacaoMutacaoGrupo.js'
 import { isAbsolute } from 'node:path'
-import { createBaileysGroupAdapter } from './baileysGrupos.js'
+import { createBaileysGroupAdapter, normalizarTelefone } from './baileysGrupos.js'
 import { hashPnMutacao, transicionarMutacao } from './mutacaoWhatsApp.js'
 import { pathToFileURL } from 'node:url'
 import { executarMutacaoIntegracao } from './workersIntegracao.js'
@@ -24,6 +25,14 @@ const operacaoId = (env.WORKER_GRUPOS_OPERACAO_ID || '').trim()
 
 const workerId = mode === 'PRODUCAO' ? env.WORKER_OPERACIONAL_ID : randomUUID()
 
+function loteValido(valor) {
+  try {
+    idsLoteParticipantes(valor)
+    return true
+  } catch {
+    return false
+  }
+}
 function sair(mensagem) {
   console.error(mensagem)
   process.exit(1)
@@ -40,7 +49,7 @@ if (entradaDireta) {
 
   if (
     mode === 'PRODUCAO' &&
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
+    !loteValido(operacaoId)
   ) {
     sair('Informe um WORKER_GRUPOS_OPERACAO_ID válido para produção.')
   }
@@ -147,6 +156,7 @@ async function processarOperacao(op) {
   let chamadaExternaIniciada = false
   let evidenciaExternaConcluida = false
   let observacaoPosMutacao
+  let etapa = 'contexto_banco'
 
   const rotulo = `${op.operacao_id} | aluno ${op.aluno_id} | grupo ${op.grupo_id}`
 
@@ -179,6 +189,7 @@ async function processarOperacao(op) {
       return
     }
 
+    etapa = 'consulta_pn_lid'
     const estado = await adapter.consultarGrupo(
       op.grupo_jid,
       op.aluno_telefone
@@ -251,11 +262,12 @@ async function processarOperacao(op) {
       return
     }
 
-    const participanteId = estado.participanteJid
+    const telefoneCadastrado = normalizarTelefone(op.aluno_telefone)
+    const participanteId = telefoneCadastrado && telefoneCadastrado + '@s.whatsapp.net'
 
     if (
       typeof participanteId !== 'string' ||
-      !participanteId.endsWith('@s.whatsapp.net')
+      !estado.participanteJid?.endsWith('@s.whatsapp.net')
     ) {
       await finalizarOperacao(
         op,
@@ -280,14 +292,17 @@ async function processarOperacao(op) {
       return
     }
 
+    etapa = 'autorizar_pn_cadastrado'
     if (!await transicionarMutacao(rpc, op, workerId, 'autorizar', participanteId)) {
       throw new Error('Remocao sem autorizacao operacional.')
     }
 
+    etapa = 'mutacao_lote_whatsapp'
     await adapter.removerParticipante(
       op.grupo_jid,
       participanteId,
       {
+        podeEnviar: () => !encerrando && Date.parse(op.lease_expires_at) > Date.now(),
         onMutationStart: async () => {
           if (encerrando) throw new Error('Encerramento antes do marcador.')
           chamadaExternaIniciada = true
@@ -304,6 +319,7 @@ async function processarOperacao(op) {
       throw new Error('Nao foi possivel registrar o retorno da remocao.')
     }
 
+    etapa = 'consulta_pos_mutacao'
     const verificacao = await adapter.consultarGrupo(
       op.grupo_jid,
       op.aluno_telefone,
@@ -352,7 +368,7 @@ async function processarOperacao(op) {
 
     console.log(`Remoção confirmada pelo WhatsApp e Supabase: ${rotulo}`)
   } catch (erro) {
-    console.error(`Erro na operação ${rotulo}: falha no processamento.`)
+    console.error(JSON.stringify({ etapa, categoria: 'falha_remocao' }))
 
     try {
       if (chamadaExternaIniciada || evidenciaExternaConcluida) {
@@ -360,7 +376,7 @@ async function processarOperacao(op) {
           op,
           'indeterminada',
           `A chamada externa foi iniciada, mas o resultado não pôde ser confirmado: falha operacional`,
-          { exige_reconciliacao: true }
+          { exige_reconciliacao: true, etapa }
         ).catch(erroFinalizacao => {
           // Um retorno tardio v?lido pode j? ter sido registrado ap?s o sweep.
           if (!observacaoPosMutacao) throw erroFinalizacao
@@ -383,7 +399,7 @@ async function processarOperacao(op) {
           op,
           'falha',
           `Falha antes da chamada ao WhatsApp: falha operacional`,
-          { chamada_externa_iniciada: false },
+          { chamada_externa_iniciada: false, etapa },
           300
         )
       }
@@ -396,7 +412,7 @@ async function processarOperacao(op) {
   }
 }
 
-async function cicloUnico() {
+async function reivindicarOperacao(operacaoId) {
   if (!wa.isOpen()) {
     throw new Error('WhatsApp não está conectado.')
   }
@@ -412,11 +428,7 @@ async function cicloUnico() {
     }
   )
 
-  if (!operacoes?.length) {
-    console.log('A operação específica não está elegível para processamento.')
-    console.log('Nenhuma outra operação será reivindicada.')
-    return
-  }
+  if (!operacoes?.length) return null
 
   if (operacoes.length !== 1) {
     throw new Error('A RPC retornou uma quantidade inesperada de operações.')
@@ -428,9 +440,18 @@ async function cicloUnico() {
     throw new Error('A operação retornada não corresponde ao ID autorizado.')
   }
 
-  await processarOperacao(op)
+  return op
 }
 
+async function processarLoteOperacoes(ids) {
+  const resultados = await Promise.allSettled(ids.map(async id => {
+    if (encerrando) return
+    const op = await reivindicarOperacao(id)
+    if (op) await processarOperacao(op)
+  }))
+  const rejeicoes = resultados.filter(r => r.status === 'rejected')
+  if (rejeicoes.length) throw new Error('Falha operacional ao processar parte do lote.')
+}
 function encerrar() {
   if (encerrando) return
 
@@ -458,7 +479,7 @@ async function main() {
 
   console.log(`Operação autorizada: ${operacaoId}`)
   console.log('Modo de execução: ciclo único.')
-  console.log('Limite: uma operação.')
+  const ids = idsLoteParticipantes(operacaoId)
 
   supabase = clienteRpcWorkerOperacional(await autenticarWorkerOperacional(env, 'remocao'), workerId)
   const { createWhatsApp } = await import('./whatsapp.js')
@@ -470,7 +491,7 @@ async function main() {
     }
   })
 
-  adapter = createBaileysGroupAdapter(wa)
+  adapter = createBaileysGroupAdapter(wa, { lote: ids.length > 1, tamanhoLote: env.MAGIKA_LOTE_ESTRITO === 'SIM' ? ids.length : undefined })
 
   try {
     wa.start()
@@ -478,7 +499,7 @@ async function main() {
 
     console.log('WhatsApp conectado.')
 
-    await cicloUnico()
+    await executarLotesParticipantes(ids, processarLoteOperacoes)
   } finally {
     await wa.stop()
     console.log('Ciclo único encerrado. Worker finalizado.')

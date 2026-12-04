@@ -7,14 +7,14 @@ import { normalizarJid, normalizarTelefone } from '../src/baileysGrupos.js'
 const telefone = '491760000000'
 const jid = telefone + '@s.whatsapp.net'
 
-function fixture({ antesDaSessao = async () => {}, criarSocket } = {}) {
+function fixture({ antesDaSessao = async () => {}, criarSocket, contaAutorizada = telefone, jidPersistido = jid } = {}) {
   let sockets = 0
   let liberacoes = 0
   let sessaoIniciada
   const iniciada = new Promise(resolve => { sessaoIniciada = resolve })
   const socket = { user: { id: jid }, ev: new EventEmitter(), end() {} }
   const wa = createWhatsApp({
-    contaAutorizada: telefone,
+    contaAutorizada,
     async bloquear() { return async () => { liberacoes++ } },
     async carregar() {
       return {
@@ -22,7 +22,7 @@ function fixture({ antesDaSessao = async () => {}, criarSocket } = {}) {
         async carregarSessao() {
           sessaoIniciada()
           await antesDaSessao()
-          return { state: { creds: { registered: true, me: { id: jid } } }, async saveCreds() {} }
+          return { state: { creds: { registered: true, me: { id: jidPersistido } } }, async saveCreds() {} }
         },
         criarSocket(opcoes) { sockets++; return criarSocket ? criarSocket(opcoes) : socket }
       }
@@ -68,6 +68,31 @@ test('normalizacao preserva DDI e nono digito e distingue PN de LID', () => {
   assert.equal(normalizarJid('491760000000@exemplo.com'), null)
 })
 
+test('valida o PN do socket com sufixo de dispositivo e rejeita PN divergente ou LID isolado', async t => {
+  for (const [id, autorizado] of [
+    [`${telefone}:24@s.whatsapp.net`, true],
+    ['491760000001:24@s.whatsapp.net', false],
+    [`${telefone}:24@lid`, false]
+  ]) {
+    const socketPronto = Promise.withResolvers()
+    const { wa } = fixture({
+      contaAutorizada: '+49 (176) 000-0000',
+      criarSocket() {
+        const socket = { user: { id, lid: `${telefone}:24@lid` }, ev: new EventEmitter(), end() {} }
+        socketPronto.resolve(socket)
+        return socket
+      }
+    })
+    t.after(() => wa.stop())
+    wa.start()
+    const socket = await socketPronto.promise
+    socket.ev.emit('connection.update', { connection: 'open' })
+    if (autorizado) await wa.waitOpen(1000)
+    else await assert.rejects(wa.waitOpen(1000), /Conta conectada diverge/)
+    assert.equal(wa.isOpen(), autorizado)
+  }
+})
+
 test('socket reconecta sem replay e ignora eventos tardios do socket anterior', async t => {
   const aguardandoSockets = [Promise.withResolvers(), Promise.withResolvers()]
   let total = 0
@@ -99,4 +124,51 @@ test('socket reconecta sem replay e ignora eventos tardios do socket anterior', 
   assert.equal(await nova.opcoes.getMessage(key), undefined)
   assert.equal(wa.socket(), nova.socket)
   assert.equal(envios, 0)
+})
+
+test('nono digito exige confirmacao do WhatsApp para o PN brasileiro persistido', async t => {
+  const contaAutorizada = '5581999990000'
+  const pn = '558199990000:24@s.whatsapp.net'
+  const lid = '123456789012345@lid'
+  for (const [nome, resposta, permitido] of [
+    ['PN retornado', [{ exists: true, jid: pn }], true],
+    ['LID confirmado', [{ exists: true, jid: contaAutorizada + '@s.whatsapp.net', lid }], true],
+    ['LID de outra conta', [{ exists: true, jid: contaAutorizada + '@s.whatsapp.net', lid: '123456789012346@lid' }], false],
+    ['PN de outro DDD', [{ exists: true, jid: '558299990000@s.whatsapp.net', lid }], false],
+    ['sem resultado', [], false],
+    ['falha da consulta', null, false]
+  ]) {
+    await t.test(nome, async t => {
+      const pronto = Promise.withResolvers()
+      const { wa } = fixture({
+        contaAutorizada, jidPersistido: pn,
+        criarSocket() {
+          const socket = {
+            user: { id: pn, lid: lid.replace('@', ':24@') }, ev: new EventEmitter(), end() {},
+            async onWhatsApp(numero) {
+              assert.equal(numero, contaAutorizada)
+              assert.equal(wa.isOpen(), false)
+              if (!resposta) throw new Error('Consulta indisponivel')
+              return resposta
+            }
+          }
+          pronto.resolve(socket)
+          return socket
+        }
+      })
+      t.after(() => wa.stop())
+      wa.start()
+      const socket = await pronto.promise
+      socket.ev.emit('connection.update', { connection: 'open' })
+      if (permitido) await wa.waitOpen(1000)
+      else await assert.rejects(wa.waitOpen(1000), /Conta conectada diverge/)
+    })
+  }
+  for (const jidPersistido of ['558299990000@s.whatsapp.net', '548199990000@s.whatsapp.net']) {
+    const { wa, sockets } = fixture({ contaAutorizada, jidPersistido })
+    wa.start()
+    await assert.rejects(wa.waitOpen(1000), /Falha ao inicializar/)
+    assert.equal(sockets(), 0)
+    await wa.stop()
+  }
 })

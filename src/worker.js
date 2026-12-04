@@ -2,10 +2,12 @@
 import { randomUUID, createHash } from 'node:crypto'
 import { criarJournalNotificacao } from './journalNotificacao.js'
 import { autenticarWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
-import { mascarar, entre, dormir } from './util.js'
+import { entre, dormir } from './util.js'
 import { pathToFileURL } from 'node:url'
 import { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
 import { executarWorkerIntegracaoCli } from './workerIntegracaoCli.js'
+import { createBaileysGroupCreationAdapter } from './baileysCriacaoGrupo.js'
+import { normalizarJid } from './baileysGrupos.js'
 export { executarNotificacoesIntegracao } from './notificacoesIntegracao.js'
 
 const entradaDireta = Boolean(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
@@ -25,11 +27,12 @@ const TIPOS_PERMITIDOS = new Set([
   'acesso_proximo_vencimento',
   'acesso_vencido',
   'renovacao_confirmada',
-  'mensagem_manual'
+  'mensagem_manual',
+  'comunicado_turma'
 ])
 
 function sair(msg) {
-  console.error(msg)
+  console.error(`[BLOQUEADO] ${msg}`)
   process.exit(1)
 }
 
@@ -83,7 +86,7 @@ function encerrar() {
   if (encerrando) return
 
   encerrando = true
-  console.log('\nEncerrando worker...')
+  console.log('[INFO] Encerramento do worker de notificações solicitado.')
   acordar?.()
 }
 
@@ -173,6 +176,23 @@ async function registrarIndeterminada(n, motivo) {
 }
 
 async function resolverDestinatario(n) {
+  if (n.tipo === 'comunicado_turma') {
+    if (n.aluno_id !== null || n.telefone !== null || !n.grupo_id) {
+      throw new Error('Comunicado coletivo com destinatário incompatível.')
+    }
+    const destino = await executarRpc('consultar_destino_comunicado', {
+      p_notificacao_id: n.notificacao_id, p_worker_id: workerId, p_lease_token: n.lease_token
+    })
+    if (destino?.tipo !== 'GRUPO' || !/^[0-9]+(?:-[0-9]+)?@g\.us$/.test(destino.jid)) {
+      throw new Error('Grupo vinculado à turma indisponível ou sem autorização.')
+    }
+    const grupos = createBaileysGroupCreationAdapter(wa)
+    const metadata = await grupos.consultarGrupo(destino.jid)
+    if (!grupos.identificarAdministrador(metadata)) {
+      throw new Error('Conta administradora do grupo não confirmada.')
+    }
+    return destino.jid
+  }
   let digitos = String(n.telefone ?? '').replace(/\D/g, '')
 
   if (!digitos) throw new Error('Telefone vazio')
@@ -184,11 +204,12 @@ async function resolverDestinatario(n) {
   const sock = wa.socket()
   const [resultado] = await sock.onWhatsApp(digitos)
 
-  if (!resultado?.exists || !resultado?.jid) {
+  const jid = normalizarJid(resultado?.jid)
+  if (!resultado?.exists || !(jid?.endsWith('@s.whatsapp.net') || jid?.endsWith('@lid'))) {
     throw new Error('Numero sem WhatsApp')
   }
 
-  return resultado.jid
+  return jid
 }
 
 async function iniciarEnvio(n) {
@@ -225,10 +246,11 @@ async function marcarEnviada(n, idExterno) {
 }
 
 async function processarNotificacao(n) {
-  const rotulo = `#${n.notificacao_id} ${n.tipo} -> ${mascarar(n.telefone)}`
+  const coletivo = n.tipo === 'comunicado_turma'
+  const rotulo = `#${n.notificacao_id} ${coletivo ? 'GRUPO' : 'INDIVIDUAL'} — ${n.tipo}`
 
   if (!TIPOS_PERMITIDOS.has(n.tipo)) {
-    console.error(`Tipo nao permitido: ${rotulo}`)
+    console.error(`[BLOQUEADO] Tipo de notificação incompatível com o envio WhatsApp. ${rotulo}.`)
     await registrarFalha(n, 'Tipo nao permitido para envio WhatsApp.', 86400)
     return
   }
@@ -239,8 +261,11 @@ async function processarNotificacao(n) {
 
   try {
     jid = await resolverDestinatario(n)
+    if (env.MAGIKA_NOTIFICACAO_ALVO && !coletivo && jid !== env.MAGIKA_NOTIFICACAO_PN) {
+      throw new Error('Destinatário diverge da identidade previamente confirmada.')
+    }
   } catch {
-    console.error(`Falha ao resolver destinatario antes do envio ${rotulo}.`)
+    console.error(`[BLOQUEADO] Destinatário indisponível, incompatível ou sem autorização. ${rotulo}.`)
     await registrarFalha(n, 'Falha ao resolver destinatario antes do envio.')
     return
   }
@@ -261,12 +286,12 @@ async function processarNotificacao(n) {
   try {
     iniciado = await iniciarEnvio(n)
   } catch {
-    console.error(`Nao foi possivel confirmar o inicio do envio ${rotulo}.`)
+    console.error(`[ERRO] O banco não confirmou a reserva de envio. ${rotulo}.`)
     return
   }
 
   if (!iniciado) {
-    console.error(`Envio bloqueado: lease invalido ou expirado. ${rotulo}`)
+    console.error(`[BLOQUEADO] Reserva de envio indisponível ou expirada. ${rotulo}.`)
     return
   }
 
@@ -276,6 +301,8 @@ async function processarNotificacao(n) {
   try {
     if (reserva.notificacaoId !== n.notificacao_id || reserva.workerId !== workerId ||
         reserva.sessaoId !== env.WORKER_SESSAO_ID) throw new Error('Reserva divergente')
+    if (coletivo ? (reserva.destinatarioTipo !== 'GRUPO' || reserva.destinoJid !== jid) :
+      reserva.destinatarioTipo === 'GRUPO') throw new Error('Destino diverge da reserva.')
     preparacao = await journal.gravar({...reserva, fase:'preparada', observadoEm:new Date().toISOString()})
     await persistirEvidenciaJournal(n, preparacao)
   } catch {
@@ -293,9 +320,22 @@ async function processarNotificacao(n) {
   let resultado
 
   try {
-    resultado = await wa.socket().sendMessage(jid, {
-      text: n.mensagem
-    }, { messageId: preparacao.messageId })
+    const sock = wa.socket()
+    const opcoes = { messageId: preparacao.messageId }
+    if (coletivo) {
+      const [ack, retorno] = await Promise.all([
+        sock.waitForMessage(preparacao.messageId, 15000),
+        sock.sendMessage(jid, { text: n.mensagem }, opcoes)
+      ])
+      if (ack?.tag !== 'ack' || ack.attrs?.class !== 'message' || ack.attrs?.error ||
+          ack.attrs?.from !== jid || ack.attrs?.id !== preparacao.messageId ||
+          retorno?.key?.id !== preparacao.messageId || retorno?.key?.remoteJid !== jid) {
+        throw new Error('Aceite coletivo não confirmado pelo servidor.')
+      }
+      resultado = retorno
+    } else {
+      resultado = await sock.sendMessage(jid, { text: n.mensagem }, opcoes)
+    }
   } catch {
     // A chamada externa foi iniciada.
     // Nao sabemos com certeza se o WhatsApp aceitou a mensagem.
@@ -308,7 +348,7 @@ async function processarNotificacao(n) {
 
   const idExterno = resultado?.key?.id
 
-  if (idExterno !== preparacao.messageId) {
+  if (idExterno !== preparacao.messageId || (coletivo && resultado?.key?.remoteJid !== jid)) {
     await registrarIndeterminada(
       n,
       'Retorno local sem identificador correspondente a reserva.'
@@ -318,6 +358,13 @@ async function processarNotificacao(n) {
 
   try {
     const retorno = await journal.gravar({...reserva, fase:'retorno_local', observadoEm:new Date().toISOString()})
+    if (coletivo) {
+      const aceito = await executarRpc('registrar_aceite_comunicado', {
+        p_notificacao_id: n.notificacao_id, p_worker_id: workerId,
+        p_lease_token: n.lease_token, p_referencia: idExterno
+      })
+      if (aceito !== true) throw new Error('O banco recusou a evidência de aceite.')
+    }
     await persistirEvidenciaJournal(n, retorno)
     const marcada = await marcarEnviada(n, idExterno)
 
@@ -337,7 +384,7 @@ async function processarNotificacao(n) {
   }
 
   console.log(
-    `Enviada ${rotulo} (${enviadosHoje}/${tetoDiario} hoje) - ID: ${idExterno}`
+    `[SUCESSO] ${coletivo ? 'Aceite do servidor confirmado' : 'Retorno local de envio confirmado'} e registrado no banco. ${rotulo}. ${enviadosHoje}/${tetoDiario} tentativas hoje. Entrega e leitura não verificadas.`
   )
 }
 
@@ -361,7 +408,11 @@ async function ciclo() {
     processadas < limit &&
     contadorDoDia() < tetoDiario
   ) {
-    const data = await executarRpc('reivindicar_notificacoes', {
+    const data = env.MAGIKA_COMUNICADO_ALVO
+      ? await executarRpc('reivindicar_comunicado_turma', {
+        p_notificacao_id: env.MAGIKA_COMUNICADO_ALVO, p_worker_id: workerId, p_lease_segundos: 600
+      })
+      : await executarRpc('reivindicar_notificacoes', {
       p_limite: 1,
       p_worker_id: workerId,
       p_lease_segundos: 600
@@ -370,6 +421,12 @@ async function ciclo() {
     if (!data?.length) break
 
     const n = data[0]
+    if (env.MAGIKA_COMUNICADO_ALVO && (n.notificacao_id !== env.MAGIKA_COMUNICADO_ALVO || n.tipo !== 'comunicado_turma')) {
+      throw new Error('Comunicado reivindicado diverge da autorização.')
+    }
+    if (env.MAGIKA_NOTIFICACAO_ALVO && n.notificacao_id !== env.MAGIKA_NOTIFICACAO_ALVO) {
+      throw new Error('Notificação reivindicada diverge do alvo autorizado.')
+    }
     processadas++
 
     if (encerrando) {
@@ -394,7 +451,7 @@ async function main() {
     await executarWorkerIntegracaoCli(executarNotificacoesIntegracao,env,{limite:limit})
     return
   }
-  console.log(`WORKER DE NOTIFICACOES - MODO ${mode}`)
+  console.log(`[INFO] Magika CRM | ${mode} | Notificações WhatsApp | Envio de texto`)
   console.log(`Identificador do worker: ${workerId}`)
 
   if (mode === 'SIMULACAO') {
@@ -427,6 +484,8 @@ async function main() {
   wa.start()
 
   // Aguarda a primeira conexao sem bloquear o encerramento.
+  const cicloUnico = env.MAGIKA_NOTIFICACAO_ALVO || env.MAGIKA_COMUNICADO_ALVO
+  if (cicloUnico) await wa.waitOpen(120000)
   while (!encerrando && !wa.isOpen()) {
     await esperar(1000)
   }
@@ -438,6 +497,7 @@ async function main() {
       console.error('Erro no ciclo de notificacoes.')
     }
 
+    if (cicloUnico) break
     if (!encerrando) {
       await esperar(wa.isOpen() ? pollMs : 1000)
     }

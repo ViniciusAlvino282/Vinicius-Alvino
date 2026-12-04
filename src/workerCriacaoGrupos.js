@@ -1,3 +1,4 @@
+import { LIMITE_LOTE_WHATSAPP } from './limitesGrupoWhatsApp.js'
 import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
@@ -19,9 +20,9 @@ const workerId = modo === 'PRODUCAO' ? process.env.WORKER_OPERACIONAL_ID : rando
 class ErroConfiguracao extends Error {}
 
 function lerMaxParticipantes() {
-  const max = Number(process.env.WORKER_CRIACAO_MAX_PARTICIPANTES ?? '1')
-  if (!Number.isInteger(max) || max < 1 || max > 5) {
-    throw new ErroConfiguracao('WORKER_CRIACAO_MAX_PARTICIPANTES deve ser um inteiro de 1 a 5.')
+  const max = Number(process.env.WORKER_CRIACAO_MAX_PARTICIPANTES ?? (modo === 'PRODUCAO' ? LIMITE_LOTE_WHATSAPP : 1))
+  if (!Number.isInteger(max) || max < 1 || max > LIMITE_LOTE_WHATSAPP) {
+    throw new ErroConfiguracao(`WORKER_CRIACAO_MAX_PARTICIPANTES deve ser um inteiro de 1 a ${LIMITE_LOTE_WHATSAPP}.`)
   }
   return max
 }
@@ -34,8 +35,8 @@ function exigirUuid(valor, campo) {
 
 function criarRepositorioSimulado(maxParticipantes) {
   const participantes = Array.from({ length: maxParticipantes }, (_, i) => ({
-    aluno_id: `00000000-0000-4000-8000-00000000000${i + 3}`,
-    jid: `558199999000${i}@s.whatsapp.net`
+    aluno_id: `00000000-0000-4000-8000-${String(i + 3).padStart(12, '0')}`,
+    jid: `55819999900${String(i).padStart(2, '0')}@s.whatsapp.net`
   }))
   const participanteJid = '5581999990000@s.whatsapp.net'
   return {

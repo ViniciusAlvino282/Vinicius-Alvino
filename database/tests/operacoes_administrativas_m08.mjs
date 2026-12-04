@@ -84,7 +84,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  await ok(admin,'editar_aluno',editado)
  await neg(oper,'editar_aluno',editado,'PT412')
  assert.equal((await listar(admin,'alunos',prefix))[0].nome,editado.nome)
- console.log('OK ADM REST: inclusão e edição de aluno')
+ console.log('[OK] Magika CRM | Laboratório descartável | Administração | Cadastro e edição de aluno confirmados pela API.')
  await query("INSERT INTO public.cursos(id,nome,formato) VALUES($1,$2,'turma')",[curso,prefix])
  const inicio=(await query(`SELECT to_char((now() AT TIME ZONE 'America/Sao_Paulo')-interval '1 day','YYYY-MM-DD"T"HH24:MI:SS') AS inicio`))[0].inicio
  const turmaDados={nome:prefix+' Turma',curso_id:curso,inicio_local:inicio}
@@ -97,7 +97,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
  await ok(oper,'editar_turma',{...antesTurma,nome:prefix+' Turma editada'})
  await neg(oper,'editar_turma',antesTurma,'PT412')
  ;[antesTurma]=await listar(oper,'turmas',prefix)
- console.log('OK ADM REST: inclusão e edição de turma')
+ console.log('[OK] Magika CRM | Laboratório descartável | Administração | Cadastro e edição de turma confirmados pela API.')
  await query(`INSERT INTO public.produtos(id,curso_id,turma_id,nome,tipo,preco,duracao_dias)
   VALUES($1,$2,$3,$4,'matricula_turma',100,30)`,[produto,curso,turma,prefix])
  const dadosPg={aluno_id:aluno,produto_id:produto,valor:'100.00',referencia:prefix}
@@ -148,8 +148,8 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
   for(const acao of acoes)await neg(revogada,acao)
   await fronteira(revogada)
  }
- console.log('OK ADM REST: 60 negativas preservadas, JWT expirado e perfil desativado recusados')
- console.log('OK ADM REST: perfis, sessão ausente e revogada, cadastros, edições, concorrência, pagamento, ativação e auditoria')
+ console.log('[OK] Administração. 60 respostas de acesso negado verificadas, incluindo token expirado e perfil desativado.')
+ console.log('[OK] Administração. Validados perfis, ausência e revogação de sessão, cadastros, edições, concorrência, pagamentos, ativação e registros de auditoria.')
  let grupo,periodo,periodoRenovado,pagamentoRenovacao
  return {
   criacao:{turma,jid},
@@ -181,7 +181,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
    assert.ok(periodoRenovado)
    assert.equal(periodoRenovado.inicio_em.toISOString(),periodo.termina_em.toISOString())
    assert.deepEqual((await query('SELECT id,inicio_em,termina_em FROM public.periodos_acesso WHERE id=$1',[periodo.id]))[0],periodo)
-   console.log('OK ADM: primeira vigência no início oficial, renovação no término vigente e histórico preservado')
+   console.log('[OK] Concessões de acesso. A primeira vigência começa no início oficial da turma. A renovação começa no término da vigência anterior. Histórico preservado.')
   },
   async prepararRemocao(){
    const dadosRem={aluno_id:aluno,turma_id:turma,grupo_id:grupo,justificativa:'Solicitação sintética após o vencimento'}
@@ -204,7 +204,7 @@ export async function ensaiarOperacoesAdministrativas({ gateway, contas, post, c
    assert.equal((await listar(oper,'remocoes',prefix)).find(r=>r.id===fixture.idOperacao).status,'concluida')
    assert.equal((await query("SELECT count(*)::int AS total FROM magika_private.auditoria_operacoes_administrativas WHERE acao='solicitar_remocao' AND alvo=$1",
     [fixture.idOperacao]))[0].total,1)
-   console.log('OK ADM: remoção simulada após vencimento, solicitação concorrente única e auditoria preservada')
+   console.log('[OK] Remoção simulada após vencimento da concessão de acesso. 1 solicitação registrada sob concorrência. Registro de auditoria preservado.')
   },
   async prepararFixturesVisuais(){
    const perfis=['1366 administrador','1366 operador','390 administrador','390 operador']

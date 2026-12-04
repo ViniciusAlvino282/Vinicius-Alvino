@@ -4,13 +4,13 @@ import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClien
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomBytes,randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as esperar } from 'node:timers/promises'
 import { verificarExpiracaoAuth } from './expiracao_auth_appsmith_etapa15.mjs'
 
-export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo=false}) {
+export async function prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo=false,whatsappLab=false}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  const sufixo=randomBytes(5).toString('hex')
@@ -22,6 +22,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
  const pasta=await mkdtemp(join(tmpdir(),'magika-appsmith-backend-h1-'))
  const config=join(pasta,'default.conf')
  const arquivo=join(pasta,'contas-sinteticas.json')
+ const controle=whatsappLab ? process.env.MAGIKA_WHATSAPP_LAB_CONTROLE : undefined
  const recursos=[]
  const etiqueta='org.magika.lab.execucao='+sufixo
  const existe=(tipo,nome)=>docker(tipo==='container'?['ps','-a','--filter','name=^/'+nome+'$','--format','{{.Names}}']:['network','ls','--format','{{.Name}}']).split(/\r?\n/).includes(nome)
@@ -84,7 +85,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   assert.ok(dono('network',rede),'Rede sem propriedade comprovada')
   console.log('LAB recurso rede='+rede+' execucao='+sufixo)
   // CI usa somente backend descartavel; o Appsmith local continua opcional nesse ensaio.
-  const somenteBackend=process.env.MAGIKA_H1_SOMENTE_BACKEND==='SIM'
+  const somenteBackend=whatsappLab||process.env.MAGIKA_H1_SOMENTE_BACKEND==='SIM'
   const appsmith=process.env.MAGIKA_H1_APPSMITH_CONTAINER??'magika-appsmith-h1-runtime'
   assert.match(appsmith,/^magika-appsmith-h1-(runtime|[a-f0-9]{10})$/)
   for(const nome of somenteBackend?[container]:[container,appsmith]){
@@ -178,7 +179,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    console.log('OK REST '+perfil+': gravacao direta recusada para alunos, turmas, matriculas e pagamentos')
    // Renovacao e revogacao reais no GoTrue descartavel. A revogacao do refresh
    // nao implica invalidacao imediata do access token anteriormente emitido.
-   if(somenteBackend){
+   if(somenteBackend&&!whatsappLab){
     cenariosAuth.push({perfil,conta,id,rpc:'crm_dashboard_snapshot',args:{},
      validar:dados=>assert.equal(dados.perfil,perfil)})
     const renovar=refresh_token=>post(gateway+'/auth/v1/token?grant_type=refresh_token',{refresh_token})
@@ -201,10 +202,11 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    contas[perfil]=conta
   }
   let operacoesAdministrativas
-  if(administrativo){
+  if(administrativo&&!whatsappLab){
    const {ensaiarOperacoesAdministrativas}=await import('./operacoes_administrativas_m08.mjs')
    operacoesAdministrativas=await ensaiarOperacoesAdministrativas({gateway,contas,post,client,segredoSintetico:segredo})
   }
+  const workersLab={}
   const botOperacional='cc010000-0000-4000-8000-000000000001'
   const sessaoOperacional=randomUUID()
   psql(`INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em)
@@ -219,10 +221,14 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
    const worker=randomUUID()
    psql(`INSERT INTO auth.users(id,email) VALUES('${usuario}','${conta.email}');
      INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
-       VALUES('${worker}','${sessaoOperacional}','${usuario}','${finalidade}',now()+interval '1 hour');`)
+       VALUES('${worker}','${sessaoOperacional}','${usuario}','${finalidade}',now()+interval '${controle ? '4 hours' : '1 hour'}');`)
    const ambiente={SUPABASE_URL:gateway,SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture_h1',
     WORKER_AUTH_EMAIL:conta.email,WORKER_AUTH_PASSWORD:conta.password,
     WORKER_OPERACIONAL_ID:worker,WORKER_BOT_ID:botOperacional,WORKER_SESSAO_ID:sessaoOperacional}
+   if(whatsappLab){
+    workersLab[finalidade]=ambiente
+    continue
+   }
    const cliente=await autenticarWorkerOperacional(ambiente,finalidade)
    try {
     const dedicado=finalidade==='notificacao'?cliente:clienteRpcWorkerOperacional(cliente,worker)
@@ -260,7 +266,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
      await homologarParticipacaoOperacional({ambiente,psql,finalidade,fixture})
      await operacoesAdministrativas.verificarRemocao(fixture)
     }
-    if(somenteBackend){
+    if(somenteBackend&&!whatsappLab){
      const workerCurto=randomUUID()
      psql(`INSERT INTO magika_private.vinculos_workers_operacionais(worker_id,sessao_id,usuario_id,finalidade,valido_ate)
       VALUES('${workerCurto}','${sessaoOperacional}','${usuario}','${finalidade}',now()+interval '1 hour');`)
@@ -272,7 +278,7 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
     assert.equal((await dedicado.rpc(nome,args)).error?.code,'42501')
    } finally { await encerrarClienteWorkerOperacional(cliente) }
   }
-  if(somenteBackend){
+  if(somenteBackend&&!whatsappLab){
    const authCurto=base+'-auth-curto'
    subir(authCurto,imagemAuth,9999,{...envAuth,API_EXTERNAL_URL:`http://${authCurto}:9999`,GOTRUE_JWT_EXP:'12'})
    const origemAuth=porta(authCurto,9999)
@@ -291,12 +297,27 @@ export async function prepararBackendAppsmithH1({container,database,psql,client,
   }
   console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
 
-  if(somenteBackend)return
+  if(somenteBackend&&!whatsappLab)return
   if(operacoesAdministrativas)await operacoesAdministrativas.prepararFixturesVisuais()
-  await writeFile(arquivo,JSON.stringify({url:`http://${api}`,host:gateway,contas}),{mode:0o600})
+  await writeFile(arquivo,JSON.stringify({url:`http://${api}`,host:gateway,contas,...(whatsappLab?{workersLab}:{})}),{mode:0o600})
   console.log('OK GoTrue e PostgREST reais: administrador e operador autenticados no backend descartável')
   console.log('APP_H1_DATASOURCE '+`http://${api}`)
   console.log('APP_H1_FIXTURES '+arquivo)
+  if(controle){
+   const pronto=join(controle,'pronto.tmp')
+   await writeFile(pronto,JSON.stringify({arquivo,gateway,container,database}),{mode:0o600})
+   await rename(pronto,join(controle,'pronto.json'))
+   const limite=Date.now()+4*60*60*1000
+   while(Date.now()<limite){
+    const parar=await readFile(join(controle,'parar'),'utf8').catch(erro=>{
+     if(erro.code==='ENOENT')return null
+     throw erro
+    })
+    if(parar!==null)break
+    await esperar(1000)
+   }
+   return
+  }
   const duracao=Number(process.env.MAGIKA_APPSMITH_H1_SEGUNDOS||900)
   assert.ok(Number.isInteger(duracao)&&duracao>=1&&duracao<=3600)
   await new Promise(resolve=>{

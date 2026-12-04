@@ -15,10 +15,10 @@ const obrigatorias=['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','WORKER_AUTH_EMAIL
   'WORKER_OPERACIONAL_ID','WORKER_BOT_ID','WORKER_SESSAO_ID','WA_AUTH_DIR','WA_CONTA_AUTORIZADA']
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const permitidas=new Set([...obrigatorias,'WORKER_CONFIRMA_PRODUCAO','WA_DEDICADO_CONFIRMADO',
-  'WORKER_LIMIT','WORKER_INTERVALO_SEG','ENVIO_DELAY_MIN_MS','ENVIO_DELAY_MAX_MS','ENVIO_TETO_DIARIO',
+  'WA_BAILEYS_VERSION','WORKER_LIMIT','WORKER_INTERVALO_SEG','ENVIO_DELAY_MIN_MS','ENVIO_DELAY_MAX_MS','ENVIO_TETO_DIARIO',
   'WORKER_INCLUSAO_OPERACAO_ID','WORKER_INCLUSAO_CONFIRMA_ADICAO','WORKER_GRUPOS_OPERACAO_ID','WORKER_GRUPOS_CONFIRMA_REMOCAO',
   'WORKER_CRIACAO_TURMA_ID','WORKER_CRIACAO_MAX_PARTICIPANTES','WORKER_CRIACAO_CONFIRMA_WHATSAPP',
-  'WA_CRIACAO_JOURNAL_DIR','WA_CRIACAO_JOURNAL_HMAC'])
+  'WA_CRIACAO_JOURNAL_DIR','WA_CRIACAO_JOURNAL_HMAC','WA_NOTIFICACAO_JOURNAL_DIR','WA_NOTIFICACAO_JOURNAL_HMAC'])
 export function validarConfiguracoesWorkers(configuracoes) {
   const valores=Object.keys(papeis).map(papel=>{
     const cfg=configuracoes[papel]
@@ -56,7 +56,7 @@ function main([papel,pasta]) {
   const terminar=()=>filho.kill('SIGTERM')
   process.on('SIGINT',interromper)
   process.on('SIGTERM',terminar)
-  filho.once('error',()=>{console.error('Falha ao iniciar o worker dedicado');process.exitCode=1})
+  filho.once('error',()=>{console.error('[ERRO] Magika CRM | Operação controlada | Falha ao iniciar o worker dedicado.');process.exitCode=1})
   filho.once('close',(codigo)=>{
     process.off('SIGINT',interromper)
     process.off('SIGTERM',terminar)
@@ -65,5 +65,5 @@ function main([papel,pasta]) {
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try {main(process.argv.slice(2))}
-  catch {console.error('Configuração dedicada inválida ou execução bloqueada.');process.exitCode=1}
+  catch {console.error('[BLOQUEADO] Magika CRM | Operação controlada | A configuração dedicada não atende às condições de execução.');process.exitCode=1}
 }

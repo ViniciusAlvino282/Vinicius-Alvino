@@ -16,6 +16,20 @@ O adaptador descarta eventos de conexão do socket substituído. Eventos de stat
 
 ## Matriz C21–C34 — complemento de recuperação
 
+### Comunicado coletivo F07-B
+
+- A fila distingue destinatários individuais e coletivos. A RPC administrativa enfileira somente modelos de comunicado previamente aprovados para uma turma com grupo autorizado. Avisos individuais e dados financeiros continuam restritos ao fluxo individual.
+- A reserva registra o JID do vínculo persistido e o worker verifica a conta administradora no grupo antes do envio. A mesma tentativa, referência de transporte e trilha de journal sustentam a recuperação. O estado enviado indica aceite observado no transporte, sem confirmar entrega ou leitura.
+- A validação prévia da homologação consulta o grupo existente. O envio real exige autorização interativa. Estado **NO-GO**.
+
+### Participantes dos grupos WhatsApp
+
+- A confirmação da criação vincula um único grupo à turma, confirma as presenças comprovadas e enfileira os demais elegíveis no mesmo grupo. A criação operacional usa até 20 alunos no IQ inicial por padrão. `WORKER_CRIACAO_MAX_PARTICIPANTES` ajusta somente esse lote.
+- Inclusão e remoção aceitam IDs distintos, separados por vírgula, nas variáveis `WORKER_INCLUSAO_OPERACAO_ID` e `WORKER_GRUPOS_OPERACAO_ID` e os processam em lotes de até 20. Cada operação mantém seu lease, marcador e confirmação. Respostas parciais e ausências de resposta seguem o fluxo de reconciliação.
+- O limite é de 1.024 membros com o bot. A RPC `crm_listar_impedimentos_capacidade_whatsapp` oferece ao administrador os impedimentos registrados. A migração incremental deve ser aplicada após a trilha congelada em ambiente descartável.
+- A regressão local aprovou 14 modos PostgreSQL e 338 testes Node, com 2 ignorados e zero falhas. O ensaio SQL cobriu o lote inicial de 20, a inclusão remanescente e uma matrícula posterior na mesma turma. A simulação de 1.025 inclusões ocupou 1.023 vagas e registrou dois impedimentos com o bot no grupo.
+- O próximo passo para exposição na interface é conectar a consulta administrativa à Central na cópia descartável. Estado **NO-GO**.
+
 | Área | Evidência no candidato de 53 etapas | Limite |
 |---|---|---|
 | Reserva, correlação, recuperação e quarentena | C2 restaurou papéis, catálogo e dados em cluster independente. C3 recuperou o journal do efeito simulado com a mesma tentativa, sessão e referência. A retomada rejeitou o item incerto e reivindicou item elegível. | Backup anterior à reserva ou correlação indisponível exige manter consumidores suspensos e bloquear a substituição automática. |

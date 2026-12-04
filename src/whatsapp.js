@@ -1,14 +1,28 @@
 import { mkdir, realpath } from 'node:fs/promises'
 import { bloquearSessao, ErroBloqueioSessao } from './bloqueioSessao.js'
-import { normalizarTelefone } from './baileysGrupos.js'
+import { candidatoPnBrasileiro, normalizarJid, normalizarTelefone } from './baileysGrupos.js'
 
 export { bloquearSessao } from './bloqueioSessao.js'
 
+async function confirmarPnBrasileiro(socket, telefone, pn) {
+  const resposta = await socket.onWhatsApp(telefone)
+  if (resposta?.length !== 1 || resposta[0].exists !== true) return false
+  const { jid, lid } = resposta[0]
+  const pnConsultado = normalizarTelefone(jid)
+  const lidProprio = normalizarJid(socket.user?.lid)
+  return pnConsultado === pn || (pnConsultado === telefone &&
+    lidProprio?.endsWith('@lid') && normalizarJid(lid) === lidProprio)
+}
+
 async function carregarBaileys() {
   const baileys = await import('@whiskeysockets/baileys')
+  const versao = process.env.WA_BAILEYS_VERSION
+  if (versao && !/^\d{1,10}\.\d{1,10}\.\d{1,10}$/.test(versao)) {
+    throw new Error('WA_BAILEYS_VERSION invalida.')
+  }
   const { default: pino } = await import('pino')
   return {
-    criarSocket: baileys.default,
+    criarSocket: versao ? options => baileys.default({ ...options, version: versao.split('.').map(Number) }) : baileys.default,
     carregarSessao: baileys.useMultiFileAuthState,
     motivos: baileys.DisconnectReason,
     logger: pino({ level: 'silent' })
@@ -91,8 +105,9 @@ export function createWhatsApp({
     if (encerrado) return
     const { state, saveCreds } = await carregarSessao(pasta)
     if (encerrado) return
+    const pnPersistido = normalizarTelefone(state.creds?.me?.id)
     if (!permitirPareamento && (state.creds?.registered !== true ||
-        normalizarTelefone(state.creds?.me?.id) !== telefone)) {
+        (pnPersistido !== telefone && !candidatoPnBrasileiro(telefone, pnPersistido)))) {
       throw new Error('Credenciais da conta autorizada indisponiveis.')
     }
 
@@ -102,13 +117,14 @@ export function createWhatsApp({
       getMessage: async () => undefined
     })
     sock = atual
+    let validando = false
     function salvar() {
       if (sock !== atual || encerrado) return
       gravacoes = gravacoes.then(() => saveCreds()).catch(() => {
         falhar('Falha ao persistir credenciais WhatsApp.')
       })
     }
-    function atualizar({ connection, lastDisconnect, qr }) {
+    async function atualizar({ connection, lastDisconnect, qr }) {
       if (sock !== atual || encerrado) return
       if (qr) {
         if (!permitirPareamento) {
@@ -120,9 +136,21 @@ export function createWhatsApp({
         }).catch(() => falhar('Falha ao exibir QR de pareamento.'))
       }
       if (connection === 'open') {
-        if ((!permitirPareamento || telefone) && normalizarTelefone(atual.user?.id) !== telefone) {
-          falhar('Conta conectada diverge da conta autorizada.')
-          return
+        if (aberto || validando) return
+        const pn = normalizarTelefone(atual.user?.id)
+        if ((!permitirPareamento || telefone) && pn !== telefone) {
+          validando = true
+          const confirmado = pn === pnPersistido && candidatoPnBrasileiro(telefone, pn) &&
+            await confirmarPnBrasileiro(atual, telefone, pn).catch(() => false)
+          if (sock !== atual || encerrado) return
+          if (!confirmado) {
+            falhar('Conta conectada diverge da conta autorizada.')
+            return
+          }
+        }
+        if (permitirPareamento && state.creds.registered !== true) {
+          state.creds.registered = true
+          salvar()
         }
         aberto = true
         tentativas = 0
@@ -138,8 +166,14 @@ export function createWhatsApp({
           encerramento.then(() => onLoggedOut?.(erro)).catch(() => {})
           return
         }
-        finalizarEsperas(new Error('Conexao WhatsApp fechada.'))
-        const atraso = codigo === motivos.restartRequired ? 0 : Math.min(30000, 2000 * 2 ** tentativas++)
+        if (codigo === motivos.restartRequired) {
+          if (permitirPareamento) console.error('Baileys 515 (restartRequired): reconectando apos gravar credenciais.')
+          gravacoes.then(() => conectarDepois(0))
+          return
+        }
+        const motivo = Number.isInteger(codigo) ? ` (Baileys ${codigo})` : ''
+        finalizarEsperas(new Error(`Conexao WhatsApp fechada${motivo}.`))
+        const atraso = Math.min(30000, 2000 * 2 ** tentativas++)
         gravacoes.then(() => conectarDepois(atraso))
       }
     }

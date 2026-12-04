@@ -314,7 +314,7 @@ try {
   client = new Client({connectionString,statement_timeout:30000})
   await client.connect()
   await restaurar(client)
-  await comparar(client)
+  if (process.argv[2] !== '--integracao-whatsapp-lab') await comparar(client)
   if (['--ensaiar-administrador-restrito','--ensaiar-candidato-operacoes-administrativas'].includes(process.argv[2])) {
     const administrativo=process.argv[2] === '--ensaiar-candidato-operacoes-administrativas'
     // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
@@ -514,7 +514,7 @@ try {
       await verificarContratosWorkers(client,{modo:'candidato'})
       console.log('OK reversao pos-workers: migrations, contratos e registros preservados.')
     } else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
-  } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao','--integracao-appsmith-runtime','--integracao-operacoes-administrativas'].includes(process.argv[2])) {
+  } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao','--integracao-appsmith-runtime','--integracao-operacoes-administrativas','--integracao-whatsapp-lab'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
     const { ensaiarIntegracao } = await import('./ensaiar_integracao_etapa15.mjs')

@@ -1,3 +1,4 @@
+import { executarLotesParticipantes, idsLoteParticipantes } from './loteParticipantesWhatsApp.js'
 import { autenticarWorkerOperacional, clienteRpcWorkerOperacional, encerrarClienteWorkerOperacional } from './autenticacaoWorkerOperacional.js'
 
 import { randomUUID } from 'node:crypto'
@@ -24,6 +25,14 @@ let operacaoId = (env.WORKER_INCLUSAO_OPERACAO_ID || '').trim().toLowerCase()
 const consumirCompensacoes = env.WORKER_INCLUSAO_COMPENSACOES === 'SIM'
 const workerId = mode === 'PRODUCAO' ? env.WORKER_OPERACIONAL_ID : randomUUID()
 
+function loteValido(valor) {
+  try {
+    idsLoteParticipantes(valor)
+    return true
+  } catch {
+    return false
+  }
+}
 function sair(mensagem) {
   console.error(mensagem)
   process.exit(1)
@@ -90,7 +99,7 @@ if (entradaDireta) {
 
   if (
     mode === 'PRODUCAO' && !(consumirCompensacoes && !operacaoId) &&
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operacaoId)
+    !loteValido(operacaoId)
   ) {
     sair('Informe um WORKER_INCLUSAO_OPERACAO_ID válido.')
   }
@@ -348,11 +357,11 @@ async function processarOperacao(op) {
       })
 
       console.log(
-        `Aluno já estava no grupo. Supabase atualizado: ${rotulo}`
+        '[OK] Participante já presente. A operação foi confirmada no banco sem nova inclusão.'
       )
 
       console.log(
-        `Período de acesso: ${confirmacao.inicio_em} até ${confirmacao.termina_em}`
+        `[INFO] Vigência do acesso confirmado: ${confirmacao.inicio_em} a ${confirmacao.termina_em}.`
       )
 
       return
@@ -425,6 +434,7 @@ async function processarOperacao(op) {
       validacao.grupoJid,
       participanteJid,
       {
+        podeEnviar: () => !encerrando && Date.parse(op.lease_expires_at) > Date.now(),
         onMutationStart: async ({ addressingMode } = {}) => {
           if (!await prepararInclusao(op, validacao?.jid)) {
             bloqueadaAdministrativamente = true
@@ -497,10 +507,15 @@ async function processarOperacao(op) {
       quantidade_participantes_apos_inclusao: verificacao.quantidade
     })
 
-    console.log(`Inclusão confirmada pelo WhatsApp e Supabase: ${rotulo}`)
+    const modalidade = {
+      primeira_concessao: 'Inclusão por primeira concessão de acesso',
+      renovacao: 'Inclusão vinculada à renovação do acesso',
+      reinsercao: 'Reinserção com concessão de acesso vigente'
+    }[op.tipo_concessao] ?? 'Inclusão de participante'
+    console.log(`[SUCESSO] ${modalidade} confirmada no WhatsApp e no banco.`)
 
     console.log(
-      `Período de acesso: ${confirmacao.inicio_em} até ${confirmacao.termina_em}`
+      `[INFO] Vigência do acesso confirmado: ${confirmacao.inicio_em} a ${confirmacao.termina_em}.`
     )
   } catch (erro) {
     if (bloqueadaAdministrativamente) return
@@ -555,7 +570,7 @@ async function processarOperacao(op) {
   }
 }
 
-async function cicloUnico() {
+async function reivindicarOperacao(operacaoId) {
   console.log(`Reivindicando exclusivamente a operação: ${operacaoId}`)
 
   const operacoes = await rpc(
@@ -567,11 +582,7 @@ async function cicloUnico() {
     }
   )
 
-  if (!operacoes?.length) {
-    console.log('A operação específica não está elegível para processamento.')
-    console.log('Nenhuma outra operação será reivindicada.')
-    return
-  }
+  if (!operacoes?.length) return null
 
   if (operacoes.length !== 1) {
     throw new Error('A RPC retornou uma quantidade inesperada de operações.')
@@ -583,27 +594,31 @@ async function cicloUnico() {
     throw new Error('A operação retornada não corresponde ao ID autorizado.')
   }
 
-  try {
-    if (encerrando) throw new Error('Encerramento solicitado.')
-
-    wa.start()
-    await wa.waitOpen(120000)
-    if (!wa.isOpen()) throw new Error('WhatsApp indisponível após a abertura.')
-    console.log('WhatsApp conectado.')
-  } catch (erro) {
-    await finalizarOperacao(
-      op,
-      'falha',
-      'Conexão WhatsApp indisponível antes da chamada externa.',
-      { chamada_externa_iniciada: false, diagnostico_erro: resumirErroInclusao(erro) },
-      300
-    )
-    throw erro
-  }
-
-  await processarOperacao(op)
+  return op
 }
 
+async function cicloUnico(ids = [operacaoId.toLowerCase()]) {
+  if (encerrando) return
+  const reservas = await Promise.allSettled(ids.map(reivindicarOperacao))
+  const operacoes = reservas.flatMap(r => r.status === 'fulfilled' && r.value ? [r.value] : [])
+  if (operacoes.length) {
+    try {
+      if (encerrando) throw new Error('Encerramento solicitado.')
+      wa.start()
+      await wa.waitOpen(120000)
+      if (!wa.isOpen()) throw new Error('WhatsApp indisponível após a abertura.')
+    } catch (erro) {
+      await Promise.allSettled(operacoes.map(op => finalizarOperacao(
+        op, 'falha', 'Conexão WhatsApp indisponível antes da chamada externa.',
+        { chamada_externa_iniciada: false, diagnostico_erro: resumirErroInclusao(erro) }, 300
+      )))
+      throw erro
+    }
+  }
+  const resultados = await Promise.allSettled(operacoes.map(processarOperacao))
+  const falha = [...reservas, ...resultados].find(r => r.status === 'rejected')
+  if (falha) throw falha.reason
+}
 function encerrar() {
   if (encerrando) return
 
@@ -644,7 +659,7 @@ async function main() {
 
   console.log(`Operação autorizada: ${operacaoId}`)
   console.log('Modo de execução: ciclo único.')
-  console.log('Limite: uma operação.')
+  const ids = idsLoteParticipantes(operacaoId)
 
   wa = createWhatsApp({
     onLoggedOut: () => {
@@ -653,10 +668,10 @@ async function main() {
     }
   })
 
-  adapter = createBaileysGroupAdapter(wa)
+  adapter = createBaileysGroupAdapter(wa, { lote: ids.length > 1, tamanhoLote: env.MAGIKA_LOTE_ESTRITO === 'SIM' ? ids.length : undefined })
 
   try {
-    await cicloUnico()
+    await executarLotesParticipantes(ids, cicloUnico)
   } finally {
     await wa.stop()
     console.log('Ciclo único encerrado. Worker finalizado.')

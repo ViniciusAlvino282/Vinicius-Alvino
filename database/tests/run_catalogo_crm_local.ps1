@@ -1,4 +1,4 @@
-[CmdletBinding(DefaultParameterSetName = 'Selecionados')]
+﻿[CmdletBinding(DefaultParameterSetName = 'Selecionados')]
 param(
     [Parameter(ParameterSetName = 'Selecionados')]
     [string[]] $Modo = @('ensaiar-workers-candidato', 'integracao-appsmith-runtime'),
@@ -28,7 +28,7 @@ $matriz = [regex]::Match((Get-Content -Raw -LiteralPath $workflow), '(?m)^\s+mod
 $modosCI = @($matriz.Groups[1].Value -split ',\s*' | ForEach-Object { $_.Trim() })
 if ($modosCI.Count -ne 14 -or ($modosCI | Where-Object { $_ -cnotmatch '^[a-z]+(?:-[a-z]+)*$' }) -or
     @($modosCI | Select-Object -Unique).Count -ne 14) {
-    throw 'Matriz de 14 modos invalida no workflow.'
+    throw '[ERRO] A matriz do workflow deve conter 14 modos de homologação distintos.'
 }
 $modulosOperacionais = [ordered]@{
     crm = @('integracao-appsmith-runtime', 'ensaiar-pacote-crm')
@@ -48,7 +48,7 @@ if ($Todos) { $Modo = $modosCI }
 if ($Listar -and !$ModuloOperacional) { $Modo = $modosCI }
 if (!$Modo.Count -or @($Modo | Where-Object { $_ -cnotin $modosCI }).Count -or
     @($Modo | Select-Object -Unique).Count -ne $Modo.Count) {
-    throw 'Informe modos distintos da matriz. Use -Listar para consulta.'
+    throw '[ERRO] Selecione modos distintos da matriz. Use -Listar para consultar os nomes disponíveis.'
 }
 if ($Listar) {
     $Modo
@@ -81,8 +81,9 @@ $commit = git -C $repo rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao identificar o HEAD.' }
 $alteracoes = @(git -C $repo status --porcelain)
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao conferir a arvore de trabalho.' }
-Write-Host "Node $versaoNode, Docker $dockerServer, HEAD $commit"
-Write-Host "Evidencias em $rodada"
+Write-Host '[INFO] Magika CRM | Laboratório descartável | Catálogo PostgreSQL | Homologação'
+Write-Host "[OK] Ambiente validado. Node $versaoNode, Docker $dockerServer, revisão Git $commit."
+Write-Host "[INFO] Diretório de evidências da homologação: $rodada"
 
 $h1Anterior = $env:MAGIKA_H1_SOMENTE_BACKEND
 $resultados = @()
@@ -99,7 +100,7 @@ try {
         }
         if ($nomeEvidencia) { $argumentos += '"' + (Join-Path $rodada $nomeEvidencia) + '"' }
 
-        Write-Host "INICIO $atual"
+        Write-Host "[INFO] Modo de homologação em execução: $atual."
         $relogio = [Diagnostics.Stopwatch]::StartNew()
         $processo = Start-Process -FilePath $nodeExe -ArgumentList $argumentos -WorkingDirectory $repo `
             -RedirectStandardOutput $saida -RedirectStandardError $erros -WindowStyle Hidden -Wait -PassThru
@@ -136,13 +137,16 @@ try {
             somente_backend = $true
             resultados = $resultados
         } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $rodada 'resultado.json')
-        Write-Host ('{0}  exit={1}  {2:N2}s  {3}' -f $atual, $processo.ExitCode, $duracao, ($falhas -join ', '))
+        $prefixo = if ($processo.ExitCode -eq 0) { '[OK]' } else { '[ERRO]' }
+        Write-Host ('{0} Modo {1}. Código de saída {2}. Duração {3:N2} segundos. {4}' -f $prefixo, $atual, $processo.ExitCode, $duracao, ($falhas -join ', '))
     }
 } finally {
     $env:MAGIKA_H1_SOMENTE_BACKEND = $h1Anterior
 }
 
 $falhos = @($resultados | Where-Object { $_.exit_code -ne 0 }).Count
-Write-Host ("Modos aprovados: {0}/{1}. Falhas: {2}." -f ($resultados.Count - $falhos), $resultados.Count, $falhos)
+$prefixoResumo = if ($falhos -eq 0) { '[SUCESSO]' } else { '[ERRO]' }
+Write-Host ("{0} Homologação concluída. Modos aprovados: {1}/{2}. Modos com falha: {3}." -f $prefixoResumo, ($resultados.Count - $falhos), $resultados.Count, $falhos)
+Write-Host '[BLOQUEADO] Liberação para produção: NO-GO.'
 if ($falhos) { exit 1 }
 exit 0

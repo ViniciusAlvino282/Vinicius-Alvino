@@ -267,7 +267,7 @@ function criacaoMultipla({ alterarLista, presentes = 5, indicesPresentes, inconc
   const repositorio = {
     async buscarGrupoDaTurma() { return null },
     async reservarCriacao(params) {
-      assert.equal(params.maxParticipantes, 5)
+      assert.equal(params.maxParticipantes, Math.max(5, quantidade))
       return { adquirida: true, operacaoId: 'op', leaseToken: 'token',
         primeiroAlunoId: lista[0].aluno_id, primeiroParticipanteJid: lista[0].jid,
         nomeGrupo: nome, participantes: alterarLista ? alterarLista(lista) : lista }
@@ -288,12 +288,13 @@ function criacaoMultipla({ alterarLista, presentes = 5, indicesPresentes, inconc
     async marcarIndeterminada() { chamadas.push(['indeterminada']); return true }
   }
   return { lista, chamadas, evidencias, grupo, executar: () => executarCriacaoGrupo({
-    turmaId: 'turma', maxParticipantes: 5, adapter, repositorio
+    turmaId: 'turma', maxParticipantes: Math.max(5, quantidade), adapter, repositorio
   }) }
 }
 
 for (const [rotulo, options, esperado, ausentes] of [
   ['cinco presentes', {}, 'confirmado', 0],
+  ['vinte presentes', { quantidade: 20, presentes: 20 }, 'confirmado', 0],
   ['presenca parcial', { presentes: 4 }, 'confirmado', 1],
   ['primeiro ausente e demais presentes', { indicesPresentes: [1, 2, 3, 4] }, 'confirmado', 1],
   ['somente ultimo presente', { indicesPresentes: [4] }, 'confirmado', 4],
@@ -305,7 +306,7 @@ for (const [rotulo, options, esperado, ausentes] of [
     assert.deepEqual(ctx.chamadas, [
       ['inicio'], ['criar', 'Grupo simulado', ctx.lista.map(p => p.jid)], ['jid', ctx.grupo]
     ])
-    assert.equal(ctx.evidencias.length, 5)
+    assert.equal(ctx.evidencias.length, ctx.lista.length)
     assert.equal(ctx.evidencias.filter(p => p.status === 'ausente').length, ausentes)
   })
 }

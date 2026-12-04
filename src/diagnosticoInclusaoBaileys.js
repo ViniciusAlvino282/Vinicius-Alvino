@@ -5,8 +5,10 @@ function codigoSeguro(valor) {
 }
 
 export function resumirErroInclusao(erro) {
+  const capacidade = erro?.codigo === 'capacidade_grupo_whatsapp'
   return {
-    categoria: erro?.message === 'bad-request' ? 'bad_request' : 'erro_sem_classificacao',
+    categoria: capacidade ? 'capacidade_grupo_whatsapp' :
+      erro?.message === 'bad-request' ? 'bad_request' : 'erro_sem_classificacao',
     codigo_whatsapp: erro?.isBoom === true ? codigoSeguro(erro.data) : null
   }
 }

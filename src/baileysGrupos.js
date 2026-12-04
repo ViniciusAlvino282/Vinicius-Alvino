@@ -1,3 +1,5 @@
+import { criarFilaMutacaoParticipantes, validarVagaNoGrupo } from './loteParticipantesWhatsApp.js'
+
 export class ErroResolucaoIdentidade extends Error {
   constructor(codigo, mensagem) {
     super(mensagem)
@@ -53,6 +55,19 @@ export function normalizarTelefone(valor) {
   if (!/^\+?[\d\s().-]+$/.test(texto)) return null
   const digitos = texto.replace(/\D/g, '')
   return /^[1-9]\d{7,14}$/.test(digitos) ? digitos : null
+}
+
+export function candidatoPnBrasileiro(telefone, pn) {
+  return /^55[1-9][0-9]9[0-9]{8}$/.test(telefone ?? '') &&
+    pn === telefone.slice(0, 4) + telefone.slice(5)
+}
+
+export async function confirmarAliasPnBrasileiro(sock, telefone, retornado, lid) {
+  if (!normalizarJid(lid)?.endsWith('@lid') ||
+      (!candidatoPnBrasileiro(telefone, retornado) && !candidatoPnBrasileiro(retornado, telefone))) return false
+  const prova = await sock.onWhatsApp(retornado)
+  return prova?.length === 1 && prova[0].exists === true && normalizarJid(prova[0].lid) === lid &&
+    [telefone, retornado].includes(normalizarTelefone(prova[0].jid))
 }
 
 function telefonesEquivalentes(valor) {
@@ -131,12 +146,13 @@ function telefonesSaoEquivalentes(a, b) {
   )
 }
 
-function possuiTelefonesConflitantes(participante) {
+function possuiTelefonesConflitantes(participante, formatosConfirmados = new Set()) {
   const telefones = telefonesDoParticipante(participante)
 
   for (let i = 0; i < telefones.length; i++) {
     for (let j = i + 1; j < telefones.length; j++) {
-      if (!telefonesSaoEquivalentes(telefones[i], telefones[j])) {
+      if (!telefonesSaoEquivalentes(telefones[i], telefones[j]) &&
+          !(formatosConfirmados.has(telefones[i]) && formatosConfirmados.has(telefones[j]))) {
         return true
       }
     }
@@ -155,7 +171,8 @@ function participantePossuiTelefoneAlvo(participante, formatosAlvo) {
   )
 }
 
-export function createBaileysGroupAdapter(wa) {
+export function createBaileysGroupAdapter(wa, { lote = false, tamanhoLote } = {}) {
+  const enfileirar = lote ? criarFilaMutacaoParticipantes(normalizarJid, { esperado: tamanhoLote }) : null
   function socket() {
     if (!wa.isOpen()) {
       throw new Error('WhatsApp não está conectado.')
@@ -287,7 +304,9 @@ export function createBaileysGroupAdapter(wa) {
       )
     })
 
-    if (contatosCorrespondentes.length !== 1) {
+    const alternativo = contatosCorrespondentes.length === 0 && contatos.length === 1 && contatos[0]?.exists === true &&
+      await confirmarAliasPnBrasileiro(sock, telefoneConsulta, normalizarTelefone(contatos[0].jid), normalizarJid(contatos[0].lid))
+    if (contatosCorrespondentes.length !== 1 && !alternativo) {
       throw new ErroResolucaoIdentidade(
         contatosCorrespondentes.length > 1
           ? 'multiplos_contatos_correspondentes'
@@ -296,7 +315,7 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    const contato = contatosCorrespondentes[0]
+    const contato = alternativo ? contatos[0] : contatosCorrespondentes[0]
     const participantPn = normalizarJid(contato.jid)
     const lid = normalizarJid(contato.lid)
 
@@ -308,7 +327,7 @@ export function createBaileysGroupAdapter(wa) {
     }
 
     if (
-      !telefonesSaoEquivalentes(
+      !alternativo && !telefonesSaoEquivalentes(
         normalizarTelefone(participantPn),
         telefoneConsulta
       )
@@ -329,7 +348,7 @@ export function createBaileysGroupAdapter(wa) {
 
       return {
         participantId: lid,
-        participantPn,
+        participantPn, telefoneConsulta,
         addressingMode: 'lid'
       }
     }
@@ -337,7 +356,7 @@ export function createBaileysGroupAdapter(wa) {
     if (metadata.addressingMode === 'pn') {
       return {
         participantId: participantPn,
-        participantPn,
+        participantPn, telefoneConsulta,
         addressingMode: 'pn'
       }
     }
@@ -374,7 +393,7 @@ export function createBaileysGroupAdapter(wa) {
 
     aoComparar?.()
     const formatosAlvo = new Set(
-      telefonesEquivalentes(resolucao.participantPn)
+      [normalizarTelefone(resolucao.participantPn), resolucao.telefoneConsulta]
     )
 
     const idsResolvidos = new Set([
@@ -433,7 +452,7 @@ export function createBaileysGroupAdapter(wa) {
 
     const participantesComTelefoneConflitante =
       participantesUnicos.filter(
-        possuiTelefonesConflitantes
+        participante => possuiTelefonesConflitantes(participante, formatosAlvo)
       )
 
     const participantePorTelefone =
@@ -551,7 +570,7 @@ export function createBaileysGroupAdapter(wa) {
   async function removerParticipante(
     groupJid,
     participantId,
-    { onMutationStart } = {}
+    { onMutationStart, podeEnviar } = {}
   ) {
     const grupoNormalizado = validarJidGrupo(groupJid)
     const sock = socket()
@@ -580,7 +599,7 @@ export function createBaileysGroupAdapter(wa) {
     )
 
     const formatosAlvo = new Set(
-      telefonesEquivalentes(resolucao.participantPn)
+      [normalizarTelefone(resolucao.participantPn), resolucao.telefoneConsulta]
     )
 
     const idsResolvidos = new Set([
@@ -610,7 +629,7 @@ export function createBaileysGroupAdapter(wa) {
     ])]
 
     if (
-      participantesUnicos.some(possuiTelefonesConflitantes)
+      participantesUnicos.some(p => possuiTelefonesConflitantes(p, formatosAlvo))
     ) {
       throw new Error(
         'Não foi possível confirmar a identidade do participante antes da remoção.'
@@ -643,6 +662,10 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
+    if (enfileirar) {
+      return enfileirar(sock, grupoNormalizado, resolucao.participantId, 'remove', () => onMutationStart?.(),
+        () => wa.isOpen() && wa.socket() === sock && (podeEnviar?.() ?? true))
+    }
     await onMutationStart?.()
 
     return sock.groupParticipantsUpdate(
@@ -662,7 +685,7 @@ export function createBaileysGroupAdapter(wa) {
   async function adicionarParticipante(
     groupJid,
     participantId,
-    { onMutationStart } = {}
+    { onMutationStart, podeEnviar } = {}
   ) {
     const grupoNormalizado = validarJidGrupo(groupJid)
     const sock = socket()
@@ -690,7 +713,7 @@ export function createBaileysGroupAdapter(wa) {
     )
 
     const formatosAlvo = new Set(
-      telefonesEquivalentes(resolucao.participantPn)
+      [normalizarTelefone(resolucao.participantPn), resolucao.telefoneConsulta]
     )
 
     const idsResolvidos = new Set([
@@ -720,7 +743,7 @@ export function createBaileysGroupAdapter(wa) {
     ])]
 
     if (
-      participantesUnicos.some(possuiTelefonesConflitantes)
+      participantesUnicos.some(p => possuiTelefonesConflitantes(p, formatosAlvo))
     ) {
       throw new Error(
         'Não foi possível confirmar a identidade do participante antes da inclusão.'
@@ -743,11 +766,17 @@ export function createBaileysGroupAdapter(wa) {
       )
     }
 
-    await onMutationStart?.({ addressingMode: resolucao.addressingMode })
+    const iniciar = () => onMutationStart?.({ addressingMode: resolucao.addressingMode })
+    if (enfileirar) {
+      return enfileirar(sock, grupoNormalizado, resolucao.participantPn, 'add', iniciar,
+        () => wa.isOpen() && wa.socket() === sock && (podeEnviar?.() ?? true), resolucao.participantId)
+    }
+    validarVagaNoGrupo(metadata)
+    await iniciar()
 
     return sock.groupParticipantsUpdate(
       grupoNormalizado,
-      [resolucao.participantId],
+      [resolucao.participantPn],
       'add'
     )
   }

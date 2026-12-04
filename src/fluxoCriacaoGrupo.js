@@ -1,3 +1,4 @@
+import { LIMITE_LOTE_WHATSAPP } from './limitesGrupoWhatsApp.js'
 import { normalizarJid } from './baileysGrupos.js'
 import { classificarParticipantesIniciais } from './baileysCriacaoGrupo.js'
 
@@ -40,8 +41,8 @@ export async function executarCriacaoGrupo({
   repositorio
 }) {
   const turma = validarTexto(turmaId, 'Turma')
-  if (!Number.isInteger(maxParticipantes) || maxParticipantes < 1 || maxParticipantes > 5) {
-    throw new Error('O limite de participantes deve estar entre 1 e 5.')
+  if (!Number.isInteger(maxParticipantes) || maxParticipantes < 1 || maxParticipantes > LIMITE_LOTE_WHATSAPP) {
+    throw new Error(`O lote inicial deve ter entre 1 e ${LIMITE_LOTE_WHATSAPP} participantes.`)
   }
   const multipla = maxParticipantes > 1
   const nomeSolicitado =

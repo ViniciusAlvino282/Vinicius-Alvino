@@ -11,7 +11,8 @@ const ler=p=>readFileSync(new URL(p,root),'utf8')
 export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
- assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime','integracao-operacoes-administrativas'].includes(modo))
+ assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime','integracao-operacoes-administrativas','integracao-whatsapp-lab'].includes(modo))
+ const whatsappLab=modo==='integracao-whatsapp-lab'
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
@@ -50,11 +51,20 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  console.log('INICIO proposta-isolamento-consultas-crm.sql')
  psql(ler(isolamentoConsultas))
  console.log('OK proposta-isolamento-consultas-crm.sql')
- await verificarContratosIntegracao(client)
- await auditarPapeisIntegracao(client)
- psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
- if(modo==='integracao-appsmith-runtime'||modo==='integracao-operacoes-administrativas'){
-  const administrativo=modo==='integracao-operacoes-administrativas'
+ if(!whatsappLab){
+  await verificarContratosIntegracao(client)
+  await auditarPapeisIntegracao(client)
+  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
+ }
+ if(modo==='integracao-appsmith-runtime'||whatsappLab){
+  aplicar('database/migrations/20261204090000_lote_tecnico_criacao_grupo.sql')
+ }
+ if(modo==='integracao-appsmith-runtime'){
+  psql(ler('database/tests/lote_capacidade_grupo_local.sql'))
+  console.log('OK lote técnico, inclusões remanescentes e consulta administrativa de capacidade')
+ }
+ if(modo==='integracao-appsmith-runtime'||modo==='integracao-operacoes-administrativas'||whatsappLab){
+  const administrativo=modo==='integracao-operacoes-administrativas'||whatsappLab
   for(const nome of ['identidade-worker','identidade-escopo-composto','tentativas-criacao-h1','rpc-workers-operacionais']) {
    aplicar('database/admin/etapa15/candidata-'+nome+'.sql')
   }
@@ -71,6 +81,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   if(!administrativo)psql(ler('database/tests/consultas_indeterminadas_notificacao_etapa15.sql'))
   aplicar('database/admin/etapa15/candidata-controles-journal-notificacao.sql')
   aplicar('database/admin/etapa15/candidata-custodia-journal-notificacao.sql')
+  aplicar('database/migrations/20261204100000_comunicados_whatsapp_por_turma.sql')
   if(!administrativo){
    psql(ler('database/tests/custodia_journal_notificacao_etapa15.sql'))
    const { verificarConcorrenciaJournal } = await import('./concorrencia_journal_notificacao_etapa15.mjs')
@@ -80,7 +91,7 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
   }
   if(administrativo)for(const etapa of etapasAdministrativas)psql(ler('database/admin/etapa15/'+etapa))
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
-  await prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo})
+  await prepararBackendAppsmithH1({container,database,psql,client,connectionString,administrativo,whatsappLab})
   return
  }
  if(modo==='integracao-composicao'){

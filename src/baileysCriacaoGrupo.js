@@ -1,4 +1,5 @@
-import { normalizarJid, normalizarTelefone } from './baileysGrupos.js'
+import { LIMITE_LOTE_WHATSAPP } from './limitesGrupoWhatsApp.js'
+import { candidatoPnBrasileiro, confirmarAliasPnBrasileiro, normalizarJid, normalizarTelefone } from './baileysGrupos.js'
 
 function normalizarPn(valor) {
   const telefone = normalizarTelefone(valor)
@@ -21,21 +22,25 @@ export function classificarParticipantesIniciais(metadata, participantes) {
     const lid = [registro?.id, registro?.jid, registro?.lid].map(normalizarLid).filter(Boolean)
     return { pn: new Set(pn), lid: new Set(lid) }
   })
-  const reivindicacoes = ids.map(id => participantes.filter(p => id.pn.has(p.jid) || (p.lid && id.lid.has(p.lid))).length)
-  const listaSemConflito = ids.every(id => id.pn.size <= 1 && id.lid.size <= 1)
+  const pns = p => new Set([p.jid, p.pnConfirmado].filter(Boolean))
+  const conferePn = (id, p) => [...id.pn].some(pn => pns(p).has(pn))
+  const reivindicacoes = ids.map(id => participantes.filter(p => conferePn(id, p) || (p.lid && id.lid.has(p.lid))).length)
+  const pnCoerente = id => id.pn.size <= 1 || participantes.some(p => [...id.pn].every(pn => pns(p).has(pn)))
+  const listaSemConflito = ids.every(id => pnCoerente(id) && id.lid.size <= 1)
   const noModo = ids.flatMap(id => id[modo]?.size === 1 ? [...id[modo]] : [])
   const listaComparavel = listaSemConflito && registros.length > 0 && metadata.size === registros.length &&
     noModo.length === registros.length && new Set(noModo).size === registros.length
 
-  return participantes.map(({ aluno_id, jid, lid }) => {
+  return participantes.map(p => {
+    const { aluno_id, jid, lid } = p
     const alvo = modo === 'lid' ? lid : modo === 'pn' ? jid : null
-    const candidatos = alvo ? ids.filter(id => id[modo].has(alvo) || id.pn.has(jid) || (lid && id.lid.has(lid))) : []
+    const candidatos = alvo ? ids.filter(id => conferePn(id, p) || (lid && id.lid.has(lid))) : []
     const [candidato] = candidatos
     let status = 'inconclusivo'
     if (alvo && candidatos.length === 0 && listaComparavel) status = 'ausente'
-    if (alvo && candidatos.length === 1 && candidato[modo].has(alvo) && reivindicacoes[ids.indexOf(candidato)] === 1 &&
-        candidato.pn.size <= 1 && candidato.lid.size <= 1 &&
-        (!jid || !candidato.pn.size || candidato.pn.has(jid)) &&
+    if (alvo && candidatos.length === 1 && (modo === 'pn' ? conferePn(candidato, p) : candidato.lid.has(alvo)) &&
+        reivindicacoes[ids.indexOf(candidato)] === 1 && candidato.lid.size <= 1 &&
+        (!jid || [...candidato.pn].every(pn => pns(p).has(pn))) &&
         (!lid || !candidato.lid.size || candidato.lid.has(lid))) status = 'presente'
     return { aluno_id, status, identificador: alvo, lista_comparavel: listaComparavel }
   })
@@ -50,10 +55,13 @@ function validarJidGrupo(valor) {
 }
 
 function validarParticipantes(participantes) {
-  if (!Array.isArray(participantes) || participantes.length < 1 || participantes.length > 5) {
+  if (!Array.isArray(participantes) || participantes.length < 1) {
     throw new Error(
       'A criação do grupo exige ao menos um participante inicial elegível.'
     )
+  }
+  if (participantes.length > LIMITE_LOTE_WHATSAPP) {
+    throw new Error(`O lote inicial comporta até ${LIMITE_LOTE_WHATSAPP} participantes.`)
   }
 
   const unicos = [...new Set(participantes)]
@@ -103,14 +111,25 @@ export function createBaileysGroupCreationAdapter(wa) {
     }
 
     return Promise.all(participantes.map(async ({ aluno_id, jid }) => {
-      const retorno = await sock.onWhatsApp(jid.split('@')[0])
-      if (!Array.isArray(retorno) || retorno.length !== 1 ||
-          retorno[0]?.exists !== true || normalizarPn(retorno[0].jid) !== jid) {
-        throw new Error('PN inicial não confirmado sem ambiguidade.')
+      const consultar = async pn => {
+        const resposta = await sock.onWhatsApp(normalizarTelefone(pn))
+        if (!Array.isArray(resposta) || resposta.length !== 1 || resposta[0]?.exists !== true) {
+          throw new Error('Consulta de identidade sem uma conta WhatsApp inequívoca.')
+        }
+        const lid = normalizarLid(resposta[0].lid)
+        if (resposta[0].lid != null && !lid) throw new Error('LID inicial invalido.')
+        return { pn: normalizarPn(resposta[0].jid), lid }
       }
-      const lid = normalizarLid(retorno[0].lid)
-      if (retorno[0].lid != null && !lid) throw new Error('LID inicial invalido.')
-      return { aluno_id, jid, lid }
+      const { pn, lid } = await consultar(jid)
+      if (pn === jid) return { aluno_id, jid, lid }
+      const cadastrado = normalizarTelefone(jid), retornado = normalizarTelefone(pn)
+      if (!candidatoPnBrasileiro(cadastrado, retornado) && !candidatoPnBrasileiro(retornado, cadastrado)) {
+        throw new Error('PN inicial diverge do cadastro fora da equivalência brasileira.')
+      }
+      if (!await confirmarAliasPnBrasileiro(sock, cadastrado, retornado, lid)) {
+        throw new Error('Equivalência brasileira sem confirmação pelo mesmo LID.')
+      }
+      return { aluno_id, jid, lid, pnConfirmado: pn }
     }))
   }
 

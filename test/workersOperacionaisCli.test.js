@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 import test from 'node:test'
 
 const fake = 'data:text/javascript,'+encodeURIComponent(`
@@ -31,7 +32,7 @@ for (const [arquivo, modo, alvo, limite, finalidade, rpc] of [
   ['worker.js','WORKER_MODE',null,null,'notificacao','reivindicar_notificacoes'],
   ['workerInclusaoGrupos.js','WORKER_INCLUSAO_MODE','WORKER_INCLUSAO_OPERACAO_ID','WORKER_INCLUSAO_CONFIRMA_ADICAO','inclusao','reivindicar_inclusao_especifica_grupo_whatsapp'],
   ['workerGrupos.js','WORKER_GRUPOS_MODE','WORKER_GRUPOS_OPERACAO_ID','WORKER_GRUPOS_CONFIRMA_REMOCAO','remocao','reivindicar_remocao_especifica_grupo_whatsapp'],
-  ['workerCriacaoGrupos.js','WORKER_CRIACAO_MODE','WORKER_CRIACAO_TURMA_ID','WORKER_CRIACAO_CONFIRMA_WHATSAPP','criacao','reservar_criacao_grupo_whatsapp']
+  ['workerCriacaoGrupos.js','WORKER_CRIACAO_MODE','WORKER_CRIACAO_TURMA_ID','WORKER_CRIACAO_CONFIRMA_WHATSAPP','criacao','reservar_criacao_grupo_whatsapp_multipla']
 ]) {
   test(arquivo+' autentica e consulta a fila operacional por RPC no laboratorio',async () => {
     const pasta = await mkdtemp(join(tmpdir(),'magika-worker-h1-'))
@@ -76,7 +77,8 @@ for (const [arquivo, modo, alvo, limite, finalidade, rpc] of [
           chamadas.push(dados.p_rpc)
           assert.equal(dados.p_rpc,rpc)
           assert.equal(dados.p_dados.p_operacao_id ?? dados.p_dados.p_turma_id,idAlvo)
-          res.end(finalidade==='criacao'?'[{"status":"aguardando_aluno"}]':'[]')
+          if (finalidade==='criacao') assert.equal(dados.p_dados.p_max_participantes,20)
+          res.end(finalidade==='criacao'?'{"status":"aguardando_aluno"}':'[]')
         } else {
           assert.equal(finalidade,'notificacao')
           assert.ok(path.endsWith('/'+rpc))
@@ -108,7 +110,8 @@ for (const [arquivo, modo, alvo, limite, finalidade, rpc] of [
       if(erroServidor) throw erroServidor
       if(finalidade!=='notificacao') assert.equal(codigo,0,log)
       assert.deepEqual(chamadas,['auth','vinculo',...(finalidade==='criacao'?['turma']:[]),rpc], 'Inicializacao incompleta: '+log.replaceAll(token,'[token]').replaceAll(env.WORKER_AUTH_PASSWORD,'[senha]').replaceAll(env.WA_NOTIFICACAO_JOURNAL_HMAC,'[hmac]').replaceAll(env.WA_CRIACAO_JOURNAL_HMAC,'[hmac]'))
-      assert.ok(!log.includes(token) && !log.includes(env.WORKER_AUTH_PASSWORD))
+      const texto = stripVTControlCharacters(log)
+      assert.ok(!texto.includes(token) && !texto.includes(env.WORKER_AUTH_PASSWORD))
     } finally {
       clearTimeout(timeout)
       server.closeAllConnections()
@@ -144,8 +147,9 @@ for(const caso of ['ausente','chave_invalida','sobreposto','diretorio_inexistent
       const [codigo]=await once(filho,'close')
       assert.equal(codigo,1)
       assert.equal(chamadas,0)
-      assert.match(log,/Erro fatal no worker/)
-      assert.ok(!log.includes(chave)&&!log.includes(senha))
+      const texto = stripVTControlCharacters(log)
+      assert.match(texto,/Erro fatal no worker/)
+      assert.ok(!texto.includes(chave)&&!texto.includes(senha))
     } finally {
       clearTimeout(timer)
       server.closeAllConnections()

@@ -1,3 +1,4 @@
+import { LIMITE_LOTE_WHATSAPP } from './limitesGrupoWhatsApp.js'
 import { randomUUID } from 'node:crypto'
 import { comClienteIntegracao } from './controleIntegracao.js'
 import { comporNomeCriacao, criarJournalCriacao, gerarReferenciaCriacao } from './journalCriacaoGrupo.js'
@@ -109,7 +110,7 @@ export async function executarCriacaoIntegracao({
 }, carregarCliente) {
   exigirUuid(execucaoId)
   exigirUuid(turmaId)
-  if (!Number.isInteger(maxParticipantes) || maxParticipantes<1 || maxParticipantes>5) {
+  if (!Number.isInteger(maxParticipantes) || maxParticipantes < 1 || maxParticipantes > LIMITE_LOTE_WHATSAPP) {
     throw new Error('Limite de participantes inválido.')
   }
   const transporte = transporteDoWorker(ambiente,config)
