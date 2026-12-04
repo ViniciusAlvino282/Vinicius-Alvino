@@ -26,9 +26,9 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $workflow = Join-Path $repo '.github/workflows/homologacao-catalogo-etapa15.yml'
 $matriz = [regex]::Match((Get-Content -Raw -LiteralPath $workflow), '(?m)^\s+modo:\s*\[([^\r\n\]]+)\]')
 $modosCI = @($matriz.Groups[1].Value -split ',\s*' | ForEach-Object { $_.Trim() })
-if ($modosCI.Count -ne 14 -or ($modosCI | Where-Object { $_ -cnotmatch '^[a-z]+(?:-[a-z]+)*$' }) -or
-    @($modosCI | Select-Object -Unique).Count -ne 14) {
-    throw '[ERRO] A matriz do workflow deve conter 14 modos de homologação distintos.'
+if ($modosCI.Count -ne 16 -or ($modosCI | Where-Object { $_ -cnotmatch '^[a-z]+(?:-[a-z]+)*$' }) -or
+    @($modosCI | Select-Object -Unique).Count -ne $modosCI.Count) {
+    throw '[ERRO] A matriz do workflow deve conter 16 modos de homologação distintos.'
 }
 $modulosOperacionais = [ordered]@{
     crm = @('integracao-appsmith-runtime', 'ensaiar-pacote-crm')
