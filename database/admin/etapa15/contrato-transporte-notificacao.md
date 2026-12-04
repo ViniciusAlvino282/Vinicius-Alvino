@@ -45,4 +45,23 @@ O adaptador descarta eventos de conexão do socket substituído. Eventos de stat
 4. Reproduza desconexão e recuperação da sessão em casos separados, com uma única solicitação por tentativa e sem reenvio. Compare eventos duplicados, atrasados e fora de ordem. Pare diante de destinatário ou ID divergente, efeito duplicado ou sinal inconclusivo.
 5. Guarde as evidências fora do repositório e revise a matriz antes de propor transições. A ausência de evento mantém o caso indeterminado. A abertura de uma janela de teste não libera implantação, decisão conclusiva nem reenvio automático.
 
-O procedimento externo está pendente. **NO-GO.**
+## F08 — Evidências da janela operacional
+
+| Área da matriz C21–C34 | Evidência operacional | Resultado |
+|---|---|---|
+| Vínculo de turma, capacidade e participantes | F04 e F04-B comprovaram a criação e o vínculo em laboratório. F05-B e F06-B comprovaram as operações de participantes. | Aprovado na janela descartável. |
+| Notificação e correlação | F07 aprovada. Na F07-C, o aceite do servidor foi persistido em 04/12/2026 às 05:51:54 UTC. O banco retornou `enviada`, `id_externo` correspondente à reserva, `aceite_transporte_em` preenchido e exatamente uma tentativa. O journal assinou as fases `preparada` e `retorno_local`, ambas correlacionadas com os registros do banco. | F07-C aprovada para aceite de transporte. Entrega e leitura seguem sem verificação. |
+| Quarentena e recuperação | F07-B teve confirmação visual no WhatsApp e HTTP 404 na RPC de aceite. A tentativa permanece `resultado_indeterminado`, com journal de preparação e uma única tentativa. Após a atualização do cache, 149 RPCs foram reconhecidas. | Reenvio proibido. Ensaio simulado reproduziu HTTP 404 após ACK, comprovou o retorno gravado no journal e a ausência de reenvio na retomada. |
+| Rastreabilidade e encerramento | Conferência SQL em transação somente leitura e verificação das assinaturas HMAC. O encerramento controlado removeu os recursos do laboratório ativo. A sessão de teste necessária foi verificada após a limpeza. | Evidências preservadas localmente. |
+
+Os registros originais estão em `C:/Projetos/Magika-CRM/logs`, nas pastas F04-B, F06-B-F05-B-F07, F07-B e F07-C. As verificações desta rodada estão em `f08-verificacao-banco.json`, `f08-verificacao-journal.log` e no log de encerramento da pasta de controle F04-B.
+
+## F09 — Parecer técnico e operacional
+
+Homologação operacional aprovada no laboratório para os cenários comprovados. O aceite coletivo da F07-C é anterior à correção. A revisão `ebe0e23` grava o retorno correlacionado no journal antes de chamar a RPC de aceite. A revisão `bd82a17` remove a dependência de ANSI nas verificações de subprocessos. A primeira execução com ANSI forçado detectou sete falhas de teste, corrigidas na versão consolidada.
+
+A regressão Node 26 em `042ae20` totalizou 345 testes, com 343 aprovados, zero falhas e dois condicionais ignorados. A contagem inclui três testes de consolidação que chegaram com a revisão remota `c7e65b7`. Evidência em `f08-node-consolidado.tap`. A validação offline confirmou ordem, hashes, determinismo e bloqueios das 55 etapas do candidato administrativo em `f08-manifesto-candidato.log`.
+
+Os 16 modos PostgreSQL da CI passaram em Docker local descartável. As três rodadas cobriram a integração do backend com transporte simulado, os outros 13 modos da matriz inicial e os dois modos administrativos incorporados da branch remota. `f08-postgres-consolidado.json` relaciona cada modo ao resultado original. `f08-indice-evidencias.json` registra os caminhos e hashes das evidências locais.
+
+Produção permanece **NO-GO**. A ocorrência de Bad MAC permanece registrada como ressalva. Próxima atividade concreta em janela autorizada é correlacionar sinais independentes de recebimento e leitura e investigar a sessão associada ao Bad MAC, sem reutilizar as notificações F07-B e F07-C.
