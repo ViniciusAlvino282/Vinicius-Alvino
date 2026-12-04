@@ -9,7 +9,9 @@ const roteiro = fileURLToPath(new URL('../database/admin/ensaiar-ipc-etapa14.mjs
 
 for (const modo of ['eof', 'abrupto']) {
   test(`ensaio IPC descarta marcador e fecha listener após ${modo}`, async () => {
-    const { stdout, stderr } = await executar(process.execPath, [roteiro, modo], { timeout: 12000 })
+    const env = { ...process.env }
+    delete env.FORCE_COLOR
+    const { stdout, stderr } = await executar(process.execPath, [roteiro, modo], { timeout: 12000, env })
     const [pronto, fim, ...extras] = stdout.trim().split(/\r?\n/).map(linha => JSON.parse(linha))
     const { porta, pid } = pronto
     assert.ok(porta > 0 && porta <= 65535 && pid > 0)

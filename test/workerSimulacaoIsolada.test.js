@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 
 const hook = 'data:text/javascript,' + encodeURIComponent(
   'import {registerHooks} from "node:module"; registerHooks({resolve(id, ctx, next) {' +
@@ -25,10 +26,11 @@ for (const [arquivo, modo, acao] of [
           WORKER_INCLUSAO_CONFIRMA_ADICAO:'SIM',WORKER_CONFIRMA_PRODUCAO:'SIM'}
       })
       assert.equal(r.status,0,r.stderr)
-      assert.match(r.stdout,/Fixture local processada/)
-      assert.match(r.stdout,new RegExp(acao))
-      assert.match(r.stdout,acao==='adicionar'?/presenteDepois: true/:/presenteDepois: false/)
-      assert.doesNotMatch(r.stderr+r.stdout,/TRANSPORTE_REAL_IMPORTADO|segredo-ficticio/)
+      const saida = stripVTControlCharacters(r.stdout)
+      assert.match(saida,/Fixture local processada/)
+      assert.match(saida,new RegExp(acao))
+      assert.match(saida,acao==='adicionar'?/presenteDepois: true/:/presenteDepois: false/)
+      assert.doesNotMatch(stripVTControlCharacters(r.stderr)+saida,/TRANSPORTE_REAL_IMPORTADO|segredo-ficticio/)
     }
   })
 }

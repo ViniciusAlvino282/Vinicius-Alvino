@@ -73,8 +73,10 @@ async function executar(t, modo, { envelopeInvalido = false } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), 'magika-inicializacao-'))
   t.after(() => rm(pasta, { recursive: true, force: true }))
   const arquivo = join(pasta, 'pid')
+  const env = { ...process.env }
+  delete env.FORCE_COLOR
   const processo = spawn(process.execPath, [fileURLToPath(runner), 'autoridade'], {
-    env: { ...process.env, NODE_OPTIONS: '--import=' + hook.href, FIXTURE_MODO: modo, FIXTURE_ARQUIVO: arquivo },
+    env: { ...env, NODE_OPTIONS: '--import=' + hook.href, FIXTURE_MODO: modo, FIXTURE_ARQUIVO: arquivo },
     timeout: 20000
   })
   const saida = []
