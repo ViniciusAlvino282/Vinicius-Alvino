@@ -326,6 +326,16 @@ try {
     assert.equal(psql("SELECT to_regclass('magika_private.marcos_notificacao') IS NULL;").trim(),'t')
     psql(migration)
     psql(teste)
+    const programacao=readFileSync(new URL('../migrations/20261205090000_marcos_notificacao_programacao.sql',import.meta.url),'utf8')
+    const testeProgramacao=readFileSync(new URL('./marcos_notificacao_programacao_m08.sql',import.meta.url),'utf8')
+    const reversaoProgramacao=readFileSync(new URL('../admin/etapa15/reverter-marcos-programacao-m08.sql',import.meta.url),'utf8')
+    assert.throws(()=>psql(programacao.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
+    assert.equal(psql("SELECT to_regclass('magika_private.marcos_notificacao_horarios') IS NULL;").trim(),'t')
+    psql(programacao)
+    psql(testeProgramacao)
+    assert.throws(()=>psql(reversaoProgramacao.replace(/BEGIN;/,'BEGIN; UPDATE magika_private.marcos_notificacao_horarios SET revisao=2;')),/reversao da programacao bloqueada/)
+    assert.equal(psql('SELECT revisao FROM magika_private.marcos_notificacao_horarios;').trim(),'1')
+    psql(reversaoProgramacao)
     const reversao=readFileSync(new URL('../admin/etapa15/reverter-marcos-notificacao-m08.sql',import.meta.url),'utf8')
     psql("INSERT INTO magika_private.marcos_notificacao(nome,antecedencia_max,dias) VALUES ('fixture reversao',7,ARRAY[1]);")
     assert.throws(()=>psql(reversao),/reversao estrutural bloqueada/)
@@ -335,7 +345,36 @@ try {
     await comparar(client)
     psql(migration)
     psql(teste)
-    console.log('OK M08: rollback transacional, reversao apos COMMIT, protecao de dados e reaplicacao')
+    psql(programacao)
+    psql(testeProgramacao)
+    // Disputar a mesma revisão com duas conexões reais do laboratório.
+    const operador='a8060000-0000-4000-8000-000000000021'
+    await client.query('INSERT INTO auth.users(id) VALUES($1)',[operador])
+    await client.query("INSERT INTO magika_private.usuarios_perfis(usuario_id,perfil,ativo) VALUES($1,'operador',true)",[operador])
+    const conexoes=[new Client({connectionString,statement_timeout:10000}),new Client({connectionString,statement_timeout:10000})]
+    try {
+      await Promise.all(conexoes.map(async conexao=>{
+        await conexao.connect()
+        await conexao.query('BEGIN; SET LOCAL ROLE authenticated;')
+        await conexao.query("SELECT set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:operador,role:'authenticated'})])
+      }))
+      const respostas=await Promise.allSettled(conexoes.map(async conexao=>{
+        try {
+          const r=await conexao.query("SELECT public.crm_marcos_horarios_salvar(1,'09:00',true,'08:00','20:00') AS configuracao")
+          await conexao.query('COMMIT')
+          return r.rows[0].configuracao.revisao
+        } catch(e){
+          await conexao.query('ROLLBACK')
+          throw e
+        }
+      }))
+      assert.equal(respostas.filter(r=>r.status==='fulfilled'&&r.value===2).length,1)
+      assert.equal(respostas.filter(r=>r.status==='rejected'&&r.reason.code==='40001').length,1)
+      assert.equal(psql('SELECT revisao FROM magika_private.marcos_notificacao_horarios;').trim(),'2')
+    } finally {
+      await Promise.allSettled(conexoes.map(conexao=>conexao.end()))
+    }
+    console.log('OK M08: programação, políticas de horário, concorrência e reversão sem perda')
   } else if (process.argv[2] === '--ensaiar-administrador-restrito') {
     // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
     const admin='magika_admin_laboratorio'
