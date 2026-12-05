@@ -326,7 +326,16 @@ try {
     assert.equal(psql("SELECT to_regclass('magika_private.marcos_notificacao') IS NULL;").trim(),'t')
     psql(migration)
     psql(teste)
-    console.log('OK M08: rollback transacional, aplicacao e testes de gerenciamento')
+    const reversao=readFileSync(new URL('../admin/etapa15/reverter-marcos-notificacao-m08.sql',import.meta.url),'utf8')
+    psql("INSERT INTO magika_private.marcos_notificacao(nome,antecedencia_max,dias) VALUES ('fixture reversao',7,ARRAY[1]);")
+    assert.throws(()=>psql(reversao),/reversao estrutural bloqueada/)
+    assert.equal(psql("SELECT count(*) FROM magika_private.marcos_notificacao;"),'1')
+    psql("DELETE FROM magika_private.marcos_notificacao WHERE nome='fixture reversao';")
+    psql(reversao)
+    await comparar(client)
+    psql(migration)
+    psql(teste)
+    console.log('OK M08: rollback transacional, reversao apos COMMIT, protecao de dados e reaplicacao')
   } else if (process.argv[2] === '--ensaiar-administrador-restrito') {
     // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
     const admin='magika_admin_laboratorio'
