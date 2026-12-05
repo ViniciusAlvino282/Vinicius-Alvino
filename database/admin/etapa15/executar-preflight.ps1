@@ -1,7 +1,12 @@
 # PowerShell 5.1+; somente leitura. Execute na raiz do repositorio.
 param([Parameter(Mandatory=$true)][string]$CaFile,[switch]$Coletar,[switch]$M08,[ValidateSet('Direta','SessionPooler')][string]$Conexao='Direta')
 $ErrorActionPreference = 'Stop'
-if ($Conexao -eq 'SessionPooler' -and -not $Coletar) { throw 'Session Pooler permitido somente para coleta.' }
+if ($Conexao -eq 'SessionPooler' -and -not $Coletar) {
+    $referencia = [Environment]::GetEnvironmentVariable('MAGIKA_PREFLIGHT_REFERENCIA', 'Process')
+    if ([string]::IsNullOrWhiteSpace($referencia) -or -not (Test-Path -LiteralPath $referencia -PathType Leaf)) {
+        throw 'Session Pooler para comparacao exige a referencia operacional revisada.'
+    }
+}
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $script = Join-Path $PSScriptRoot 'verificar-servidor-implantacao.mjs'
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'Script preflight ausente.' }

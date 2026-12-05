@@ -46,9 +46,9 @@ export async function consultarIdentidade(client,{compararCatalogo=false,referen
  }finally{await client.end()}
 }
 // O Session Pooler aceita a coleta, iniciada por BEGIN REPEATABLE READ READ ONLY.
-export function configurarConexaoPreflight(destino,e,{coleta=false}={}){
+export function configurarConexaoPreflight(destino,e,{coleta=false,referenciaOperacional=false}={}){
  const pooler=destino.dbHost===hostSessionPooler
- assert.ok(!pooler||coleta,'Session Pooler permitido somente para coleta')
+ assert.ok(!pooler||coleta||referenciaOperacional,'Session Pooler exige coleta ou referencia operacional revisada')
  assert.ok(e.MAGIKA_DB_PASSWORD,'Credencial ausente')
  assert.ok(e.MAGIKA_DB_CA_FILE,'CA confiavel do projeto obrigatoria')
  return {host:destino.dbHost,port:destino.dbPort,database:destino.dbName,user:destino.dbUser,password:e.MAGIKA_DB_PASSWORD,
@@ -66,7 +66,6 @@ export function codigoSaidaPreflight({coleta,resultado}){
 
 export async function main(e=process.env,{coleta=false,m08=false}={}){
 const destino=validarDestinoDeclarado({projectRef:e.MAGIKA_PROJECT_REF,apiUrl:e.MAGIKA_API_URL,dbHost:e.MAGIKA_DB_HOST,dbPort:e.MAGIKA_DB_PORT,dbName:e.MAGIKA_DB_NAME,dbUser:e.MAGIKA_DB_USER,tlsMode:e.MAGIKA_DB_TLS_MODE})
-const client=new Client(configurarConexaoPreflight(destino,e,{coleta}))
 const candidatas=gerarPacote({incluirComposicaoH1:true,incluirM08:m08}).manifesto.migrations.flatMap(({path})=>/\/migrations\/(\d+)_/.exec(path)?.slice(1)??[])
 let referenciaOperacional
 if(!coleta){
@@ -74,6 +73,7 @@ if(!coleta){
  referenciaOperacional=JSON.parse(readFileSync(e.MAGIKA_PREFLIGHT_REFERENCIA,'utf8'))
  assert.deepEqual(referenciaOperacional.candidatas,candidatas,'Sequência candidata diverge do manifesto selecionado')
 }
+const client=new Client(configurarConexaoPreflight(destino,e,{coleta,referenciaOperacional:Boolean(referenciaOperacional)}))
 const r=await consultarIdentidade(client,{compararCatalogo:true,referenciaOperacional,coleta,m08})
 if(coleta)r.preflight.candidatas=candidatas
 process.exitCode=codigoSaidaPreflight({coleta,resultado:r.preflight.resultado})

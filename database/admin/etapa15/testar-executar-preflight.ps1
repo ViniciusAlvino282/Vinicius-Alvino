@@ -22,7 +22,9 @@ try {
   Set-Content -LiteralPath $dummy -Value 'throw new Error("TEST ONLY: real Node execution forbidden")'
   $ca = Join-Path $root 'test-ca.crt'
   Set-Content -LiteralPath $ca -Value 'synthetic fixture, not a certificate'
-  $state = @{ mode='ok'; nodeCalls=0; prompts=0; ca=$ca; dummy=$dummy }
+  $reference = Join-Path $root 'reference.json'
+  Set-Content -LiteralPath $reference -Value '{}'
+  $state = @{ mode='ok'; nodeCalls=0; prompts=0; ca=$ca; dummy=$dummy; reference=$reference }
   function Read-Host {
     param([string]$Prompt,[switch]$AsSecureString)
     if (-not $AsSecureString) { throw 'Expected SecureString prompt' }
@@ -34,10 +36,10 @@ try {
   function node {
     param([string]$path,[Parameter(ValueFromRemainingArguments=$true)][string[]]$flags)
     $state.nodeCalls++
-    $pooler = $state.mode -in @('pooler-m08','pooler-m08-pending')
+    $pooler = $state.mode -in @('pooler-m08','pooler-m08-pending','pooler-comparacao')
     $hostEsperado = if ($pooler) { 'aws-1-us-west-2.pooler.supabase.com' } else { 'db.zdxrznerbxxdxdhlhmle.supabase.co' }
     $usuarioEsperado = if ($pooler) { 'postgres.zdxrznerbxxdxdhlhmle' } else { 'postgres' }
-    $flagsEsperadas = if ($pooler) { '--coleta --m08' } else { '' }
+    $flagsEsperadas = if ($state.mode -eq 'pooler-comparacao') { '--m08' } elseif ($pooler) { '--coleta --m08' } else { '' }
     if ($env:MAGIKA_DB_HOST -ne $hostEsperado -or $env:MAGIKA_DB_USER -ne $usuarioEsperado -or ($flags -join ' ') -ne $flagsEsperadas) { throw 'Destino ou argumentos inesperados' }
     if ($path -ne $state.dummy -or $env:MAGIKA_DB_CA_FILE -ne $state.ca -or
         $env:MAGIKA_DB_PASSWORD -ne 'synthetic-test-only' -or
@@ -52,6 +54,7 @@ try {
     @{name='ok'; failure=$false; calls=1; prompts=1},
     @{name='pooler-m08'; failure=$false; calls=1; prompts=1},
     @{name='pooler-m08-pending'; failure=$false; calls=1; prompts=1; exitCode=2},
+    @{name='pooler-comparacao'; failure=$false; calls=1; prompts=1},
     @{name='pooler-sem-coleta'; failure=$true; calls=0; prompts=0},
     @{name='node-failure'; failure=$true; calls=1; prompts=1},
     @{name='node-throw'; failure=$true; calls=1; prompts=1},
@@ -72,6 +75,10 @@ try {
     $state.nodeCalls = 0
     $state.prompts = 0
     $target = $ca
+    if ($case.name -eq 'pooler-comparacao') {
+      [Environment]::SetEnvironmentVariable('MAGIKA_PREFLIGHT_REFERENCIA',$reference,'Process')
+      $expected['MAGIKA_PREFLIGHT_REFERENCIA'] = $reference
+    }
     if ($case.name -eq 'missing-ca') { $target = Join-Path $root 'absent.crt' }
     if ($case.name -eq 'directory-ca') { $target = $root }
     if ($case.name -eq 'missing-script') { Remove-Item -LiteralPath $dummy }
@@ -79,6 +86,7 @@ try {
     $global:LASTEXITCODE = 0
     try {
       if ($case.name -in @('pooler-m08','pooler-m08-pending')) { & $launcher -CaFile $target -Conexao SessionPooler -Coletar -M08 }
+      elseif ($case.name -eq 'pooler-comparacao') { & $launcher -CaFile $target -Conexao SessionPooler -M08 }
       elseif ($case.name -eq 'pooler-sem-coleta') { & $launcher -CaFile $target -Conexao SessionPooler -M08 }
       else { & $launcher -CaFile $target }
     } catch { $failed = $true }
