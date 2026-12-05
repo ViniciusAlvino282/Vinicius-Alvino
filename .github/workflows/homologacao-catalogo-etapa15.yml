@@ -2,7 +2,7 @@ name: Homologacao catalogo PostgreSQL etapa 15
 on:
   workflow_dispatch:
   push:
-    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1]
+    branches: [codex/continuidade-etapa14, codex/preparacao-implantacao-pos-h1, feature/m08-marcos-notificacoes]
     paths:
       - 'database/**'
       - '.github/workflows/homologacao-catalogo-etapa15.yml'
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm]
+        modo: [preflight-workers-base, ensaiar-acl-base, ensaiar-workers-candidato, concorrencia-renovacao, concorrencia-compensacao, concorrencia-correlacao, ensaiar-reversao-candidata, integracao-identidade, integracao-revogacao, integracao-contratos, integracao-composicao, ensaiar-administrador-restrito, ensaiar-pacote-crm, ensaiar-marcos-notificacao-m08]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,7 +92,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, pathlib
-          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','ensaiar-administrador-restrito','ensaiar-pacote-crm']
+          modos = ['preflight-workers-base','ensaiar-acl-base','ensaiar-workers-candidato','concorrencia-renovacao','concorrencia-compensacao','concorrencia-correlacao','ensaiar-reversao-candidata','integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','ensaiar-administrador-restrito','ensaiar-pacote-crm','ensaiar-marcos-notificacao-m08']
           resultados = []
           for modo in modos:
               p = pathlib.Path('resultados') / ('homologacao-'+modo) / 'resultado.json'
