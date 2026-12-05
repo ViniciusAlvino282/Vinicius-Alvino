@@ -42,12 +42,31 @@ BEGIN
   OR (SELECT status FROM public.notificacoes WHERE id=fila.id)<>'cancelada' THEN
   RAISE EXCEPTION 'Mensagens incompatíveis não bloquearam a fila';
  END IF;
+ UPDATE magika_private.marcos_notificacao SET ativo=false,excluido_em=clock_timestamp(),revisao=revisao+1 WHERE id=marco;
+ PERFORM magika_private.marcos_materializar(agora);
+ IF NOT EXISTS(SELECT 1 FROM magika_private.marcos_oportunidades o
+  WHERE o.notificacao_id=fila.id AND o.marco_id=outro AND o.estado='materializada')
+  OR NOT EXISTS(SELECT 1 FROM magika_private.marcos_oportunidades_historico h WHERE h.anterior->>'marco_id'=marco::text)
+  OR (SELECT mensagem FROM public.notificacoes WHERE id=fila.id)<>'Restam 2 dias' THEN
+  RAISE EXCEPTION 'Troca de vencedor perdeu a identidade, o histórico ou a mensagem';
+ END IF;
+ UPDATE magika_private.marcos_notificacao SET ativo=true,excluido_em=NULL,revisao=revisao+1 WHERE id=marco;
  UPDATE magika_private.marcos_notificacao SET ativo=false,revisao=revisao+1 WHERE id=outro;
+ PERFORM magika_private.marcos_materializar(agora);
+ IF (SELECT count(*) FROM public.notificacoes n WHERE n.aluno_id=aluno)<>1 THEN
+  RAISE EXCEPTION 'Troca de vencedor criou segundo aviso';
+ END IF;
  INSERT INTO public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status,renovado_de)
  VALUES(renovacao,aluno,grupo,'2031-06-20 08:00-03','2031-06-21 08:00-03','agendado',periodo);
  IF EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(dia,agora)) THEN
   RAISE EXCEPTION 'Renovação contínua não recalculou vencimento';
  END IF;
+ UPDATE public.periodos_acesso SET inicio_em='2031-06-21 07:00-03',termina_em='2031-06-23 09:00-03' WHERE id=renovacao;
+ IF NOT EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(dia,agora) c WHERE c.periodo_id=periodo)
+ OR EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(dia+3,'2031-06-21 08:00-03')) THEN
+  RAISE EXCEPTION 'Período descontínuo alterou o episódio anterior ou incluiu o novo dia de início';
+ END IF;
+ UPDATE public.periodos_acesso SET status='cancelado' WHERE id=renovacao;
  IF EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(dia-2,'2031-06-16 12:00-03'))
  OR EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(dia+3,'2031-06-21 07:00-03')) THEN
   RAISE EXCEPTION 'Início ou D0 indevidos';
@@ -180,7 +199,7 @@ BEGIN
   UPDATE public.periodos_acesso SET status='cancelado' WHERE aluno_id=a AND grupo_id=g;
   INSERT INTO public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status)
   VALUES(r.periodo,a,g,now()-interval '2 days',perto,'ativo');
-  UPDATE public.notificacoes SET status=r.estado,envio_iniciado_em=now(),
+  UPDATE public.notificacoes SET status=r.estado,envio_iniciado_em=now(),periodo_acesso_id=NULL,
    enviada_em=CASE WHEN r.estado='enviada' THEN now() END WHERE id=legado;
   -- Remove apenas a fixture anterior da disputa com uma data sintética distinta.
   UPDATE magika_private.marcos_oportunidades SET dia=civil-1 WHERE notificacao_id=fila;

@@ -383,6 +383,20 @@ try {
       assert.equal((await disputa).rows[0].criadas,0)
       assert.ok(aguardou,'A segunda sessão deve disputar a chave enquanto a primeira mantém a transação')
       assert.equal(psql('SELECT count(*) FROM magika_private.marcos_oportunidades;').trim(),'1')
+      const worker='a8100000-0000-4000-8000-000000000004'
+      const reivindicar="SELECT count(*)::int AS reservadas FROM public.reivindicar_notificacoes(1,$1,600)"
+      for(const alteracao of [
+        "UPDATE magika_private.marcos_notificacao SET ativo=false WHERE nome='Concorrência M08'",
+        "UPDATE public.periodos_acesso SET termina_em=termina_em+interval '2 days' WHERE id='a8100000-0000-4000-8000-000000000003'"
+      ]){
+        await concorrente.query('BEGIN')
+        try {
+          await concorrente.query(alteracao)
+          assert.equal((await client.query(reivindicar,[worker])).rows[0].reservadas,0)
+        } finally {
+          await concorrente.query('ROLLBACK')
+        }
+      }
     } finally {
       await client.query('ROLLBACK')
       await concorrente.end()

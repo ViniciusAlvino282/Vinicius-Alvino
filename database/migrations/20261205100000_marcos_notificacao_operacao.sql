@@ -142,7 +142,9 @@ $$;
 
 CREATE OR REPLACE FUNCTION magika_private.marcos_legacy(p public.notificacoes)
 RETURNS boolean LANGUAGE sql STABLE SET search_path TO '' AS $$
- SELECT to_jsonb(p)->>'execucao_integracao_id' IS NULL AND p.tipo='acesso_proximo_vencimento' AND p.chave_evento='acesso_proximo_vencimento:'||p.periodo_acesso_id::text
+ SELECT to_jsonb(p)->>'execucao_integracao_id' IS NULL AND p.tipo='acesso_proximo_vencimento'
+  AND p.chave_evento ~ '^acesso_proximo_vencimento:[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'
+  AND (p.periodo_acesso_id IS NULL OR p.chave_evento='acesso_proximo_vencimento:'||p.periodo_acesso_id::text)
 $$;
 
 CREATE OR REPLACE FUNCTION magika_private.marcos_mudar_modo(p_modo text)
@@ -236,6 +238,15 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER marcos_auditar_fila AFTER UPDATE OF status,envio_iniciado_em ON public.notificacoes
  FOR EACH ROW EXECUTE FUNCTION magika_private.marcos_auditar_fila();
+
+-- A consulta do CRM expõe categorias de encerramento. Os detalhes de erros
+-- operacionais permanecem na fila e na trilha privada de tentativas.
+CREATE OR REPLACE FUNCTION magika_private.marcos_categoria_encerramento(p_motivo text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO '' AS $$
+ SELECT CASE WHEN split_part(p_motivo,':',1) IN ('janela_encerrada','operacao_pausada',
+  'programacao_obsoleta','retentativa_fora_da_janela','aviso_legado','limite_tentativas','sem_precedencia_aprovada')
+  THEN split_part(p_motivo,':',1) ELSE 'cancelada_na_fila' END
+$$;
 
 CREATE OR REPLACE FUNCTION magika_private.marcos_materializar(p_agora timestamptz)
 RETURNS bigint LANGUAGE plpgsql SET search_path TO '' AS $$
@@ -335,7 +346,7 @@ BEGIN
   IF d.dia<p_dia OR p_agora>=d.encerra_em THEN v_motivo:='janela_encerrada';
   ELSIF v_modo='pausado' THEN v_motivo:=NULL;
   ELSIF d.estado='prevista' AND d.dia=p_dia THEN v_motivo:='programacao_obsoleta';
-  ELSIF n.status='cancelada' AND d.estado<>'conflito' THEN v_motivo:=split_part(n.ultimo_erro,':',1);
+  ELSIF n.status='cancelada' AND d.estado<>'conflito' THEN v_motivo:=magika_private.marcos_categoria_encerramento(n.ultimo_erro);
   ELSIF n.id IS NOT NULL AND d.estado<>'conflito' THEN
    v_motivo:=magika_private.marcos_bloqueio(
      (SELECT x FROM magika_private.marcos_oportunidades x WHERE x.notificacao_id=n.id),n,p_agora);
@@ -393,7 +404,7 @@ BEGIN
      o.encerra_em,CASE WHEN n.status='cancelada' THEN 'encerrada'
       WHEN n.status IN ('enviada','resultado_indeterminado') THEN n.status
       WHEN o.estado='materializada' THEN n.status ELSE o.estado END AS estado,
-     coalesce(o.motivo,CASE WHEN n.status='cancelada' THEN split_part(n.ultimo_erro,':',1) END) AS motivo,
+     coalesce(o.motivo,CASE WHEN n.status='cancelada' THEN magika_private.marcos_categoria_encerramento(n.ultimo_erro) END) AS motivo,
      o.decisao,count(*) AS acessos
     FROM magika_private.marcos_oportunidades o LEFT JOIN public.notificacoes n ON n.id=o.notificacao_id
     LEFT JOIN magika_private.marcos_notificacao m ON m.id=o.marco_id
@@ -406,7 +417,8 @@ REVOKE ALL ON FUNCTION magika_private.marcos_candidatos_operacionais(date,timest
  magika_private.marcos_decidir_operacao(date,timestamptz,uuid,uuid),
  magika_private.marcos_legacy(public.notificacoes),magika_private.marcos_mudar_modo(text),
  magika_private.marcos_bloqueio(magika_private.marcos_oportunidades,public.notificacoes,timestamptz),
- magika_private.marcos_controlar_fila(),magika_private.marcos_auditar_fila(),magika_private.marcos_materializar(timestamptz),
+ magika_private.marcos_controlar_fila(),magika_private.marcos_auditar_fila(),
+ magika_private.marcos_categoria_encerramento(text),magika_private.marcos_materializar(timestamptz),
  magika_private.marcos_gerar_proximidade(),public.crm_marcos_notificacao_operacao(date)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION magika_private.marcos_gerar_proximidade() TO service_role;
