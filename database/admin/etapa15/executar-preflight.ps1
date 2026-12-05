@@ -1,6 +1,7 @@
 # PowerShell 5.1+; somente leitura. Execute na raiz do repositorio.
-param([Parameter(Mandatory=$true)][string]$CaFile,[switch]$Coletar,[switch]$M08)
+param([Parameter(Mandatory=$true)][string]$CaFile,[switch]$Coletar,[switch]$M08,[ValidateSet('Direta','SessionPooler')][string]$Conexao='Direta')
 $ErrorActionPreference = 'Stop'
+if ($Conexao -eq 'SessionPooler' -and -not $Coletar) { throw 'Session Pooler permitido somente para coleta.' }
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $script = Join-Path $PSScriptRoot 'verificar-servidor-implantacao.mjs'
 if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'Script preflight ausente.' }
@@ -14,10 +15,10 @@ $secure = $null
 try {
     $env:MAGIKA_PROJECT_REF = 'zdxrznerbxxdxdhlhmle'
     $env:MAGIKA_API_URL = 'https://zdxrznerbxxdxdhlhmle.supabase.co/'
-    $env:MAGIKA_DB_HOST = 'db.zdxrznerbxxdxdhlhmle.supabase.co'
+    $env:MAGIKA_DB_HOST = if ($Conexao -eq 'SessionPooler') { 'aws-1-us-west-2.pooler.supabase.com' } else { 'db.zdxrznerbxxdxdhlhmle.supabase.co' }
     $env:MAGIKA_DB_PORT = '5432'
     $env:MAGIKA_DB_NAME = 'postgres'
-    $env:MAGIKA_DB_USER = 'postgres'
+    $env:MAGIKA_DB_USER = if ($Conexao -eq 'SessionPooler') { 'postgres.zdxrznerbxxdxdhlhmle' } else { 'postgres' }
     $env:MAGIKA_DB_TLS_MODE = 'verify-full'
     $env:MAGIKA_DB_CA_FILE = $ca
     $secure = Read-Host 'Senha administrativa do banco (nao sera exibida)' -AsSecureString
@@ -28,6 +29,11 @@ try {
     if ($Coletar) { $opcoesPreflight += '--coleta' }
     if ($M08) { $opcoesPreflight += '--m08' }
     & node $script @opcoesPreflight
+    if ($Coletar -and $LASTEXITCODE -eq 2) {
+        Write-Host 'COLETA CONCLUIDA: AGUARDANDO_REVISAO_INDEPENDENTE. Nenhuma autorizacao de implantacao foi concedida.'
+        $global:LASTEXITCODE = 2
+        return
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Preflight reprovado. Nao implantar.' }
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }

@@ -5,7 +5,7 @@ $tokens = $null
 $errors = $null
 $null = [System.Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$errors)
 if ($errors.Count -ne 0) { throw ($errors | Out-String) }
-$names = @('MAGIKA_PROJECT_REF','MAGIKA_API_URL','MAGIKA_DB_HOST','MAGIKA_DB_PORT','MAGIKA_DB_NAME','MAGIKA_DB_USER','MAGIKA_DB_TLS_MODE','MAGIKA_DB_CA_FILE','MAGIKA_DB_PASSWORD')
+$names = @('MAGIKA_PROJECT_REF','MAGIKA_API_URL','MAGIKA_DB_HOST','MAGIKA_DB_PORT','MAGIKA_DB_NAME','MAGIKA_DB_USER','MAGIKA_DB_TLS_MODE','MAGIKA_DB_CA_FILE','MAGIKA_DB_PASSWORD','MAGIKA_PREFLIGHT_REFERENCIA')
 $original = @{}
 foreach ($name in $names) { $original[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 $root = Join-Path ([IO.Path]::GetTempPath()) ('magika-preflight-test-' + [guid]::NewGuid().ToString('N'))
@@ -32,17 +32,27 @@ try {
     return (ConvertTo-SecureString 'synthetic-test-only' -AsPlainText -Force)
   }
   function node {
-    param([string]$path)
+    param([string]$path,[Parameter(ValueFromRemainingArguments=$true)][string[]]$flags)
     $state.nodeCalls++
+    $pooler = $state.mode -in @('pooler-m08','pooler-m08-pending')
+    $hostEsperado = if ($pooler) { 'aws-1-us-west-2.pooler.supabase.com' } else { 'db.zdxrznerbxxdxdhlhmle.supabase.co' }
+    $usuarioEsperado = if ($pooler) { 'postgres.zdxrznerbxxdxdhlhmle' } else { 'postgres' }
+    $flagsEsperadas = if ($pooler) { '--coleta --m08' } else { '' }
+    if ($env:MAGIKA_DB_HOST -ne $hostEsperado -or $env:MAGIKA_DB_USER -ne $usuarioEsperado -or ($flags -join ' ') -ne $flagsEsperadas) { throw 'Destino ou argumentos inesperados' }
     if ($path -ne $state.dummy -or $env:MAGIKA_DB_CA_FILE -ne $state.ca -or
         $env:MAGIKA_DB_PASSWORD -ne 'synthetic-test-only' -or
         $env:MAGIKA_DB_TLS_MODE -ne 'verify-full' -or
         $env:MAGIKA_DB_PORT -ne '5432') { throw 'Unexpected child-process environment' }
     if ($state.mode -eq 'node-throw') { throw 'Synthetic node exception' }
-    if ($state.mode -eq 'node-failure') { $global:LASTEXITCODE = 17 } else { $global:LASTEXITCODE = 0 }
+    if ($state.mode -eq 'node-failure') { $global:LASTEXITCODE = 17 }
+    elseif ($state.mode -eq 'pooler-m08-pending') { $global:LASTEXITCODE = 2 }
+    else { $global:LASTEXITCODE = 0 }
   }
   foreach ($case in @(
     @{name='ok'; failure=$false; calls=1; prompts=1},
+    @{name='pooler-m08'; failure=$false; calls=1; prompts=1},
+    @{name='pooler-m08-pending'; failure=$false; calls=1; prompts=1; exitCode=2},
+    @{name='pooler-sem-coleta'; failure=$true; calls=0; prompts=0},
     @{name='node-failure'; failure=$true; calls=1; prompts=1},
     @{name='node-throw'; failure=$true; calls=1; prompts=1},
     @{name='empty'; failure=$true; calls=0; prompts=1},
@@ -66,10 +76,16 @@ try {
     if ($case.name -eq 'directory-ca') { $target = $root }
     if ($case.name -eq 'missing-script') { Remove-Item -LiteralPath $dummy }
     $failed = $false
-    try { & $launcher -CaFile $target } catch { $failed = $true }
+    $global:LASTEXITCODE = 0
+    try {
+      if ($case.name -in @('pooler-m08','pooler-m08-pending')) { & $launcher -CaFile $target -Conexao SessionPooler -Coletar -M08 }
+      elseif ($case.name -eq 'pooler-sem-coleta') { & $launcher -CaFile $target -Conexao SessionPooler -M08 }
+      else { & $launcher -CaFile $target }
+    } catch { $failed = $true }
     if ($failed -ne $case.failure -or $state.nodeCalls -ne $case.calls -or $state.prompts -ne $case.prompts) {
       throw ('Unexpected outcome: ' + $case.name)
     }
+    if ($case.ContainsKey('exitCode') -and $global:LASTEXITCODE -ne $case.exitCode) { throw ('Unexpected exit classification: ' + $case.name) }
     foreach ($name in $names) {
       if ([Environment]::GetEnvironmentVariable($name,'Process') -cne $expected[$name]) { throw ('Environment not restored: ' + $name) }
     }
@@ -83,5 +99,10 @@ try {
 } finally {
   foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$original[$name],'Process') }
   if ($hadExit) { $global:LASTEXITCODE = $savedExit } else { Remove-Variable LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue }
-  if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+  if (Test-Path -LiteralPath $root) {
+    $temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd('\','/')
+    $resolvido = (Resolve-Path -LiteralPath $root).Path
+    if ((Split-Path -Parent $resolvido) -ne $temp -or (Split-Path -Leaf $resolvido) -notmatch '^magika-preflight-test-[a-f0-9]{32}$') { throw 'Diretorio temporario divergente' }
+    Remove-Item -LiteralPath $resolvido -Recurse -Force
+  }
 }
