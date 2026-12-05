@@ -34,13 +34,16 @@ const isolador = 'data:text/javascript,'+encodeURIComponent(`
  }})
 `)
 
-export async function homologarReinicioNotificacao({ ambiente, psql }) {
+export async function homologarReinicioNotificacao({ ambiente, psql, notificacao=undefined }) {
  assert.equal(new URL(ambiente.SUPABASE_URL).hostname,'127.0.0.1')
- const aluno=randomUUID(), notificacao=randomUUID()
- psql(`CREATE TABLE magika_private.fixture_envios_h1 (id uuid PRIMARY KEY, notificacao_id uuid NOT NULL);
-   INSERT INTO public.alunos(id,nome,telefone) VALUES('${aluno}','Aluno H1 envio','+5581999900169');
+ psql('CREATE TABLE magika_private.fixture_envios_h1 (id uuid PRIMARY KEY, notificacao_id uuid NOT NULL)')
+ if(!notificacao){
+  const aluno=randomUUID()
+  notificacao=randomUUID()
+  psql(`INSERT INTO public.alunos(id,nome,telefone) VALUES('${aluno}','Aluno H1 envio','+5581999900169');
    INSERT INTO public.notificacoes(id,aluno_id,tipo,canal,status,chave_evento,mensagem)
      VALUES('${notificacao}','${aluno}','mensagem_manual','whatsapp','pendente','${notificacao}','Fixture H1');`)
+ }
  const estado=()=>psql(`SELECT status||':'||tentativas||':'||(envio_iniciado_em IS NOT NULL)::text
    FROM public.notificacoes WHERE id='${notificacao}';`)
  const efeitos=()=>psql('SELECT count(*) FROM magika_private.fixture_envios_h1;')

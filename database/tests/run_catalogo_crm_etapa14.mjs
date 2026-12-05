@@ -347,6 +347,58 @@ try {
     psql(teste)
     psql(programacao)
     psql(testeProgramacao)
+    const operacao=readFileSync(new URL('../migrations/20261205100000_marcos_notificacao_operacao.sql',import.meta.url),'utf8')
+    assert.throws(()=>psql(operacao.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
+    assert.equal(psql("SELECT to_regclass('magika_private.marcos_operacao') IS NULL;").trim(),'t')
+    psql(operacao)
+    psql(readFileSync(new URL('./marcos_notificacao_operacao_m08.sql',import.meta.url),'utf8'))
+    psql(operacao)
+    assert.equal(psql("SELECT modo FROM magika_private.marcos_operacao;").trim(),'legado')
+    const fixtureConcorrencia=`
+      INSERT INTO public.alunos(id,nome,telefone)
+        VALUES('a8100000-0000-4000-8000-000000000001','Concorrência M08','+558190012810');
+      INSERT INTO public.grupos_whatsapp(id,nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao)
+        VALUES('a8100000-0000-4000-8000-000000000002','Grupo concorrência M08','120363790900008010@g.us',true,true,true,'operacao_controlada');
+      INSERT INTO public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status)
+        VALUES('a8100000-0000-4000-8000-000000000003','a8100000-0000-4000-8000-000000000001',
+          'a8100000-0000-4000-8000-000000000002',now()-interval '2 days',now()+interval '2 days','ativo');
+      INSERT INTO magika_private.marcos_notificacao(nome,antecedencia_max,dias,ativo) VALUES('Concorrência M08',7,ARRAY[2],true);
+      UPDATE magika_private.marcos_notificacao_horarios SET janela_ativa=false,horario_padrao='00:00';
+      SELECT magika_private.marcos_mudar_modo('marcos');
+    `
+    await client.query(fixtureConcorrencia)
+    const concorrente=new Client({connectionString,statement_timeout:10000})
+    const gerar="SELECT magika_private.marcos_materializar(clock_timestamp())::int AS criadas"
+    try {
+      await concorrente.connect()
+      await client.query('BEGIN')
+      assert.equal((await client.query(gerar)).rows[0].criadas,1)
+      const disputa=concorrente.query(gerar)
+      let aguardou=false
+      for(let i=0;i<30&&!aguardou;i++){
+        aguardou=(await client.query("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory' AND NOT granted AND pid=$1) AS aguardou",[concorrente.processID])).rows[0].aguardou
+        if(!aguardou)await new Promise(resolve=>setTimeout(resolve,25))
+      }
+      await client.query('COMMIT')
+      assert.equal((await disputa).rows[0].criadas,0)
+      assert.ok(aguardou,'A segunda sessão deve disputar a chave enquanto a primeira mantém a transação')
+      assert.equal(psql('SELECT count(*) FROM magika_private.marcos_oportunidades;').trim(),'1')
+    } finally {
+      await client.query('ROLLBACK')
+      await concorrente.end()
+    }
+    // Encerra a fixture e valida a reversão com histórico preservado.
+    await client.query("UPDATE magika_private.marcos_oportunidades SET encerra_em=clock_timestamp()-interval '1 second'")
+    await client.query(gerar)
+    const historicoAntes=psql('SELECT count(*) FROM magika_private.marcos_oportunidades_historico;').trim()
+    assert.ok(Number(historicoAntes)>=3)
+    psql(readFileSync(new URL('../admin/etapa15/reverter-operacao-marcos-m08.sql',import.meta.url),'utf8'))
+    assert.equal(psql('SELECT count(*) FROM magika_private.marcos_oportunidades_historico;').trim(),historicoAntes)
+    const {verificarRestMarcos}=await import('./rest_central_operacoes_etapa15.mjs')
+    await verificarRestMarcos({container,banco:database,sql:(banco,input)=>banco===database?psql(input):
+       docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d','postgres','-v','ON_ERROR_STOP=1','-f','-'],input)})
+    // Restaurar a revisão inicial dos horários para o teste concorrente de edição.
+    psql("UPDATE magika_private.marcos_notificacao_horarios SET horario_padrao='08:00',janela_ativa=true")
     // Disputar a mesma revisão com duas conexões reais do laboratório.
     const operador='a8060000-0000-4000-8000-000000000021'
     await client.query('INSERT INTO auth.users(id) VALUES($1)',[operador])
@@ -520,7 +572,7 @@ try {
       await verificarContratosWorkers(client,{modo:'candidato'})
       console.log('OK reversao pos-workers: migrations, contratos e registros preservados.')
     } else await ensaiarCandidato({client,connectionString,psql,container,database,modo:process.argv[2].slice(2)})
-  } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao','--integracao-appsmith-runtime'].includes(process.argv[2])) {
+  } else if (['--integracao-identidade','--integracao-revogacao','--integracao-contratos','--integracao-composicao','--integracao-appsmith-runtime','--integracao-marcos-auth'].includes(process.argv[2])) {
     const psql = input => docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,
       '-v','ON_ERROR_STOP=1','-f','-'],input)
     const { ensaiarIntegracao } = await import('./ensaiar_integracao_etapa15.mjs')

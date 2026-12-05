@@ -5,9 +5,9 @@ import { setTimeout as esperar } from 'node:timers/promises'
 
 const imagem='postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf'
 
-export async function verificarRestCentral({container,banco,sql}) {
+async function comRestCatalogo({container,banco,sql},verificar) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
- assert.match(banco,/^magika_adaptador_[a-f0-9]{8}$/)
+ assert.match(banco,/^magika_(?:adaptador_[a-f0-9]{8}|concorrencia_[a-f0-9]{10})$/)
  const sufixo=randomBytes(6).toString('hex')
  const rede='magika-rest-h1-'+sufixo, api=rede+'-api', login='magika_rest_h1_'+sufixo
  const senha=randomBytes(24).toString('hex'), chave=randomBytes(32).toString('hex')
@@ -47,13 +47,28 @@ export async function verificarRestCentral({container,banco,sql}) {
    const r=await fetch('http://127.0.0.1:'+m[1]+'/rpc/'+nome,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(3000)})
    return {status:r.status,dados:await r.json()}
   }
-  const nome='crm_listar_tentativas_esgotadas', exp=Math.floor(Date.now()/1000)+180
-  let pronta=false
-  for(let i=0;i<35&&!pronta;i++) {
-   try {pronta=(await rpc(nome,jwt(admin,exp))).status===200} catch {}
-   if(!pronta)await esperar(200)
+  const esperarRpc=async (nome,token,params={})=>{
+   let pronta=false
+   for(let i=0;i<35&&!pronta;i++) {
+    try {pronta=(await rpc(nome,token,params)).status===200} catch {}
+    if(!pronta)await esperar(200)
+   }
+   assert.ok(pronta,'PostgREST não disponibilizou a consulta autenticada')
   }
-  assert.ok(pronta,'PostgREST não disponibilizou a consulta autenticada')
+  await verificar({rpc,jwt,admin,operador,desconhecido,esperarRpc})
+ } finally {
+  try {if(apiIniciada)docker(['rm','-f',api])} finally {
+   try {if(conectada)docker(['network','disconnect',rede,container])} finally {
+    try {if(criada)docker(['network','rm',rede])} finally {if(loginCriado)sql('postgres','DROP ROLE '+login)}
+   }
+  }
+ }
+}
+
+export function verificarRestCentral(contexto) {
+ return comRestCatalogo(contexto,async ({rpc,jwt,admin,operador,desconhecido,esperarRpc})=>{
+  const nome='crm_listar_tentativas_esgotadas', exp=Math.floor(Date.now()/1000)+180
+  await esperarRpc(nome,jwt(admin,exp))
   for(const [id,perfil] of [[admin,'administrador'],[operador,'operador']]) {
    const token=jwt(id,exp)
    const consulta=await rpc(nome,token,{p_limite:100})
@@ -71,11 +86,32 @@ export async function verificarRestCentral({container,banco,sql}) {
   assert.equal((await rpc(nome,jwt(desconhecido,exp))).status,403)
   assert.equal((await rpc(nome,jwt(admin,exp),{p_limite:101})).status,400)
   console.log('OK REST Central de Operacoes: administrador e operador, snapshot e cinco negativas')
- } finally {
-  try {if(apiIniciada)docker(['rm','-f',api])} finally {
-   try {if(conectada)docker(['network','disconnect',rede,container])} finally {
-    try {if(criada)docker(['network','rm',rede])} finally {if(loginCriado)sql('postgres','DROP ROLE '+login)}
-   }
+ })
+}
+
+export function verificarRestMarcos(contexto) {
+ return comRestCatalogo(contexto,async ({rpc,jwt,admin,operador,desconhecido,esperarRpc})=>{
+  const nome='crm_marcos_notificacao_operacao', exp=Math.floor(Date.now()/1000)+180
+  const hoje=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+  const params={p_dia:hoje}
+  await esperarRpc(nome,jwt(admin,exp),params)
+  for(const id of [admin,operador]) {
+   const resposta=await rpc(nome,jwt(id,exp),params)
+   assert.equal(resposta.status,200)
+   assert.equal(resposta.dados.modo,'pausado')
+   assert.equal(resposta.dados.oportunidades.length,1)
+   const [oportunidade]=resposta.dados.oportunidades
+   assert.equal(oportunidade.estado,'encerrada')
+   assert.equal(oportunidade.motivo,'janela_encerrada')
+   assert.equal(oportunidade.decisao.considerados.length,1)
+   assert.ok(!('aluno_id' in oportunidade)&&!('notificacao_id' in oportunidade)&&!('mensagem' in oportunidade))
   }
- }
+  assert.equal((await rpc(nome,null,params)).status,401)
+  assert.equal((await rpc(nome,jwt(admin,exp-600),params)).status,401)
+  assert.equal((await rpc(nome,jwt(desconhecido,exp),params)).status,403)
+  assert.equal((await rpc(nome,jwt(admin,exp),{p_dia:'2000-01-01'})).status,400)
+  contexto.sql(contexto.banco,"UPDATE magika_private.usuarios_perfis SET ativo=false WHERE usuario_id='"+operador+"'")
+  assert.equal((await rpc(nome,jwt(operador,exp),params)).status,403)
+  console.log('OK PostgREST M08: dois perfis, oportunidade registrada e cinco negativas')
+ })
 }

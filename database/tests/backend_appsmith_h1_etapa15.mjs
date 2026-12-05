@@ -11,7 +11,25 @@ import { setTimeout as esperar } from 'node:timers/promises'
 
 const appsmith='magika-appsmith-h1-runtime'
 
-export async function prepararBackendAppsmithH1({container,database,psql}) {
+function criarNotificacaoMarco(psql){
+ const aluno=randomUUID(), grupo=randomUUID()
+ psql(`
+  INSERT INTO public.alunos(id,nome,telefone) VALUES('${aluno}','Aluno simulado M08','+5581999900978');
+  INSERT INTO public.grupos_whatsapp(id,nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao)
+   VALUES('${grupo}','Grupo simulado M08','120363790900008019@g.us',true,true,true,'operacao_controlada');
+  INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em,status)
+   VALUES('${aluno}','${grupo}',now()-interval '2 days',now()+interval '2 days','ativo');
+  UPDATE magika_private.marcos_notificacao_horarios SET janela_ativa=false,horario_padrao='00:00';
+  INSERT INTO magika_private.marcos_notificacao(nome,antecedencia_max,dias,ativo)
+   VALUES('Marco simulado M08',7,ARRAY[2],true);
+  SELECT magika_private.marcos_mudar_modo('marcos');
+  SELECT * FROM public.gerar_notificacoes_automaticas();`)
+ const notificacao=psql(`SELECT notificacao_id FROM magika_private.marcos_oportunidades WHERE aluno_id='${aluno}' AND notificacao_id IS NOT NULL;`)
+ assert.match(notificacao,/^[a-f0-9-]{36}$/)
+ return notificacao
+}
+
+export async function prepararBackendAppsmithH1({container,database,psql,marcos=false}) {
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
  const sufixo=randomBytes(5).toString('hex')
@@ -55,7 +73,7 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
  }
  try {
   docker(['network','create',rede]);recursos.push(['network','rm',rede])
-  for(const nome of [container,appsmith]){
+  for(const nome of marcos?[container]:[container,appsmith]){
    docker(['network','connect',rede,nome]);recursos.push(['network','disconnect',rede,nome])
   }
   docker(['exec',container,'createdb','-U','postgres',bancoAuth])
@@ -112,7 +130,7 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
   const sessaoOperacional=randomUUID()
   psql(`INSERT INTO public.sessoes_bot(id,bot_id,estado,conectado_em)
     VALUES('${sessaoOperacional}','${botOperacional}','conectado',now());`)
-  for(const finalidade of ['notificacao','inclusao','remocao','criacao']){
+  for(const finalidade of marcos?['notificacao']:['notificacao','inclusao','remocao','criacao']){
    const conta={email:`worker-${finalidade}-${sufixo}@example.com`,password:randomBytes(18).toString('hex')}
    const signup=await post(gateway+'/auth/v1/signup',conta)
    assert.equal(signup.status,200,'GoTrue recusou conta operacional sintetica')
@@ -142,12 +160,19 @@ export async function prepararBackendAppsmithH1({container,database,psql}) {
      assert.equal(livre.error,null)
      assert.deepEqual(livre.data,finalidade==='criacao'?null:[])
     }
-    if(finalidade==='notificacao')await homologarReinicioNotificacao({ambiente,psql})
+    if(finalidade==='notificacao'){
+     const notificacao=marcos?criarNotificacaoMarco(psql):undefined
+     await homologarReinicioNotificacao({ambiente,psql,notificacao})
+    }
     if(finalidade==='criacao')await homologarReinicioCriacao({ambiente,psql})
     if(['inclusao','remocao'].includes(finalidade))await homologarParticipacaoOperacional({ambiente,psql,finalidade})
     psql(`UPDATE magika_private.vinculos_workers_operacionais SET revogado_em=now() WHERE worker_id='${worker}';`)
     assert.equal((await dedicado.rpc(nome,args)).error?.code,'42501')
    } finally { await encerrarClienteWorkerOperacional(cliente) }
+  }
+  if(marcos){
+   console.log('OK M08: worker autenticado no GoTrue/PostgREST, transporte simulado e revogação')
+   return
   }
   console.log('OK GoTrue/PostgREST: quatro vinculos dedicados, chamadas restritas e recusa apos revogacao')
 

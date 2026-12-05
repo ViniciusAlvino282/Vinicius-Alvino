@@ -9,7 +9,7 @@ const ler=p=>readFileSync(new URL(p,root),'utf8')
 export async function ensaiarIntegracao({client,psql,container,database,connectionString,modo}){
  assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
  assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
- assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime'].includes(modo))
+ assert.ok(['integracao-identidade','integracao-revogacao','integracao-contratos','integracao-composicao','integracao-appsmith-runtime','integracao-marcos-auth'].includes(modo))
  const aplicar=path=>{console.log('INICIO '+path);psql(sqlAtomico(ler(path)));console.log('OK '+path)}
  for(const nome of migrations) aplicar('database/migrations/'+nome+'.sql')
  // Papéis sintéticos do Auth, ausentes da reconstrução original do catálogo.
@@ -38,13 +38,17 @@ export async function ensaiarIntegracao({client,psql,container,database,connecti
  await verificarContratosIntegracao(client)
  await auditarPapeisIntegracao(client)
  psql(ler('database/tests/isolamento_jwt_crm_integracao_etapa15.sql'))
- if(modo==='integracao-appsmith-runtime'){
+ if(modo==='integracao-appsmith-runtime'||modo==='integracao-marcos-auth'){
   for(const nome of ['identidade-worker','identidade-escopo-composto','tentativas-criacao-h1','rpc-workers-operacionais']) {
    aplicar('database/admin/etapa15/candidata-'+nome+'.sql')
   }
   psql(ler('database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql'))
   const {prepararBackendAppsmithH1}=await import('./backend_appsmith_h1_etapa15.mjs')
-  await prepararBackendAppsmithH1({container,database,psql})
+  const marcos=modo==='integracao-marcos-auth'
+  if(marcos)for(const item of ['080000_marcos_notificacao_gerenciamento','090000_marcos_notificacao_programacao','100000_marcos_notificacao_operacao']){
+   psql(ler('database/migrations/20261205'+item+'.sql'))
+  }
+  await prepararBackendAppsmithH1({container,database,psql,marcos})
   return
  }
  if(modo==='integracao-composicao'){
