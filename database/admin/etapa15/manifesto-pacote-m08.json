@@ -1,0 +1,245 @@
+{
+  "status": "BLOQUEADO",
+  "referenciaHomologada": "efc7a26e8a00aea1c788695bf69b758cb3ad0f54",
+  "politicaTentativas": "CANDIDATA_COMPOSTA_H1",
+  "migrations": [
+    {
+      "path": "database/admin/etapa15/precondicoes-pacote-m08.sql",
+      "sha256": "ce3b3936b1a9004cd751d591c9f86e0b4ec0d525b369ffe7d7382bb21bf9730b"
+    },
+    {
+      "path": "database/migrations/20261120120000_idempotencia_inicio_criacao_grupo.sql",
+      "sha256": "2e7e5d3d458c44f838aa695df77be991a556b17ebd82ffaa9ff6068420b5584e"
+    },
+    {
+      "path": "database/migrations/20261120121000_criacao_grupo_multiplos_participantes.sql",
+      "sha256": "4407847c77fe9d43f772c1cbe23b2bf65f7ecb1660606e265e7ca2c88e5adad4"
+    },
+    {
+      "path": "database/migrations/20261126120000_restringe_renovacao_grupo_contratado.sql",
+      "sha256": "bfd87475c518a2b733319fee6f5c42c1434a7549dd70e8ae58a652ce970c4a85"
+    },
+    {
+      "path": "database/migrations/20261126121000_restringe_exposicao_lease_criacao_grupo.sql",
+      "sha256": "eb3af264b12220c3bbd9cd4479486e925f1019e601aad2a133dca6c6247005e8"
+    },
+    {
+      "path": "database/migrations/20261126122000_encadeia_periodos_renovacao.sql",
+      "sha256": "48b825df8e1e3ecf260c9e51d792c9c510ab4aa8c9ee9c5048225958b298c942"
+    },
+    {
+      "path": "database/migrations/20261126123000_consolida_regras_renovacao.sql",
+      "sha256": "daeb03af7d4530dc0651985c0eb8137ff2596a27f3407f956cb6a10838a86626"
+    },
+    {
+      "path": "database/migrations/20261126124000_unifica_elegibilidade_operacional.sql",
+      "sha256": "17cb376cbe8abbfffd088178466d2684144c22b1ea0a6aef2e4a5c6f2ab8223b"
+    },
+    {
+      "path": "database/migrations/20261126125000_autoriza_mutacoes_e_compensacao.sql",
+      "sha256": "b13962f7bdea393e1b206da21eed0e7b0db03548792d2e5f6d6e5772745e4ff7"
+    },
+    {
+      "path": "database/migrations/20261126126000_correlacao_hibrida_criacao.sql",
+      "sha256": "c718d44c1a9d08dca3e2a18f746fbbc424306ae8f5f93e5239cf65a38192502c"
+    },
+    {
+      "path": "database/migrations/20261126127000_protege_jid_insercao_criacao.sql",
+      "sha256": "9f49c0d51366933b050f4c5704fa550e3c99ad7748f4c8c7a4237977eb0b83a0"
+    },
+    {
+      "path": "database/migrations/20261126128000_restringe_reinsercao_vigencia_efetiva.sql",
+      "sha256": "36c5dc9b1826b4765c9f467542b84f20cda95990bc7dfc97e3512889d2dfa610"
+    },
+    {
+      "path": "database/migrations/20261126129000_isola_integracao_autorizacao_por_execucao.sql",
+      "sha256": "48bf88d6a9a0217a31313d08672138e56bf67eeaf85919b2401ed7e93f84c598"
+    },
+    {
+      "path": "database/admin/etapa15/proposta-isolamento-crm-integracao.sql",
+      "sha256": "63bced9ba734ea722823e8f250e41807aaf705130269c0266efb088d4659368c"
+    },
+    {
+      "path": "database/migrations/20261127051203_identifica_escopo_fixtures_integracao.sql",
+      "sha256": "d41a330b123425581bfec1eaff3a9c30d9d6ae9c00a37baadd70b02a103e5113"
+    },
+    {
+      "path": "database/migrations/20261127052414_aplica_escopo_triggers_pagamento.sql",
+      "sha256": "75f042e43bb6295a52b87f529a42edccbae297fa9494dbe355f3faaf716e498b"
+    },
+    {
+      "path": "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql",
+      "sha256": "591f17de663ac4d21631bd90ef3407831fe68465698dce52846209b8b24a0ecb"
+    },
+    {
+      "path": "database/migrations/20261127053107_restringe_reivindicacao_remocao_por_execucao.sql",
+      "sha256": "1e3c253b957d5669ece641418d15178f552bfd79155b556f0a111d637022412f"
+    },
+    {
+      "path": "database/migrations/20261127053349_protege_reivindicacoes_inclusao_operacionais.sql",
+      "sha256": "58aa1a030430a21b00cedb761c8b4f542ae1b1e2a868d55790542b047cd69392"
+    },
+    {
+      "path": "database/migrations/20261127054234_isola_reservas_criacao_por_execucao.sql",
+      "sha256": "b0be3773099484a0f6055bec90285c69365f2117b9b88aa35f7601b8bd0ad5db"
+    },
+    {
+      "path": "database/migrations/20261127054515_isola_reivindicacao_inclusao_autenticada.sql",
+      "sha256": "6b99cb761e0eba53914897bd26b753ee004c949207dbaf8b925d1bcbc5ff86fc"
+    },
+    {
+      "path": "database/migrations/20261127055309_protege_marcadores_e_transicoes_integracao.sql",
+      "sha256": "fa85fd1a466adb2f718260fcecb0401cb8bc7590a8abde0a87dd779f70f17c84"
+    },
+    {
+      "path": "database/migrations/20261127055544_confirma_remocao_por_escopo_e_identidade.sql",
+      "sha256": "72c7bbd761d1c7b5881dc9c15cad61836b665a47aa19e44d32fee67f5b49cf2c"
+    },
+    {
+      "path": "database/migrations/20261127060500_isola_registro_jid_criacao.sql",
+      "sha256": "9ff66230a34953c2d4a298516a6fa1d1240ef2e014435bf5263ce0c3702a2d91"
+    },
+    {
+      "path": "database/migrations/20261127060635_confirma_criacao_individual_por_escopo.sql",
+      "sha256": "91995a7707f0520639e2677e66cfcb48df76038e9e71ccb6054f178e6611dc9b"
+    },
+    {
+      "path": "database/migrations/20261127060808_confirma_inclusao_e_criacao_multipla_por_escopo.sql",
+      "sha256": "86d9ba098aa735c9749c5beced90fd705da1a70d854db964ea96eedcef4f55c0"
+    },
+    {
+      "path": "database/migrations/20261127061031_isola_finalizacoes_whatsapp.sql",
+      "sha256": "3e77d8e0a839f6a7281908cefbf66113e5586029eea9ec738cf3b3c8040d623d"
+    },
+    {
+      "path": "database/migrations/20261127061152_restringe_recuperacao_e_reconciliacao_operacionais.sql",
+      "sha256": "c5d317b4153a291a6df487cbed763d11165604af1dfcf1bba349c0d1e21afe2f"
+    },
+    {
+      "path": "database/migrations/20261127061312_integra_compensacao_e_notificacoes.sql",
+      "sha256": "a5ea9c80dab21800bbba63c9463d3acaa1fd954a47e2be6a1fa98a0d79a9be7a"
+    },
+    {
+      "path": "database/migrations/20261127062053_prova_privada_recuperacao_criacao.sql",
+      "sha256": "f442ec48dd7ebf5464db3d2854cfd5b47330f18b5ca2014800ac7813ae8d92c6"
+    },
+    {
+      "path": "database/migrations/20261127063143_delega_autoridade_simulacao_whatsapp.sql",
+      "sha256": "d124280d645f30361f93a3eaa3e6961a1264db6dd743c264881c04bf0d2aef73"
+    },
+    {
+      "path": "database/migrations/20261127231200_reconcilia_remocao_simulada.sql",
+      "sha256": "e5dfc3f39228fa8687721890dc3575777a00049ceb69fe26f6ac2234440488ba"
+    },
+    {
+      "path": "database/migrations/20261127234500_reconcilia_inclusao_simulada.sql",
+      "sha256": "4c23910f6447401837068c6ee715cd8ea79249b42949c8246ac6d199dcc6b344"
+    },
+    {
+      "path": "database/migrations/20261127234600_reconcilia_criacao_simulada.sql",
+      "sha256": "c20b81fa3df341751d37b76199e0f5d38b12517b1b57c236ef60922d33a53581"
+    },
+    {
+      "path": "database/migrations/20261127234700_verifica_identidade_pn_lid_simulada.sql",
+      "sha256": "18087588c70e10493a730af511a89651401b375e9bbf777685f5e2bfd81388a1"
+    },
+    {
+      "path": "database/migrations/20261128002200_autoriza_identidade_transporte_simulado.sql",
+      "sha256": "ad7defb1dde5ac7185534d54e3ec22e56deea655b616bd3da6e72b45dba93d2d"
+    },
+    {
+      "path": "database/migrations/20261128010000_vincula_identidade_a_reconciliacao.sql",
+      "sha256": "ebb749ba48fa6979b7225f96041ad4db5bcbc94bc6917b657e7568350ca2116e"
+    },
+    {
+      "path": "database/migrations/20261128010500_ciclo_fixtures_integracao.sql",
+      "sha256": "3c602e7649550d349c6a23cc6d09ffff01c7564c528fdef0e29b21cbe4b482e8"
+    },
+    {
+      "path": "database/admin/etapa15/proposta-isolamento-consultas-crm.sql",
+      "sha256": "d604d2092d234523756524d1acfceb5151ca2bfcb7c1e064df853c9d46685eac"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-identidade-worker.sql",
+      "sha256": "ea2b82b04f8e87477c750a60e7acd83500a8cbefff560ffc6cbe7a9a2c7cef7d"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-identidade-escopo-composto.sql",
+      "sha256": "6893b302c1de0258994cabb7cf890be11091b6c734007a5a180555010054664a"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-consulta-tentativas-esgotadas.sql",
+      "sha256": "ee10e2aaeec542766ba2c97844fd345195c4f3243a1f2ae047b751a1cd5d0a1b"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-tentativas-criacao-h1.sql",
+      "sha256": "fe084b41756a8ff1b26ee199bb261c66169e3f553db76b24fb463ab423bbb386"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-rpc-workers-operacionais.sql",
+      "sha256": "81b43ea194d1d8915d5c942d199c008b4989250eea8f392d43d49075bc786ddb"
+    },
+    {
+      "path": "gerado/recompor-gerador-pos-h1-m08.sql",
+      "sha256": "ee17936c695e8c64626326acd1a52f4c942bf6953b7413c5f33c6ec4631dce40",
+      "fontes": [
+        "database/admin/catalogo-crm-20261201/functions-09.json",
+        "database/migrations/20261127052632_protege_consumidores_notificacoes_operacionais.sql"
+      ]
+    },
+    {
+      "path": "database/migrations/20261205080000_marcos_notificacao_gerenciamento.sql",
+      "sha256": "b5e2962e94ad31aaa89532f37b190aaa0d71267b80ad8b9360e86820e3f1fa45"
+    },
+    {
+      "path": "database/migrations/20261205090000_marcos_notificacao_programacao.sql",
+      "sha256": "fa324b463805eda26df6320687a22fa4ed849fe0472462c3854ebf413d561e34"
+    },
+    {
+      "path": "database/migrations/20261205100000_marcos_notificacao_operacao.sql",
+      "sha256": "799ef3c741d864846efbea7348677855afb1acaad1164c8073305f19bcb1c889"
+    },
+    {
+      "path": "database/admin/etapa15/candidata-seguranca-aplicar.sql",
+      "sha256": "041e51ac2d1a31b2b9f86968d1e195f1c1128d06fb87009e16eb231da007b2b4"
+    },
+    {
+      "path": "database/admin/etapa15/privilegios-pos-h1-m08.sql",
+      "sha256": "4c4dd383dd7cc12a433da3d4e13bb6cb983e732a280facb190e7b368553a0ecd"
+    },
+    {
+      "path": "database/admin/etapa15/verificar-pacote-m08.sql",
+      "sha256": "fba9f1b460f1a4449ffb2d5e3fd3a199667097e941e537e803a5f41112fe9301"
+    }
+  ],
+  "sha256": "6aa8c7ac39851c5e2b7cd463baf29cda43ae27e5fa60f1adc3005e72a3d7bbe6",
+  "perfil": "POS_H1_M08",
+  "modoInicial": "legado",
+  "destinoDeclarado": {
+    "projectRef": "zdxrznerbxxdxdhlhmle",
+    "banco": "postgres",
+    "login": "postgres",
+    "postgresMajor": 17,
+    "tls": "verify-full"
+  },
+  "condicoes": [
+    "Preflight autenticado com referencia revisada",
+    "Confirmacao dos consumidores e da transicao legada",
+    "Backup com restauracao verificada",
+    "Revisao da variante restrita ao destino",
+    "Autorizacao explicita para implantar"
+  ],
+  "acoes": [
+    {
+      "acao": "reversao_operacional",
+      "path": "database/admin/etapa15/reverter-operacao-marcos-m08.sql",
+      "sha256": "7bbbe7dfd811b374fb3a401cb6f5b1749ae39a3cc905943f5745b71f57759c7e"
+    },
+    {
+      "acao": "preflight_fila",
+      "path": "database/admin/etapa15/preflight-notificacoes-m08.sql",
+      "sha256": "d37f8c2de65361a2640221911d838102b29e328a4e6c1861b5e8cd31556a01c2"
+    }
+  ],
+  "normalizacaoEntradas": "UTF-8/LF"
+}

@@ -50,6 +50,8 @@ jobs:
             node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-reversao-candidata evidencias/reversao.json > evidencias/execucao.log 2>&1
           elif [ '${{ matrix.modo }}' = 'ensaiar-pacote-crm' ]; then
             node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-pacote-crm evidencias/autorizacao-appsmith.json > evidencias/execucao.log 2>&1
+          elif [ '${{ matrix.modo }}' = 'ensaiar-administrador-restrito' ]; then
+            node database/tests/run_catalogo_crm_etapa14.mjs --ensaiar-administrador-restrito --m08 > evidencias/execucao.log 2>&1
           else
             node database/tests/run_catalogo_crm_etapa14.mjs --${{ matrix.modo }} > evidencias/execucao.log 2>&1
           fi

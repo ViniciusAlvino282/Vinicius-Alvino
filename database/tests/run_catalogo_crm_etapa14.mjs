@@ -495,7 +495,8 @@ try {
     console.log('OK aplicacao e reversao por administrador nao-superusuario com login proprio')
     // Variante integral apenas em memoria, com destino e login sinteticos fixados no guard.
     const {gerarPacote,bloqueio}=await import('../admin/etapa15/gerar-pacote-operacional.mjs')
-    const pacote=gerarPacote({incluirComposicaoH1:true})
+    const m08=process.argv[3]==='--m08'
+    const pacote=gerarPacote({incluirComposicaoH1:true,incluirM08:m08})
     assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
     assert.equal(pacote.sql.split(bloqueio).length,2)
     const guard="DO $$ BEGIN IF current_database() <> '"+database+"' OR current_user <> '"+admin+
@@ -511,8 +512,24 @@ try {
     const ultimaTransferencia='alter function integracao_privada.identidade_crm() owner to magika_integracao_api;'
     assert.equal(integral.split(primeiraTransferencia).length,2)
     assert.equal(integral.split(ultimaTransferencia).length,2)
-    const delegada=integral.replace(primeiraTransferencia,'GRANT CREATE ON SCHEMA integracao_privada, public TO magika_integracao_api;\n'+primeiraTransferencia)
+    let delegada=integral.replace(primeiraTransferencia,'GRANT CREATE ON SCHEMA integracao_privada, public TO magika_integracao_api;\n'+primeiraTransferencia)
       .replace(ultimaTransferencia,ultimaTransferencia+'\nREVOKE CREATE ON SCHEMA integracao_privada, public FROM magika_integracao_api;')
+    if(m08){
+      const identidade="IF current_database() <> 'postgres' OR current_user <> 'postgres' OR session_user <> '"+admin+"'"
+      assert.equal(delegada.split(identidade).length,2)
+      delegada=delegada.replace(identidade,"IF current_database() <> '"+database+"' OR current_user <> '"+admin+"' OR session_user <> '"+admin+"'")
+      const inicio=delegada.indexOf('-- database/admin/etapa15/candidata-seguranca-aplicar.sql')
+      const fim=delegada.indexOf('-- database/admin/etapa15/privilegios-pos-h1-m08.sql',inicio)
+      assert.ok(inicio>=0&&fim>inicio)
+      const secao=delegada.slice(inicio,fim)
+      const transferir='ALTER FUNCTION public.gerar_notificacoes_automaticas() OWNER TO magika_executor_notificacoes;'
+      const definer='ALTER FUNCTION public.gerar_notificacoes_automaticas() SECURITY DEFINER;'
+      assert.equal(secao.split(transferir).length,2)
+      const segura=secao.replaceAll("current_user <> 'postgres'","current_user <> '"+admin+"'")
+       .replace(transferir,'GRANT magika_executor_notificacoes TO '+admin+' WITH ADMIN FALSE, INHERIT TRUE, SET TRUE GRANTED BY '+admin+';\n'+transferir)
+       .replace(definer,definer+'\nREVOKE magika_executor_notificacoes FROM '+admin+' GRANTED BY '+admin+';')
+      delegada=delegada.slice(0,inicio)+segura+delegada.slice(fim)
+    }
     assert.throws(()=>executar(pacote.sql),/PACOTE OPERACIONAL BLOQUEADO/)
     const antesIntegral=await snapshotSeguranca(client)
     assert.throws(()=>executar(delegada.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
@@ -525,7 +542,11 @@ try {
       has_schema_privilege('magika_integracao_api','public','CREATE') AS publico,
       has_schema_privilege('magika_integracao_api','integracao_privada','CREATE') AS privado`,[admin])
     assert.deepEqual(delegacao,{membro:false,publico:false,privado:false})
-    console.log('OK aplicacao integral H1 de 43 etapas e rollback por administrador sem superusuario')
+    console.log('OK aplicacao integral de '+pacote.manifesto.migrations.length+' etapas e rollback por administrador sem superusuario')
+    if(m08){
+      const {ensaiarBackupM08}=await import('./ensaiar_backup_m08.mjs')
+      ensaiarBackupM08({container,database,docker,executar,admin})
+    }
     console.log('SHA-256 da variante efemera de laboratorio: '+createHash('sha256').update(delegada).digest('hex'))
   } else if (process.argv[2] === '--ensaiar-pacote-crm') {
     assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)

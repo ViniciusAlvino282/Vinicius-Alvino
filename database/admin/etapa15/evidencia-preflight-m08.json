@@ -1,0 +1,551 @@
+{
+  "coletadoEm": "2026-12-05T09:28:27.566572+00:00",
+  "origem": "Supabase Management API, transações REPEATABLE READ READ ONLY encerradas com ROLLBACK",
+  "destino": {
+    "projectRef": "zdxrznerbxxdxdhlhmle",
+    "postgres": "17.11",
+    "plano": "free",
+    "identidadeCatalogo": "postgres/postgres",
+    "tlsInterno": true
+  },
+  "preflightDireto": {
+    "estado": "BLOQUEADO",
+    "motivo": "MAGIKA_DB_PASSWORD ausente no processo; referência integral revisada ainda necessária",
+    "codigo": "ERR_ASSERTION"
+  },
+  "catalogo": {
+    "contagens": {
+      "columns": 375,
+      "indexes": 94,
+      "defaults": 6,
+      "policies": 0,
+      "triggers": 14,
+      "functions": 91,
+      "relations": 37,
+      "constraints": 169
+    },
+    "objetos": {
+      "cron.job": true,
+      "public.notificacoes": true,
+      "cron.job_run_details": true,
+      "public.periodos_acesso": true,
+      "integracao_privada.execucoes": false,
+      "magika_private.marcos_operacao": false,
+      "magika_private.usuarios_perfis": true,
+      "magika_private.marcos_notificacao": false,
+      "magika_private.marcos_oportunidades": false,
+      "magika_private.titulares_operacionais": false,
+      "supabase_migrations.schema_migrations": true,
+      "magika_private.marcos_notificacao_horarios": false,
+      "magika_private.vinculos_workers_operacionais": false
+    },
+    "privilegiosDeSchemas": {
+      "public": {
+        "dono": "pg_database_owner",
+        "anon_usage": true,
+        "auth_usage": true,
+        "service_usage": true
+      },
+      "magika_private": {
+        "dono": "postgres",
+        "anon_usage": false,
+        "auth_usage": true,
+        "service_usage": false
+      }
+    },
+    "rls": [
+      {
+        "rls": true,
+        "force": false,
+        "owner": "postgres",
+        "schema": "magika_private",
+        "tabela": "usuarios_perfis",
+        "anon_select": false,
+        "auth_select": false,
+        "service_select": false
+      },
+      {
+        "rls": true,
+        "force": false,
+        "owner": "postgres",
+        "schema": "public",
+        "tabela": "notificacoes",
+        "anon_select": false,
+        "auth_select": false,
+        "service_select": true
+      },
+      {
+        "rls": true,
+        "force": false,
+        "owner": "postgres",
+        "schema": "public",
+        "tabela": "periodos_acesso",
+        "anon_select": false,
+        "auth_select": false,
+        "service_select": true
+      }
+    ],
+    "politicasNasTabelasAlvo": [],
+    "assinaturas": [
+      {
+        "anon": true,
+        "args": "",
+        "auth": true,
+        "nome": "uid",
+        "owner": "supabase_auth_admin",
+        "schema": "auth",
+        "definer": false,
+        "retorno": "uuid",
+        "service": true,
+        "body_md5": "cdef18c69c4f4cbbced2eaf81e628b49"
+      },
+      {
+        "anon": true,
+        "args": "p_mensagem text",
+        "auth": true,
+        "nome": "crm_validar_modelo_mensagem",
+        "owner": "postgres",
+        "schema": "magika_private",
+        "definer": false,
+        "retorno": "text",
+        "service": true,
+        "body_md5": "112a56eb3b1371b92d91a84133a54077"
+      },
+      {
+        "anon": true,
+        "args": "p_tipo text",
+        "auth": true,
+        "nome": "modelo_notificacao_bot_unico",
+        "owner": "postgres",
+        "schema": "magika_private",
+        "definer": false,
+        "retorno": "TABLE(mensagem text, antecedencia_dias integer)",
+        "service": true,
+        "body_md5": "210fb207cfed8f2c549a0697cff878fc"
+      },
+      {
+        "anon": true,
+        "args": "p_tipo text, p_fallback text, p_aluno text, p_grupo text, p_curso text, p_turma text, p_termina_em timestamp with time zone",
+        "auth": true,
+        "nome": "renderizar_notificacao_futura",
+        "owner": "postgres",
+        "schema": "magika_private",
+        "definer": false,
+        "retorno": "text",
+        "service": true,
+        "body_md5": "d2fb18ea687268890fee15d5802a83f6"
+      },
+      {
+        "anon": false,
+        "args": "",
+        "auth": false,
+        "nome": "gerar_notificacoes_automaticas",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "TABLE(tipo text, quantidade bigint)",
+        "service": true,
+        "body_md5": "0f8f2c8461ca5223d3c13ff96fd72943"
+      },
+      {
+        "anon": false,
+        "args": "p_notificacao_id uuid, p_worker_id uuid, p_lease_token uuid",
+        "auth": false,
+        "nome": "iniciar_envio_notificacao",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "boolean",
+        "service": true,
+        "body_md5": "92739191885beef1e20eb62d8fee99fa"
+      },
+      {
+        "anon": false,
+        "args": "p_notificacao_id uuid, p_erro text, p_aguardar_segundos integer, p_worker_id uuid, p_lease_token uuid",
+        "auth": false,
+        "nome": "marcar_notificacao_com_falha",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "boolean",
+        "service": true,
+        "body_md5": "6ff4eb0d0125898301b3b46a732fac8e"
+      },
+      {
+        "anon": false,
+        "args": "p_notificacao_id uuid, p_id_externo text, p_worker_id uuid, p_lease_token uuid",
+        "auth": false,
+        "nome": "marcar_notificacao_enviada",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "boolean",
+        "service": true,
+        "body_md5": "74e5b6022e970705e5dd5a5fe3c19fdc"
+      },
+      {
+        "anon": false,
+        "args": "p_notificacao_id uuid, p_erro text, p_worker_id uuid, p_lease_token uuid",
+        "auth": false,
+        "nome": "marcar_notificacao_indeterminada",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "boolean",
+        "service": true,
+        "body_md5": "d7c473ae80bab35d183973e6c7bd773f"
+      },
+      {
+        "anon": false,
+        "args": "",
+        "auth": false,
+        "nome": "processar_acessos_vencidos",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "TABLE(periodos_vencidos integer, participacoes_sinalizadas integer)",
+        "service": true,
+        "body_md5": "ac77f8ab5f23f2142e70419ca025d98e"
+      },
+      {
+        "anon": false,
+        "args": "p_limite integer, p_worker_id uuid, p_lease_segundos integer",
+        "auth": false,
+        "nome": "reivindicar_notificacoes",
+        "owner": "postgres",
+        "schema": "public",
+        "definer": false,
+        "retorno": "TABLE(notificacao_id uuid, aluno_id uuid, aluno_nome text, telefone text, grupo_id uuid, grupo_nome text, tipo text, mensagem text, tentativas integer, worker_id uuid, lease_token uuid, lease_expires_at timestamp with time zone)",
+        "service": true,
+        "body_md5": "51fe72747847f3f9f6fe7838bb509dbc"
+      }
+    ],
+    "restricoesFila": [
+      {
+        "nome": "notificacoes_aluno_id_fkey",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_canal_check",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_chave_evento_key",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_envio_consistente",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_grupo_id_fkey",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_periodo_acesso_id_fkey",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_pkey",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_status_check",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_tentativas_check",
+        "validada": true
+      },
+      {
+        "nome": "notificacoes_tipo_check",
+        "validada": true
+      }
+    ],
+    "truncateServiceRole": 18,
+    "consumidoresSql": [
+      "public.gerar_notificacoes_automaticas",
+      "public.reivindicar_notificacoes"
+    ],
+    "comparacaoCorposVersionados": [
+      {
+        "nome": "gerar_notificacoes_automaticas",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "iniciar_envio_notificacao",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "marcar_notificacao_com_falha",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "marcar_notificacao_enviada",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "marcar_notificacao_indeterminada",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "processar_acessos_vencidos",
+        "corpoIgual": true,
+        "donoIgual": true
+      },
+      {
+        "nome": "reivindicar_notificacoes",
+        "corpoIgual": true,
+        "donoIgual": true
+      }
+    ],
+    "espelhoVersionado": [
+      {
+        "categoria": "schemas",
+        "quantidade": 2,
+        "md5Remoto": "56f828a76b2ee4514b1d55bf7693e879",
+        "md5Versionado": "56f828a76b2ee4514b1d55bf7693e879"
+      },
+      {
+        "categoria": "relations",
+        "quantidade": 37,
+        "md5Remoto": "9390dfabb711195eba6e24c0d180523f",
+        "md5Versionado": "9390dfabb711195eba6e24c0d180523f"
+      },
+      {
+        "categoria": "columns",
+        "quantidade": 375,
+        "md5Remoto": "17d76e2a2831870544d303857387a95e",
+        "md5Versionado": "17d76e2a2831870544d303857387a95e"
+      },
+      {
+        "categoria": "constraints",
+        "quantidade": 169,
+        "md5Remoto": "01cadb95f1c5adbc7729ccd8aea22454",
+        "md5Versionado": "01cadb95f1c5adbc7729ccd8aea22454"
+      },
+      {
+        "categoria": "indexes",
+        "quantidade": 94,
+        "md5Remoto": "907e97d9e6781dec04fe9bb3f4fab8f6",
+        "md5Versionado": "907e97d9e6781dec04fe9bb3f4fab8f6"
+      },
+      {
+        "categoria": "triggers",
+        "quantidade": 14,
+        "md5Remoto": "053b01196d401a2b8abf535ed07aa306",
+        "md5Versionado": "053b01196d401a2b8abf535ed07aa306"
+      },
+      {
+        "categoria": "functions",
+        "quantidade": 91,
+        "md5Remoto": "571efd17b0881845c14fbcaa2f0df2cb",
+        "md5Versionado": "571efd17b0881845c14fbcaa2f0df2cb"
+      },
+      {
+        "categoria": "defaults",
+        "quantidade": 6,
+        "md5Remoto": "cddfb41a2fed44d5f3931b2964c8d85c",
+        "md5Versionado": "cddfb41a2fed44d5f3931b2964c8d85c"
+      },
+      {
+        "categoria": "policies",
+        "quantidade": 0,
+        "md5Remoto": "d41d8cd98f00b204e9800998ecf8427e",
+        "md5Versionado": "d41d8cd98f00b204e9800998ecf8427e"
+      }
+    ]
+  },
+  "migrations": [
+    "20261114012439",
+    "20261114015223",
+    "20261114204654",
+    "20261115000058",
+    "20261115000216",
+    "20261115000243",
+    "20261115000617",
+    "20261115001107",
+    "20261115002809",
+    "20261115011838",
+    "20261115012852",
+    "20261115020837",
+    "20261115031017",
+    "20261115031301",
+    "20261115031453",
+    "20261115031543",
+    "20261115031631",
+    "20261115031758",
+    "20261115031932",
+    "20261115033321",
+    "20261116203210",
+    "20261117014641",
+    "20261117014646",
+    "20261117014652",
+    "20261117014742",
+    "20261117014811",
+    "20261117015017",
+    "20261117015053",
+    "20261117211011",
+    "20261119224344",
+    "20261119224350",
+    "20261119224550",
+    "20261120004538",
+    "20261120004805",
+    "20261120005416",
+    "20261120010543",
+    "20261127023329",
+    "20261127024724",
+    "20261127061846",
+    "20261128015120",
+    "20261128015947",
+    "20261128030124",
+    "20261128030145",
+    "20261128034701",
+    "20261128035041",
+    "20261128035238",
+    "20261129181520",
+    "20261129193714",
+    "20261129193926",
+    "20261129194200",
+    "20261129201236",
+    "20261129201836",
+    "20261129202243",
+    "20261129202620",
+    "20261129202841",
+    "20261129212216",
+    "20261130003926",
+    "20261130220741"
+  ],
+  "cron": {
+    "zona": "GMT",
+    "jobs": [
+      {
+        "id": 1,
+        "hash": "4133e85cdeaa466c58fb98d71399f7ab",
+        "ativo": true,
+        "papel": "postgres",
+        "agenda": "0 11 * * *",
+        "gerador": true,
+        "proximo": false,
+        "reivindica": false,
+        "execucoes_7d": [
+          {
+            "total": 7,
+            "status": "succeeded",
+            "ultimo_fim": "2026-12-04T11:00:00.448007+00:00"
+          }
+        ],
+        "destino_atual": true
+      }
+    ]
+  },
+  "notificacoes": {
+    "total": 10,
+    "grupos": [
+      {
+        "dia": "2026-11-24",
+        "tipo": "acesso_proximo_vencimento",
+        "lease": "ausente",
+        "total": 1,
+        "legado": true,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-12-04",
+        "tipo": "acesso_proximo_vencimento",
+        "lease": "ausente",
+        "total": 1,
+        "legado": true,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-11-17",
+        "tipo": "acesso_vencido",
+        "lease": "ausente",
+        "total": 2,
+        "legado": false,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-12-01",
+        "tipo": "acesso_vencido",
+        "lease": "ausente",
+        "total": 1,
+        "legado": false,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-11-16",
+        "tipo": "remocao_pendente",
+        "lease": "ausente",
+        "total": 1,
+        "legado": false,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-11-17",
+        "tipo": "remocao_pendente",
+        "lease": "ausente",
+        "total": 3,
+        "legado": false,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      },
+      {
+        "dia": "2026-12-01",
+        "tipo": "remocao_pendente",
+        "lease": "ausente",
+        "total": 1,
+        "legado": false,
+        "status": "pendente",
+        "id_externo": false,
+        "tentativas": 0,
+        "worker_grupo": null,
+        "transporte_iniciado": false,
+        "confirmacao_temporal": false
+      }
+    ]
+  },
+  "atividadeDb": {
+    "amostraPapeis": {
+      "pgbouncer": 1,
+      "authenticator": 3,
+      "supabase_admin": 2
+    },
+    "limite": "Amostra pontual; não identifica deploys, callbacks ou serviços externos."
+  }
+}

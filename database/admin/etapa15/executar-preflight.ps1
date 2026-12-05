@@ -1,5 +1,5 @@
 # PowerShell 5.1+; somente leitura. Execute na raiz do repositorio.
-param([Parameter(Mandatory=$true)][string]$CaFile,[switch]$Coletar)
+param([Parameter(Mandatory=$true)][string]$CaFile,[switch]$Coletar,[switch]$M08)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $script = Join-Path $PSScriptRoot 'verificar-servidor-implantacao.mjs'
@@ -24,7 +24,10 @@ try {
     if ($secure.Length -eq 0) { throw 'Senha vazia.' }
     $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     $env:MAGIKA_DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-    if ($Coletar) { & node $script --coleta } else { & node $script }
+    $opcoesPreflight = @()
+    if ($Coletar) { $opcoesPreflight += '--coleta' }
+    if ($M08) { $opcoesPreflight += '--m08' }
+    & node $script @opcoesPreflight
     if ($LASTEXITCODE -ne 0) { throw 'Preflight reprovado. Nao implantar.' }
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }

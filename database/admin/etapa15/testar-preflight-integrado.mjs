@@ -19,6 +19,10 @@ function cliente(alterar=()=>{}){
   assert.ok(transacao,'Consulta fora da transacao')
   if(sql==='ROLLBACK'){transacao=false;return {rows:[]}}
   if(sql.startsWith('SELECT current_database()'))return {rows:[identidade]}
+  if(sql.startsWith('WITH fila AS (')){
+   assert.doesNotMatch(sql,/\bBEGIN\b|\bROLLBACK\b/)
+   return {rows:[{m08:{total:0}}]}
+  }
   for(const [k,v] of Object.entries(criterios))if(v[0]===sql)return {rows:dados.catalogo[k]}
   for(const [k,v] of Object.entries(consultas))if(v[0]===sql)return {rows:dados.privilegios[k]}
   throw Error('Consulta inesperada')
@@ -39,3 +43,8 @@ await assert.rejects(()=>consultarIdentidade(permissao,{compararCatalogo:true}),
 assert.equal(permissao.eventos.at(-1),'end')
 assert.deepEqual(permissao.eventos.slice(3,-1),comandos)
 console.log('OK 3 cenarios integrados: referencia valida, divergencia estrutural e divergencia de privilegios')
+
+const m08=cliente()
+assert.deepEqual((await consultarIdentidade(m08,{compararCatalogo:true,m08:true})).m08,{total:0})
+assert.deepEqual(m08.eventos.slice(-2),['ROLLBACK','end'])
+console.log('OK inventário M08 na mesma transação somente leitura')
