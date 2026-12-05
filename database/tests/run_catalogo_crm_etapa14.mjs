@@ -315,7 +315,19 @@ try {
   await client.connect()
   await restaurar(client)
   await comparar(client)
-  if (process.argv[2] === '--ensaiar-administrador-restrito') {
+  if (process.argv[2] === '--ensaiar-marcos-notificacao-m08') {
+    assert.match(container,/^magika-catalogo-[a-f0-9]{10}$/)
+    assert.match(database,/^magika_concorrencia_[a-f0-9]{10}$/)
+    const psql=input=>docker(['exec','-i',container,'psql','-U','postgres','-XAtq','-d',database,'-v','ON_ERROR_STOP=1','-f','-'],input)
+    const migration=readFileSync(new URL('../migrations/20261205080000_marcos_notificacao_gerenciamento.sql',import.meta.url),'utf8')
+    const teste=readFileSync(new URL('./marcos_notificacao_gerenciamento_m08.sql',import.meta.url),'utf8')
+    assert.match(migration,/COMMIT;\s*$/)
+    assert.throws(()=>psql(migration.replace(/COMMIT;\s*$/,'SELECT 1/0;\nCOMMIT;')),/division by zero/)
+    assert.equal(psql("SELECT to_regclass('magika_private.marcos_notificacao') IS NULL;").trim(),'t')
+    psql(migration)
+    psql(teste)
+    console.log('OK M08: rollback transacional, aplicacao e testes de gerenciamento')
+  } else if (process.argv[2] === '--ensaiar-administrador-restrito') {
     // Container novo, sem revisoes comerciais. Superusuario apenas prepara e observa.
     const admin='magika_admin_laboratorio'
     await client.query('CREATE ROLE '+admin+' LOGIN INHERIT NOSUPERUSER CREATEDB CREATEROLE REPLICATION BYPASSRLS')
