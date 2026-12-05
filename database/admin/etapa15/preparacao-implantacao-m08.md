@@ -4,7 +4,7 @@
 
 ## Destino e evidência
 
-A leitura de 05/12/2026 identificou o projeto aprovado, ativo, PostgreSQL 17.11 e plano Free. O conector Supabase executou `REPEATABLE READ READ ONLY` e `ROLLBACK` com a identidade de catálogo `postgres/postgres`. Os nove resumos de conjuntos coincidiram com o catálogo versionado de 01/12, incluindo 91 funções. A comparação normalizou CRLF, ordenou ACLs por entrada e comparou o hash dos itens normalizados em cada conjunto. Os corpos das sete funções públicas críticas e seus proprietários também coincidiram.
+A leitura de 05/12/2026 identificou o projeto aprovado, ativo, PostgreSQL 17.11 e plano Free. O conector Supabase executou `REPEATABLE READ READ ONLY` e `ROLLBACK` com a identidade de catálogo `postgres/postgres`. Os nove resumos de conjuntos coincidiram com o catálogo versionado de 01/12, incluindo 91 funções. A comparação normalizou CRLF, ordenou ACLs por entrada e comparou o hash dos itens normalizados em cada conjunto. Os corpos das sete funções públicas críticas e seus proprietários também coincidiram. A comparação de 2.537 registros de privilégios efetivos conferiu relações, colunas, funções, schemas e memberships.
 
 O preflight direto da Etapa 15 exige a CA do destino, credencial administrativa no processo e a referência operacional revisada. A CA foi localizada. Na estação autorizada, usar `executar-preflight.ps1 -CaFile <arquivo-da-CA> -M08 -Coletar` para coleta ou `-M08` com `MAGIKA_PREFLIGHT_REFERENCIA` para a comparação direta. O executor direto retornou `ERR_ASSERTION` por ausência de `MAGIKA_DB_PASSWORD`. A coleta via conector confirma o catálogo observado, mas a trilha direta ainda precisa validar o endpoint e comparar privilégios e inventário com a referência assinada. Consultar [evidencia-preflight-m08.json](evidencia-preflight-m08.json) e reexecutar [preflight-notificacoes-m08.sql](preflight-notificacoes-m08.sql) imediatamente antes de uma possível janela de corte.
 
@@ -65,3 +65,18 @@ node database/tests/run_catalogo_crm_etapa14.mjs --integracao-marcos-auth
 A saída contém o SQL bloqueado e o manifesto. O pacote de revisão não registra versões no histórico Supabase. Antes de liberar, definir e revisar o registro das versões aplicáveis conforme o mecanismo escolhido, com verificação de sobreposição e de execução única. Manter o reaplicador automático desabilitado durante o corte autorizado. Comparar com [manifesto-pacote-m08.json](manifesto-pacote-m08.json). Os próprios testes aplicam o pacote integral com guardas efêmeros, verificam rollback por falha antes do commit, conferem o modo `legado` e chamam o gerador sob seu executor efetivo. O ensaio de recuperação ativa somente no laboratório e restaura sem perder dados. O ensaio de autenticação usa GoTrue, PostgREST e transporte WhatsApp simulado.
 
 A identidade `marco_notificacao:<aluno_id>:<grupo_id>:<dia_civil>` é protegida também pelo índice estrutural de oportunidade. Renovação contínua e mudanças de período ou vencedor reutilizam essa oportunidade. Uma interrupção seguida de reinício no mesmo dia não abre outra oportunidade porque o dia de início é excluído. Sobreposições equivalentes são auditadas e consolidadas. Sobreposições diferentes exigem ajuste da configuração ou decisão comercial. Ativar somente após confirmação dos consumidores, novo inventário da fila, backup verificável, interface autorizada e todos os portões aprovados.
+
+## Portões de liberação no recorte
+
+| Portão | Situação | Evidência ou condição pendente |
+|---|---|---|
+| G01 | Aprovado para revisão | Manifesto de 51 etapas com dependências, ordem e hashes. Registrar versões na futura janela pelo mecanismo homologado. |
+| G02 | Identidade confirmada pelo conector | Projeto esperado, PostgreSQL 17.11 e sessão de leitura confirmados. A autenticação direta do endpoint pertence a G03. |
+| G03 | Bloqueado para liberação | Nove conjuntos estruturais e 2.537 registros de privilégios batem com a base. Falta a execução direta com CA, credencial e referência operacional revisada. |
+| G04 | Parcial | Cron confirmado. Contratos em laboratório aprovados. Faltam confirmação dos deploys, Auth Hook, vínculos e consumidores externos. |
+| G05 | Concluído no recorte | Dois avisos legados pendentes, sem lease. Atualizar imediatamente antes do corte. |
+| G06 | Concluído no recorte | Zero resultados indeterminados e zero confirmações. Repetir a consulta antes do corte. |
+| G07 | Preparado e ensaiado | Dump e restore descartáveis aprovados. Backup do destino fica para a janela autorizada. |
+| G08 | Aprovado em laboratório | Aplicação integral restrita, falha transacional com rollback, contratos, identidade e recuperação. A variante do destino requer revisão antes de remover quebras de execução. |
+| G09 | Roteiro preparado | Testes isolados de contrato e widget executados; homologação no runtime publicado fica para a autorização correspondente. |
+| G10 | Pendente | Implantação, publicação e ativação dependem de autorizações explícitas. |

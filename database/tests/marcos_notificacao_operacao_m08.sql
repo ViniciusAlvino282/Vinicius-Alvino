@@ -216,3 +216,39 @@ BEGIN
  IF NOT public.iniciar_envio_notificacao(manual,w,token) THEN RAISE EXCEPTION 'Notificação manual afetada'; END IF;
 END $worker$;
 ROLLBACK;
+
+-- Duas coberturas separadas no mesmo dia mantêm uma só oportunidade.
+BEGIN;
+DO $reinicio$
+DECLARE
+ aluno constant uuid:='a8120000-0000-4000-8000-000000000001';
+ grupo constant uuid:='a8120000-0000-4000-8000-000000000002';
+ periodo constant uuid:='a8120000-0000-4000-8000-000000000003';
+ hoje constant date:='2031-06-18';
+ aviso uuid;
+BEGIN
+ INSERT INTO public.alunos(id,nome,telefone) VALUES(aluno,'Reinício sintético M08','+558190012812');
+ INSERT INTO public.grupos_whatsapp(id,nome,whatsapp_group_id,ativo,autorizado,disponivel_no_whatsapp,modo_operacao)
+ VALUES(grupo,'Grupo reinício M08','120363790900008012@g.us',true,true,true,'operacao_controlada');
+ INSERT INTO public.periodos_acesso(id,aluno_id,grupo_id,inicio_em,termina_em,status)
+ VALUES(periodo,aluno,grupo,'2031-06-15 08:00-03','2031-06-20 08:00-03','ativo');
+ INSERT INTO magika_private.marcos_notificacao(nome,antecedencia_max,dias,ativo)
+ VALUES('Reinício M08',7,ARRAY[2],true);
+ PERFORM magika_private.marcos_mudar_modo('marcos');
+ IF magika_private.marcos_materializar('2031-06-18 09:00-03')<>1 THEN RAISE EXCEPTION 'Primeira oportunidade ausente'; END IF;
+ SELECT notificacao_id INTO STRICT aviso FROM magika_private.marcos_oportunidades o WHERE o.aluno_id=aluno AND o.dia=hoje;
+ UPDATE public.periodos_acesso SET termina_em='2031-06-18 11:00-03',status='vencido' WHERE id=periodo;
+ INSERT INTO public.periodos_acesso(aluno_id,grupo_id,inicio_em,termina_em,status)
+ VALUES(aluno,grupo,'2031-06-18 13:00-03','2031-06-20 18:00-03','ativo');
+ IF EXISTS(SELECT 1 FROM magika_private.marcos_candidatos_operacionais(hoje,'2031-06-18 14:00-03',aluno,grupo)) THEN
+  RAISE EXCEPTION 'Reinício depois de interrupção entrou na janela do dia de início';
+ END IF;
+ IF magika_private.marcos_materializar('2031-06-18 14:00-03')<>0 OR NOT EXISTS(
+  SELECT 1 FROM magika_private.marcos_oportunidades o
+  WHERE o.aluno_id=aluno AND o.grupo_id=grupo AND o.dia=hoje AND o.notificacao_id=aviso
+ ) THEN RAISE EXCEPTION 'Reinício no mesmo dia mudou a identidade operacional'; END IF;
+ IF (SELECT count(*) FROM public.notificacoes n WHERE n.aluno_id=aluno)<>1 THEN
+  RAISE EXCEPTION 'Reinício abriu segundo aviso';
+ END IF;
+END $reinicio$;
+ROLLBACK;

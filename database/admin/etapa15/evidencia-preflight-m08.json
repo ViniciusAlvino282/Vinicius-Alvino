@@ -359,6 +359,43 @@
         "md5Remoto": "d41d8cd98f00b204e9800998ecf8427e",
         "md5Versionado": "d41d8cd98f00b204e9800998ecf8427e"
       }
+    ],
+    "privilegiosEfetivosVersionados": [
+      {
+        "tipo": "relacoes",
+        "total": 185,
+        "md5Remoto": "d97591bfac9aaaa9b2e3d2c56fcd27f4",
+        "md5Versionado": "d97591bfac9aaaa9b2e3d2c56fcd27f4",
+        "igual": true
+      },
+      {
+        "tipo": "colunas",
+        "total": 1875,
+        "md5Remoto": "9069b59cdd576bc352db3e8c30d35887",
+        "md5Versionado": "9069b59cdd576bc352db3e8c30d35887",
+        "igual": true
+      },
+      {
+        "tipo": "funcoes",
+        "total": 455,
+        "md5Remoto": "b3d824b76612900d6a58650fd28b8dc5",
+        "md5Versionado": "b3d824b76612900d6a58650fd28b8dc5",
+        "igual": true
+      },
+      {
+        "tipo": "schemas",
+        "total": 10,
+        "md5Remoto": "bc65b9e612cae1657b04a8bcd21f52c0",
+        "md5Versionado": "bc65b9e612cae1657b04a8bcd21f52c0",
+        "igual": true
+      },
+      {
+        "tipo": "membros",
+        "total": 12,
+        "md5Remoto": "6883b3f3ca5b1613bc756370edff3372",
+        "md5Versionado": "6883b3f3ca5b1613bc756370edff3372",
+        "igual": true
+      }
     ]
   },
   "migrations": [
